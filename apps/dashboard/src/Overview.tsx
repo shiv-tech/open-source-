@@ -1,3 +1,4 @@
+import { usePalette } from "./palette";
 import { useState } from "react";
 import {
   ArrowDownRight,
@@ -17,7 +18,7 @@ import {
   SlidersHorizontal,
   Radio,
 } from "lucide-react";
-import { type Plant, type Sensor, format, color, clock } from "./api";
+import { type Plant, type Sensor, format, clock } from "./api";
 import { Empty, Heading, PauseButton, Status, health } from "./components";
 import { Sparkline, Trend } from "./Charts";
 
@@ -56,6 +57,7 @@ function Card({
   plant: Plant;
   index: number;
 }) {
+  const { color } = usePalette();
   const samples = (plant.series.get(sensor.id) ?? []).slice(-40);
   const data = samples.filter((row) => row.unit === samples.at(-1)?.unit);
   const latest = data.at(-1),
@@ -92,6 +94,9 @@ function Card({
             ) : (
               <ArrowDownRight size={14} />
             )}
+            <span className="sr-only">
+              {diff < 0 ? "Down " : diff > 0 ? "Up " : "Unchanged "}
+            </span>
             {format(Math.abs(diff), 1)}%
           </span>
         )}
@@ -202,6 +207,7 @@ export function Measurements({
   );
 }
 export function Trends({ plant, items }: { plant: Plant; items: Sensor[] }) {
+  const { color } = usePalette();
   const [seconds, range] = useState(60);
   const [visible, show] = useState([0, 1]);
   const [large, expand] = useState(false);

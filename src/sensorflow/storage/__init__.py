@@ -161,6 +161,10 @@ class Database:
                 ).mappings()
             ]
 
+    def sensor(self, org: str, sensor_id: str) -> SensorDefinition | None:
+        matches = self.list_sensors(org, sensor_id=sensor_id, limit=1)
+        return matches[0] if matches else None
+
     def validate_submission(self, org: str, events: Sequence[SensorEvent]) -> None:
         """Reject an invalid HTTP request before it can occupy a durable retry slot."""
         with self.engine.connect() as conn:

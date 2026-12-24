@@ -200,3 +200,40 @@ def test_live_subscriber_cleanup_after_repeated_disconnects(api):
                 assert ws.receive_json()["state"] == "running"
         assert not api.app.state.runtime.hub.subscribers
     assert api.get("/api/v1/system/metrics").json()["active_connections"] == 0
+
+
+def test_sdk_reuse_across_event_loops(tmp_path):
+    readings = []
+    app = SensorFlow(Settings(home=tmp_path), on_reading=readings.append)
+    app.register(TemperatureSensor("Reusable probe", interval=0.01, device_id="virtual-room"))
+    app.start(samples=2)
+    # An SDK can be reused from a synchronous program that opens a fresh loop per run.
+    asyncio.run(asyncio.wait_for(app.run(samples=2), timeout=5))
+    assert len({r.raw.event_id for r in readings}) == 4
+    assert app.runtime.db.count("local") == 4
+    assert app.runtime.db.list_devices("local")[0].simulated
+    app.runtime.db.close()
+
+
+async def test_sdk_refuses_overlapping_runs_and_registration(tmp_path):
+    entered = asyncio.Event()
+    release = asyncio.Event()
+
+    class Held(TemperatureSensor):
+        async def read(self):
+            entered.set()
+            await release.wait()
+            return await super().read()
+
+    app = SensorFlow(Settings(home=tmp_path))
+    app.register(Held("Synthetic held sample"))
+    task = asyncio.create_task(app.run(samples=1))
+    try:
+        await asyncio.wait_for(entered.wait(), timeout=4)
+        with pytest.raises(RuntimeError, match="running"):
+            app.register(TemperatureSensor("second"))
+        with pytest.raises(RuntimeError, match="running"):
+            await asyncio.wait_for(app.run(samples=1), timeout=2)
+    finally:
+        release.set()
+        await asyncio.wait_for(task, timeout=5)

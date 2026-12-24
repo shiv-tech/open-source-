@@ -1,3 +1,4 @@
+import { usePalette } from "./palette";
 import { useEffect, useMemo, useRef } from "react";
 import {
   init,
@@ -74,6 +75,7 @@ export function Trend({
   traces: Trace[];
   height?: number;
 }) {
+  const { label } = usePalette();
   const option = useMemo(
     () => ({
       animation: false,
@@ -99,7 +101,7 @@ export function Trend({
         axisLine: { show: false },
         axisTick: { show: false },
         axisLabel: {
-          color: "#8596aa",
+          color: label,
           fontSize: 11,
           margin: 14,
           hideOverlap: true,
@@ -113,7 +115,7 @@ export function Trend({
         splitNumber: 4,
         position: i ? "right" : "left",
         axisLabel: {
-          color: "#899aaf",
+          color: label,
           fontSize: 11,
           formatter: (v: number) => Number(v.toPrecision(5)) + " " + unit,
         },
@@ -159,7 +161,7 @@ export function Trend({
         ]),
       })),
     }),
-    [traces],
+    [traces, label],
   );
   return (
     <Chart
@@ -184,13 +186,27 @@ export function Sparkline({
   if (points.length < 2) return <div className="spark" />;
   const lo = Math.min(...points),
     range = Math.max(...points) - lo;
-  const path = points
+  const segments: { start: number; end: number; path: string }[] = [];
+  let gap = true;
+  rows.forEach(({ value }, i) => {
+    if (value == null) {
+      gap = true;
+      return;
+    }
+    const x = (i * 260) / (rows.length - 1);
+    const y = range ? 42 - ((value - lo) * 36) / range : 25;
+    if (gap) segments.push({ start: x, end: x, path: "M" + x + " " + y });
+    else {
+      const last = segments[segments.length - 1];
+      last.path += " L" + x + " " + y;
+      last.end = x;
+    }
+    gap = false;
+  });
+  const path = segments.map((segment) => segment.path).join(" ");
+  const area = segments
     .map(
-      (v, i) =>
-        (i === 0 ? "M" : "L") +
-        (i * 260) / (points.length - 1) +
-        " " +
-        (range ? 42 - ((v - lo) * 36) / range : 25),
+      ({ path, start, end }) => path + " L" + end + " 56 L" + start + " 56 Z",
     )
     .join(" ");
   return (
@@ -206,7 +222,7 @@ export function Sparkline({
           <stop offset="1" stopColor={color} stopOpacity=".01" />
         </linearGradient>
       </defs>
-      <path d={path + " L260 56 L0 56 Z"} fill={"url(#grad-" + id + ")"} />
+      <path d={area} fill={"url(#grad-" + id + ")"} />
       <path
         d={path}
         stroke={color}

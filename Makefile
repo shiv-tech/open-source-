@@ -1,38 +1,120 @@
-.PHONY: install format lint typecheck test coverage check
+SHELL := /bin/sh
+RUN := uv run --no-sync
+UI := npm --prefix apps/dashboard
+DIAGRAMS := npm --prefix tools/diagrams
+COV := --cov=sensorflow --cov-report=term-missing --cov-report=xml --cov-fail-under=85
+
+.PHONY: install install-all format lint typecheck test coverage check hooks repository
 install:
 	uv sync --locked
 
+install-all:
+	uv sync --locked --all-groups --all-extras
+
 format:
-	uv run ruff check --fix .
-	uv run ruff format .
+	$(RUN) ruff check --fix .
+	$(RUN) ruff format .
 
 lint:
-	uv run ruff check .
-	uv run ruff format --check .
+	uv lock --check
+	$(RUN) ruff check .
+	$(RUN) ruff format --check .
 
 typecheck:
-	uv run mypy
+	$(RUN) mypy
 
 test:
-	uv run pytest
+	$(RUN) pytest
 
 coverage:
-	uv run pytest --cov=sensorflow --cov-report=term-missing --cov-report=xml --cov-fail-under=85
+	$(RUN) pytest $(COV)
 
 check: lint typecheck test
 
-.PHONY: dashboard frontend-test e2e demo
+repository:
+	$(RUN) python scripts/check_repository.py
+	$(RUN) python scripts/export_openapi.py --check
+
+hooks:
+	$(RUN) pre-commit run --all-files
+
+.PHONY: integration performance full-test benchmark
+integration:
+	$(RUN) pytest --infrastructure -m infrastructure
+
+performance:
+	$(RUN) pytest --performance -m performance
+
+full-test:
+	$(RUN) pytest --infrastructure --performance $(COV)
+
+benchmark:
+	$(RUN) python benchmarks/run.py
+
+.PHONY: dashboard frontend-test e2e browser demo
 dashboard:
-	npm --prefix apps/dashboard ci
-	npm --prefix apps/dashboard run build
+	$(UI) ci --ignore-scripts
+	$(UI) run build
 
 frontend-test:
-	npm --prefix apps/dashboard run lint
-	npm --prefix apps/dashboard run typecheck
-	npm --prefix apps/dashboard test
+	$(UI) run format:check
+	$(UI) run lint
+	$(UI) run typecheck
+	$(UI) test
+
+browser:
+	cd apps/dashboard && npx --no-install playwright install --with-deps chromium
 
 e2e:
-	npm --prefix apps/dashboard run e2e
+	$(UI) run e2e
 
 demo:
-	uv run sensorflow demo
+	$(RUN) sensorflow demo
+
+.PHONY: diagrams docs manual-test contract audit docker-images compose-test chart terraform
+diagrams:
+	$(DIAGRAMS) ci --ignore-scripts
+	$(DIAGRAMS) run render -- --check
+
+contract:
+	$(RUN) python scripts/export_openapi.py --check
+	uvx --from openapi-spec-validator==0.9.0 openapi-spec-validator docs/reference/openapi.json
+
+docs:
+	$(RUN) python scripts/export_openapi.py --check
+	$(RUN) mkdocs build --strict
+
+manual-test: docs
+	node apps/dashboard/scripts/manual.mjs
+
+audit:
+	@requirements=$$(mktemp) && trap 'rm -f "$$requirements"' EXIT && \
+	  uv export --locked --all-extras --all-groups --no-emit-project --no-annotate --no-header --output-file "$$requirements" >/dev/null && \
+	  $(RUN) pip-audit --disable-pip --require-hashes --progress-spinner off --strict -r "$$requirements"
+	$(UI) audit
+	$(DIAGRAMS) audit
+
+docker-images:
+	docker build -t sensorflow-api:local -f infrastructure/docker/api.Dockerfile .
+	docker build -t sensorflow-dashboard:local -f infrastructure/docker/dashboard.Dockerfile .
+
+compose-test:
+	$(RUN) python scripts/compose_smoke.py
+
+chart:
+	$(RUN) python scripts/check_chart.py --schema
+
+terraform:
+	terraform -chdir=infrastructure/terraform fmt -check
+	terraform -chdir=infrastructure/terraform init -backend=false -input=false -lockfile=readonly
+	terraform -chdir=infrastructure/terraform validate
+
+.PHONY: package verify-package inventory
+package: dashboard
+	uv build --no-sources
+
+verify-package:
+	$(RUN) python scripts/verify_package.py --browser
+
+inventory:
+	$(RUN) python scripts/inventory.py

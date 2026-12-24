@@ -31,7 +31,7 @@ flowchart TD
 | Restart or failed commit | A 30-second journal lease can delay recovery. Duplicate destination writes use the same receipt. | Reuse the same home and destination URL. Check backlog, failures and stored history after restart. |
 | Permanently failed batch | A failed journal entry remains on disk and counts against the event limit. | Inspect the exception class. Fix the registry or configuration, then retry the specific ID. Avoid blind retry loops. |
 | Slow WebSocket consumer | A per-subscriber queue holds 128 frames. The oldest is dropped on overflow. | Requery history, reconcile event IDs and reduce display frequency. A socket provides no durable receipt. |
-| Provider unavailable | An outbox row is claimed under a lease. Five failed attempts leave it failed. | Inspect provider and routing configuration. A crash after transmission can cause duplicate delivery. Review the episode before any manual message. |
+| Provider unavailable | The outbox dispatcher runs independently of offline checks. A lease lasts six minutes. Five failed attempts leave the row failed. | Inspect provider and routing configuration. A crash after transmission can cause duplicate delivery. Review the episode before any manual message. |
 | Unexpected simulator error | The generator stops and exposes the exception type. | Review system health and structured logs. Restart that virtual scenario once corrected. |
 
 ## Local runbook

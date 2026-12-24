@@ -1,0 +1,67 @@
+# Verify a change
+
+Start from a checkout whose dependencies you trust. Use a disposable directory for examples. Leave the `SENSORFLOW_` environment unset, use a local Docker context for container checks and keep external notifications off. The Python fixtures clear operator settings, create temporary data and use local services. No stage here requires production credentials.
+
+## Choose the smallest relevant test first
+
+```sh
+make install
+make check
+uv run --no-sync pytest -q tests/unit/test_simulator.py tests/property
+uv run --no-sync pytest -q tests/integration/test_security.py -x
+```
+
+`make install` includes the development group. `make check` verifies the lock, Ruff formatting and lint, strict Mypy and the default Pytest suite. Use `make format` to apply Python changes before reviewing a diff. The default tests have no Docker requirement. Pytest reports why each opt-in case was skipped. For an extension install all required extras together or use `make install-all`.
+
+| Change | What should fail if the implementation is broken? |
+| --- | --- |
+| Domain, units, filters | Invalid times and dimensions are rejected, conversions round-trip, known tones peak at the right frequency, numerical results agree with reference calculations. See `tests/unit` and `tests/property`. |
+| Acquisition | Malformed messages do not corrupt subsequent events. Read fixtures disconnect and reconnect within configured limits. Run `tests/integration/test_adapters.py` with the protocols extra. |
+| Processing, archives, storage | Original readings survive transformations, receipts prevent duplicates, a retry or restart recovers pending data, late policy and time bounds hold. See `test_data_api.py`, `test_recovery.py`, `test_backup.py` and `test_databases.py`. |
+| HTTP and streams | Roles, organization, session expiry, CSRF, request limits and replay constraints hold on the server. See `test_security.py`, `test_slice.py` and `test_observability.py`. |
+| Detection, ML, alerts | Calibration and model versions remain identifiable, later data cannot influence training features, activations and notifications obey episode state. See `test_models.py`, `test_alerts.py` and `tests/unit/test_anomalies.py`. |
+| Distributed delivery | A failed commit cannot advance a consumer beyond an unhandled record. Check receipts, dead letters, tenant separation and Redis relay with `test_kafka.py` and `test_relay.py`. |
+| Extensions | Discovery does not import arbitrary plugins. Installation and explicit loading work outside the source tree. See `test_plugins.py` and the [release rehearsal](release.md). |
+
+For a regression, reduce the failing input to a deterministic fixture, confirm the failure before the fix, rerun that case and then the surrounding suites. Keep the Hypothesis reproduction information with the local investigation. Commit the smallest readable example with an assertion about the behavior.
+
+## Optional services and coverage
+
+```sh
+make install-all
+make integration
+make performance
+make full-test
+```
+
+Run these on a trusted, isolated local Docker daemon. The integration marker starts disposable PostgreSQL, TimescaleDB, Redis, Mosquitto and Kafka containers. Ports bind to loopback. The serial and RTU tests use POSIX pseudo-terminals. The performance marker uses synthetic workloads. Do not point tests at an operator-managed service.
+
+`make full-test` combines the default, optional, infrastructure and performance cases and measures branch and statement coverage for all of `sensorflow`. Coverage below 85% fails the command. Inspect `coverage.xml` and missing paths in the terminal report. `make coverage` applies the same threshold without the infrastructure or load flags and may need optional libraries to reach it. A skipped integration test provides no evidence for that integration. Integration tests exercise CLI configuration failures and check that interrupted mock notification delivery leaves timed offline checks running.
+
+## Browser and component tests
+
+```sh
+make dashboard
+make frontend-test
+make e2e
+make manual-test
+```
+
+Use Node 24 and Chromium. If there is no executable at `/usr/bin/chromium`, set `CHROMIUM_PATH` to a compatible local executable or use Playwright's `npx --no-install playwright install chromium` from `apps/dashboard`. The optional `make browser` also requests OS dependencies and is intended for disposable Linux CI machines.
+
+The tests run the built dashboard with two temporary servers on `127.0.0.1` ports 18765 and 18766. They check the live clock and charts, 15 routes at three widths, user permissions, keyboard interaction, themes, errors, exports, replay, scenario changes, pipeline revisions, alert state and optional ML. The accessibility suite runs automated WCAG A and AA checks against both palettes. It cannot replace screen-reader or manual usability testing. For visual changes, inspect the local PNGs in `apps/dashboard/test-results`. Do not attach browser traces containing session data.
+
+## Maintenance and deployment checks
+
+```sh
+make repository hooks
+make diagrams contract docs
+make audit
+make chart terraform
+make docker-images
+make compose-test
+```
+
+See [compatibility](compatibility.md) for tooling. Hooks require a Git checkout. The dependency audit contacts public package advisory services with dependency information. The Helm and Terraform checks validate local templates and fetch tools or providers on first use. They have no apply step. The Compose test checks all profiles in a disposable project. See the [Docker exercise](../tutorials/docker.md) for resource and certificate details.
+
+Use `uv run --no-sync mkdocs serve --dev-addr 127.0.0.1:8000` for a local manual. Refresh the schema with `uv run --no-sync python scripts/export_openapi.py` and render changed Mermaid blocks with `npm --prefix tools/diagrams run render` after installing that tool's lockfile. Review generated changes. The strict build checks local references and diagram source hashes.

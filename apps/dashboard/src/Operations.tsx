@@ -1,3 +1,4 @@
+import { usePalette } from "./palette";
 import { useState, type ReactNode } from "react";
 import { useMutation } from "@tanstack/react-query";
 import {
@@ -46,6 +47,7 @@ export function Metric({
 }
 
 export function Gauge({ percent, name }: { percent: number; name: string }) {
+  const { color, label } = usePalette();
   const ratio = Math.min(100, Math.max(0, percent));
   return (
     <Chart
@@ -68,7 +70,7 @@ export function Gauge({ percent, name }: { percent: number; name: string }) {
               show: true,
               roundCap: true,
               width: 12,
-              itemStyle: { color: "#20c6b6" },
+              itemStyle: { color: color(0) },
             },
             axisTick: { show: false },
             splitLine: { show: false },
@@ -78,10 +80,10 @@ export function Gauge({ percent, name }: { percent: number; name: string }) {
               formatter: format(ratio, 1) + "%",
               fontSize: 25,
               fontWeight: 600,
-              color: "#1abba7",
+              color: color(0),
               offsetCenter: [0, 0],
             },
-            title: { color: "#8396ac", fontSize: 12, offsetCenter: [0, "40%"] },
+            title: { color: label, fontSize: 12, offsetCenter: [0, "40%"] },
             data: [{ value: ratio, name }],
           },
         ],

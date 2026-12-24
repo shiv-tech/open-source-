@@ -194,3 +194,68 @@ async def test_provider_payloads_in_memory(monkeypatch):
         notifications.WebhookProvider("http://example.invalid")
     with pytest.raises(ValueError):
         notifications.WebhookProvider("https://example.invalid", "bogus")
+
+
+async def test_slow_mock_delivery_does_not_block_timed_rule_checks(tmp_path, monkeypatch):
+    """A stuck notification transport must not delay offline detection."""
+    import asyncio
+
+    from sensorflow.core import runtime as module
+
+    waiting = asyncio.Event()
+    checked = asyncio.Event()
+    cancelled = asyncio.Event()
+
+    async def hold(*args):
+        waiting.set()
+        try:
+            await asyncio.Event().wait()
+        finally:
+            cancelled.set()
+
+    original = module.tick
+    loop = asyncio.get_running_loop()
+
+    def observe(*args):
+        result = original(*args)
+        if waiting.is_set():
+            loop.call_soon_threadsafe(checked.set)
+        return result
+
+    monkeypatch.setattr(module, "tick", observe)
+    monkeypatch.setattr(module, "dispatch", hold)
+    runtime = module.Runtime(Settings(home=tmp_path))
+    await runtime.open()
+    try:
+        await asyncio.wait_for(waiting.wait(), timeout=5)
+        await asyncio.wait_for(checked.wait(), timeout=4)
+    finally:
+        await runtime.close()
+    assert cancelled.is_set()
+
+
+def test_synthetic_device_rules_are_always_mock_only(db):
+    from sensorflow.domain import Device, SensorDefinition
+
+    db.register(
+        "local",
+        [Device(id="lab", name="Virtual bench", simulated=True)],
+        [
+            SensorDefinition(
+                id="lab-t",
+                device_id="lab",
+                name="Lab temperature",
+                sensor_type="temperature",
+                unit="C",
+            )
+        ],
+    )
+    demo = Rule(name="Lab", sensor_id="lab-t", kind="high", threshold=25, provider="email")
+    with pytest.raises(ValueError, match="mock"):
+        service.create_rule(db, "local", demo)
+    genuine = service.create_rule(db, "local", rule(threshold=25, provider="email"))
+    assert genuine.provider == "email"
+    assert (
+        service.create_rule(db, "local", demo.model_copy(update={"provider": "mock"})).provider
+        == "mock"
+    )

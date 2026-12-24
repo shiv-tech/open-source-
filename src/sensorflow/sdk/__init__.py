@@ -19,8 +19,12 @@ class SensorFlow:
         self.runtime = Runtime(settings or Settings())
         self.sensors: dict[str, Sensor] = {}
         self.on_reading = on_reading
+        self._running = False
+        self._used = False
 
     def register(self, sensor: Sensor) -> None:
+        if self._running:
+            raise RuntimeError("cannot register a sensor while collection is running")
         key = sensor.definition.id
         if key in self.sensors:
             raise ValueError(f"sensor {key} already registered")
@@ -28,14 +32,25 @@ class SensorFlow:
 
     async def run(self, *, samples: int | None = None) -> None:
         """Collect up to samples per sensor. Cancel the coroutine to stop an unlimited run."""
+        if self._running:
+            raise RuntimeError("collection is already running")
         if not self.sensors or (samples is not None and samples < 1):
             raise ValueError("register sensors and choose a positive sample count")
+        # asyncio queues, transports and trace providers belong to one runtime lifetime.
+        if self._used:
+            self.runtime = Runtime(self.runtime.settings)
+        self._running = self._used = True
         runtime = self.runtime
-        await runtime.open()
         try:
+            await runtime.open()
             definitions = [s.definition for s in self.sensors.values()]
+            virtual = {"virtual"} | {
+                s.definition.device_id
+                for s in self.sensors.values()
+                if getattr(s, "simulated", False) is True
+            }
             devices = [
-                Device(id=d, name=d, simulated=d == "virtual")
+                Device(id=d, name=d, simulated=d in virtual)
                 for d in sorted({s.device_id for s in definitions})
             ]
             await asyncio.to_thread(runtime.db.register, runtime.org, devices, definitions)
@@ -56,7 +71,10 @@ class SensorFlow:
                 for sensor in self.sensors.values():
                     group.create_task(collect(sensor))
         finally:
-            await runtime.close()
+            try:
+                await runtime.close()
+            finally:
+                self._running = False
 
     def start(self, *, samples: int | None = None) -> None:
         """Block until the requested count or Ctrl-C. For event loops use await run()."""

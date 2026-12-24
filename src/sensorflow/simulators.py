@@ -8,6 +8,8 @@ from sensorflow.simulator import Generator, Signal
 
 
 class TemperatureSensor:
+    simulated = True
+
     def __init__(
         self,
         name: str,

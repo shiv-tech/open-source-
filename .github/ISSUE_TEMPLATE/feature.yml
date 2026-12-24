@@ -1,0 +1,36 @@
+name: Feature proposal
+description: Describe a monitoring use case and a way to verify it locally.
+title: "[Proposal] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        SensorFlow supports read-only monitoring and advisory analytics.
+        Proposals for network discovery, equipment writes or safety actions are outside scope.
+        Please use synthetic examples and keep site details private.
+  - type: textarea
+    id: need
+    attributes:
+      label: Who needs this and what are they trying to observe?
+      description: Describe the current workflow and its limitation.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Proposed behavior
+      description: Include an example event, API, CLI or dashboard interaction with the expected outcome.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives and compatibility
+      description: Could a plugin or configuration solve this? Include dependency, migration and privacy implications.
+  - type: textarea
+    id: verification
+    attributes:
+      label: Local acceptance check
+      description: Explain how to reproduce the desired behavior and one failure mode without hardware or external notifications.
+    validations:
+      required: true

@@ -152,7 +152,7 @@ def fit(spec: Experiment, series: tuple[float, ...], truth: tuple[bool, ...] | N
 
 def train(db: Database, org: str, spec: Experiment) -> ModelVersion:
     versions = dependencies()
-    sensor = next((s for s in db.list_sensors(org) if s.id == spec.sensor_id), None)
+    sensor = db.sensor(org, spec.sensor_id)
     if sensor is None:
         raise ValueError("unknown sensor")
     labels: tuple[bool, ...] | None

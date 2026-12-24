@@ -1,0 +1,51 @@
+name: Reproducible defect
+description: Report incorrect behavior with a minimal synthetic fixture.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **For security concerns use the private process in SECURITY.md.**
+        Do not include plant records, equipment addresses, credentials, browser traces, database copies or .env files.
+  - type: input
+    id: version
+    attributes:
+      label: SensorFlow version or commit
+      description: Use sensorflow version or git rev-parse HEAD.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Local environment
+      description: Include operating system, Python, extras and relevant browser or Docker versions.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Start from a clean workspace. Include exact commands, seed and the smallest synthetic input.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: Include units, quality flags and timestamps where relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Observed result
+      description: Give a redacted error, frequency, impact and the last known working version if available.
+    validations:
+      required: true
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Data handling
+      options:
+        - label: My reproduction uses an isolated fixture and contains no private data or credentials.
+          required: true

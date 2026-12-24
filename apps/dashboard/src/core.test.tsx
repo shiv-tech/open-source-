@@ -87,3 +87,13 @@ test("UTC date boundaries are independent of browser timezone", async () => {
   expect(timeRange(form).get("start")).toBe("2025-01-15T13:30:00.000Z");
   expect(timeRange(form).has("end")).toBeFalsy();
 });
+
+test("a missing measurement breaks the sparkline without compressing time", () => {
+  const values = [row(1), row(2), { ...row(3), value: null }, row(4), row(5)];
+  const { container } = render(
+    <Sparkline rows={values} color="#03a" id="test" />,
+  );
+  const paths = container.querySelectorAll("path");
+  expect(paths[0].getAttribute("d")?.match(/Z/g)).toHaveLength(2);
+  expect(paths[1].getAttribute("d")).toBe("M0 42 L65 33 M195 15 L260 6");
+});

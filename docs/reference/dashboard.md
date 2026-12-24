@@ -32,7 +32,7 @@ The UI loads up to 5,000 devices and sensors each. The shared live buffer holds 
 
 ## Small screens
 
-All pages are tested in Chromium at 1440, 820 and 390 CSS pixels. Open the navigation drawer with **Open menu** and close it with Escape. A mobile chart can be pinch-zoomed where supported. The screenshots are from a running simulated session. Counts, times and sensor values change across runs.
+All pages are tested in Chromium at 1440, 820 and 390 CSS pixels. Open the navigation drawer with **Open menu**. Use Tab or Shift+Tab to cycle through links. Escape returns focus to the trigger and choosing a view moves focus to its content. A mobile chart can be pinch-zoomed where supported. The screenshots are from a running simulated session. Counts, times and sensor values change across runs.
 
 <img alt="Mobile overview" src="../assets/phone.png" width="320">
 <img alt="Signal filter preview on a phone" src="../assets/signals-phone.png" width="320">

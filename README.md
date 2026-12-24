@@ -2,6 +2,142 @@
 
 An open-source framework for industrial sensor data acquisition, real-time processing, monitoring and intelligent analytics.
 
-Development is local. See the [plan](ROADMAP.md), [verification ledger](TASKS.md) and [architecture](docs/architecture/high-level-design.md). SensorFlow is for advisory monitoring only. It is not a certified industrial safety system.
+**Local development preview · 0.1.0.dev0**
+Use a virtual motor to observe a developing fault, follow the signal through a processing pipeline, acknowledge a mock alert and export the original readings. SensorFlow is for advisory monitoring only. It is not a certified industrial safety system.
 
-Use Python 3.12 and uv in an isolated checkout. The distribution is `sensorflow-industrial`. An unrelated PyPI project uses the name `sensorflow`.
+![SensorFlow showing 12 live simulated channels on the motor bench](docs/assets/overview.png)
+
+Instrumentation teams, developers, researchers and engineering students often need a repeatable way to test acquisition, units, gaps and alert logic before hardware is available. The same Python event model works with a seeded simulator, a read-only lab adapter or a reviewed archive. A single process can run the local dashboard. Broker-backed workers are optional.
+
+## Five-minute quickstart
+
+Use Python 3.12, [uv](https://docs.astral.sh/uv/) and Node.js 24 with npm for a source build. Start in the extracted source directory. If you received a Git bundle, clone it locally first.
+
+```sh
+git clone -b sensorflow/initial-platform SensorFlow.bundle SensorFlow
+cd SensorFlow
+```
+
+Build and run the dashboard from the checkout.
+
+```sh
+uv sync --locked --no-dev
+npm --prefix apps/dashboard ci --ignore-scripts
+npm --prefix apps/dashboard run build
+uv run --no-sync sensorflow demo
+```
+
+Open [127.0.0.1:8765](http://127.0.0.1:8765/). The demo serves an anonymous administrator on loopback with an isolated SQLite database and mock notifications. Use disposable data and keep it local. The initial installation downloads dependencies. Running the installed demo requires no hardware, external account, paid API or network service.
+
+1. **Watch the motor.** Overview shows 12 synthetic channels. Select a card or compare two traces. A fresh motor demo generates a minute of history. Vibration starts increasing at simulation second 65, then temperature at 68.
+2. **Configure an alert.** In Alert center create a high rule on `motor-temp` with a training threshold of 50 °C and debounce of 2. Acknowledge the episode. These illustrative values have no authority for real equipment.
+3. **Inspect the fault.** Open Anomalies to see the reason and raw reading. The synthetic vibration example crosses 4.5 mm/s after about 20–30 seconds of wall time on a fresh launch. Restarted demos begin their simulation clock at zero. Pause, resume or reset it on the Simulator page.
+4. **Keep the data.** Use Reports & exports or the commands below in another terminal. Stop with Ctrl-C and run the same demo command again. Check History for the earlier event IDs. Keep `.sensorflow/demo.db`.
+
+```sh
+uv run --no-sync sensorflow status --demo
+uv run --no-sync sensorflow alerts list --demo
+uv run --no-sync sensorflow export --demo --output motor.csv --sensor-id motor-temp
+uv run --no-sync sensorflow replay --demo motor.csv
+```
+
+Exports create new files. Choose a different name for subsequent exports. A replay with retained IDs adds no duplicates. The [ten tutorials](docs/index.md) cover the SDK, simulators, filters, adapters, plugins and local containers. See the [dashboard guide](docs/reference/dashboard.md) for mobile screenshots and the full set of views.
+
+## Install the library or wheel
+
+The local distribution is `sensorflow-industrial`. Import it as `sensorflow`. An unrelated package on PyPI already uses the latter name. Use a clean environment and the local files. This repository does not require a published distribution.
+
+```sh
+uv venv --python 3.12
+uv pip install .
+uv run --no-sync python examples/first_sensor.py
+```
+
+A source installation made before the frontend build includes a compact live viewer. To use the prebuilt full dashboard without Node, put the supplied wheel in an empty directory and run the following there.
+
+```sh
+uv venv --python 3.12
+uv pip install ./sensorflow_industrial-0.1.0.dev0-py3-none-any.whl
+uv run --no-project sensorflow demo
+```
+
+For a checkout with optional features, use `uv sync --locked --extra science --extra ml --extra parquet` and run commands with `uv run --no-sync`. See [installation and configuration](docs/reference/configuration.md) for driver, tracing and distributed extras.
+
+## Python SDK
+
+```python
+from sensorflow import SensorFlow
+from sensorflow.simulators import TemperatureSensor
+
+app = SensorFlow(on_reading=lambda row: print(row.raw.timestamp, row.value, row.unit))
+sensor = TemperatureSensor(name="Motor Temperature", unit="C", interval=1.0)
+app.register(sensor)
+app.start(samples=5)
+```
+
+Omit `samples` to run until interrupted. In an existing event loop use `await app.run(samples=5)`. The SDK and normal CLI share `.sensorflow/sensorflow.db` by default. The demo has its own database. Try [an async example](examples/async_sensors.py), [a custom sensor](docs/tutorials/custom-sensor.md) or [the installable dew point plugin](docs/tutorials/plugin.md).
+
+## CLI and API
+
+```sh
+uv run --no-sync sensorflow version
+uv run --no-sync sensorflow doctor
+uv run --no-sync sensorflow simulate --scenario pump --seconds 15 --seed 42
+uv run --no-sync sensorflow devices list
+uv run --no-sync sensorflow sensors list
+uv run --no-sync sensorflow plugins list
+```
+
+For an authenticated loopback lab, use `sensorflow init --admin operator1` followed by `sensorflow serve --local-http`. Default shared deployments require HTTPS for secure cookies. Use an explicit database and origin configuration. See the [security policy](SECURITY.md), [role matrix](docs/architecture/security-design.md) and [CLI reference](docs/reference/cli.md).
+
+The server provides an offline API reference at [`/docs`](http://127.0.0.1:8765/docs), a [versioned REST contract](docs/reference/openapi.json) and read-only WebSockets for measurements, alerts and system state. See [example requests](docs/reference/api.md).
+
+## What works
+
+- **Acquisition** supports MQTT subscriptions, Modbus TCP and RTU input registers, OPC UA numeric node reads, serial JSON, HTTP GET, WebSockets and CSV, JSON or JSONL replay. Each network adapter requires an explicit authorized source. See [adapter limits](docs/reference/adapters.md).
+- **Simulation** includes manufacturing, water, motor, pump, HVAC and energy scenarios with deterministic signals and configurable timing, quality and fault behavior.
+- **Processing** preserves the raw event alongside calibrated, unit-converted and filtered values. Tools include 4–20 mA and 0–10 V scaling, rolling statistics, Kalman filtering, FFT, peaks, resampling and optional SciPy filters.
+- **Storage** supports SQLite and PostgreSQL, with optional TimescaleDB hypertables, receipt deduplication, a disk retry journal, configurable late handling and CSV, JSON and Parquet exports.
+- **Advisory analytics** includes statistical anomaly detection, threshold, rate, offline and quality rules, acknowledgement, escalation and optional versioned scikit-learn experiments. [Synthetic results](docs/reference/analytics.md) include missed faults. They cannot establish field reliability.
+- **Operations** includes Argon2id, organizations, four roles, CSRF checks, API keys, audit records, structured logs, Prometheus counters and histograms, Grafana provisioning and optional tracing.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Source[Simulator, read-only adapter or SDK] --> Ingest[Validation and bounded ingestion]
+    Ingest --> Journal[(Disk journal)]
+    Journal --> Pipeline[Processing and alert rules]
+    Pipeline --> DB[(SQLite or PostgreSQL)]
+    DB --> API[FastAPI history and live streams]
+    API --> UI[React dashboard]
+    API -. Stream submission .-> Kafka[Optional Kafka]
+    Kafka --> Worker[Consumers]
+    Worker --> Pipeline
+```
+
+[Design and trade-offs](docs/architecture/high-level-design.md) · [Data flow](docs/architecture/data-flow.md) · [Reliability](docs/architecture/failure-handling.md) · [Database design](docs/architecture/database-design.md) · [Scale estimates](docs/architecture/capacity-planning.md)
+
+## Docker lab
+
+```sh
+python3 scripts/compose_setup.py
+docker compose --env-file .sensorflow/compose.env build
+docker compose --env-file .sensorflow/compose.env up -d --no-build --wait
+```
+
+See [certificate verification and sign-in](docs/tutorials/docker.md) before opening the private HTTPS service at `https://127.0.0.1:8443`. The lab includes PostgreSQL, Redis and Mosquitto. Add `--profile monitoring` or `--profile mqtt-lab` before `up` to opt into Grafana and Prometheus or a test subscriber. The [distributed example](docs/deployment/distributed.md) includes Kafka workers, Helm and Terraform. Kubernetes and live external provider delivery remain unverified.
+
+## Measured workloads
+
+In the original SQLite benchmark on a four-CPU quota, 100 sensors and batches of 256 yielded **3,475.67 events/s** through the journal and pipeline. A separate closed-loop run delivered 200 individually submitted events to 32 WebSocket clients with a **76.60 ms p95** including the HTTP receipt. These are local workload observations. See [commands, raw data and limitations](benchmarks/README.md) before selecting hardware.
+
+## Develop and contribute
+
+Use `make install-all`, `make dashboard` and `make check`. Additional commands, optional Docker tests and the clean wheel rehearsal are described in [CONTRIBUTING.md](CONTRIBUTING.md). Build the local manual with `make docs`. The [roadmap](ROADMAP.md), [verification ledger](TASKS.md), [beginner backlog](docs/development/backlog.md), [support guide](SUPPORT.md) and [governance](GOVERNANCE.md) explain how to help.
+
+Private vulnerability reports should follow [SECURITY.md](SECURITY.md). Keep credentials, private keys, customer data and plant identifiers out of reports.
+
+## License
+
+[MIT](LICENSE) for original project material, subject to the repository owner's confirmation of rights and compatibility before release. Retain [third-party notices](NOTICE.md). No equipment commands, automatic shutdowns or safety interlock functions are provided.

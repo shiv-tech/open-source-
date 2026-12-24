@@ -14,6 +14,7 @@ from sensorflow.storage import Database, add_once
 from sensorflow.storage.schema import (
     alert_rules,
     alerts,
+    devices,
     notifications,
     rule_state,
     sensor_state,
@@ -23,10 +24,15 @@ from sensorflow.storage.schema import (
 
 def create_rule(db: Database, org: str, rule: Rule, *, if_absent: bool = False) -> Rule:
     with db.engine.begin() as conn:
-        if not conn.scalar(
-            select(sensors.c.id).where(sensors.c.org_id == org, sensors.c.id == rule.sensor_id)
-        ):
+        simulated = conn.scalar(
+            select(devices.c.simulated)
+            .select_from(sensors.join(devices))
+            .where(sensors.c.org_id == org, sensors.c.id == rule.sensor_id)
+        )
+        if simulated is None:
             raise ValueError("unknown sensor")
+        if simulated and rule.provider != "mock":
+            raise ValueError("simulated devices require mock notifications")
         added = add_once(
             conn,
             alert_rules,

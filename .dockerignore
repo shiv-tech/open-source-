@@ -3,6 +3,7 @@
 !uv.lock
 !README.md
 !LICENSE
+!NOTICE.md
 !src/
 !src/sensorflow/
 !src/sensorflow/**
@@ -12,6 +13,8 @@
 !apps/dashboard/index.html
 !apps/dashboard/tsconfig.json
 !apps/dashboard/vite.config.ts
+!apps/dashboard/scripts/
+!apps/dashboard/scripts/attribution.mjs
 !apps/dashboard/src/
 !apps/dashboard/src/**
 !apps/dashboard/public/

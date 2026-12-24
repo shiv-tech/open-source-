@@ -1,5 +1,6 @@
 """Run an explicitly configured source inside a local ingestion runtime."""
 
+import asyncio
 import os
 from contextlib import aclosing
 from pathlib import Path
@@ -30,9 +31,9 @@ async def collect(
     runtime = Runtime(settings or Settings(demo=False))
     source = adapter(config)
     saved = 0
-    await runtime.open()
     try:
-        runtime.db.register(runtime.org, [config.device], [config.sensor])
+        await runtime.open()
+        await asyncio.to_thread(runtime.db.register, runtime.org, [config.device], [config.sensor])
         async with aclosing(source.events()) as stream:
             async for event in stream:
                 saved += len(await runtime.ingest.submit(runtime.org, [event]))

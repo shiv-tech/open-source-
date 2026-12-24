@@ -39,7 +39,7 @@ def analyze_signal(
     alpha: Annotated[float, Query(gt=0, le=1)] = 0.3,
     cutoff: Annotated[float, Query(gt=0)] | None = None,
 ) -> SignalReport:
-    sensor = next((s for s in ctx.runtime.db.list_sensors(ctx.org) if s.id == sensor_id), None)
+    sensor = ctx.runtime.db.sensor(ctx.org, sensor_id)
     if sensor is None:
         raise HTTPException(404, "Sensor not found")
     rate = 1 / sensor.interval

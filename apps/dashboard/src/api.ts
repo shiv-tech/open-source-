@@ -233,12 +233,3 @@ export const format = (n: number | null | undefined, digits = 2) =>
         minimumFractionDigits: digits,
         maximumFractionDigits: digits,
       });
-export const colors = [
-  "#21d4c4",
-  "#a78bfa",
-  "#58aaff",
-  "#f6ad53",
-  "#ef7184",
-  "#70ce84",
-];
-export const color = (i: number) => colors[i % colors.length];

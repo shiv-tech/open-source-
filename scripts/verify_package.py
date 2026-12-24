@@ -1,0 +1,160 @@
+"""Test release archives in a clean venv with hash-checked core dependencies."""
+
+import argparse
+import os
+import subprocess
+import sys
+import tarfile
+import tempfile
+import tomllib
+import zipfile
+from collections.abc import Iterable
+from pathlib import Path, PurePosixPath
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def check_paths(paths: Iterable[str]) -> None:
+    forbidden = {
+        ".env",
+        ".git",
+        ".venv",
+        ".sensorflow",
+        "node_modules",
+        "__pycache__",
+        "playwright-report",
+        "test-results",
+        ".terraform",
+        ".coverage",
+    }
+    for name in paths:
+        path = PurePosixPath(name)
+        if path.is_absolute() or ".." in path.parts or forbidden.intersection(path.parts):
+            raise ValueError(f"Disallowed package path {name}")
+        if path.suffix in {".db", ".sqlite", ".key", ".tfstate", ".tfvars", ".pem", ".pyc"}:
+            raise ValueError(f"Unexpected package file {name}")
+
+
+def inspect_archives(folder: Path) -> Path:
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
+    label = project["name"].replace("-", "_") + "-" + project["version"]
+    wheel = folder / (label + "-py3-none-any.whl")
+    with zipfile.ZipFile(wheel) as archive:
+        check_paths(archive.namelist())
+        assert archive.testzip() is None
+        for file in (
+            "py.typed",
+            "storage/migrations/versions/0001_baseline.py",
+            "api/monitor.html",
+            "api/reference.html",
+            "web/index.html",
+            "web/LICENSE.txt",
+            "web/NOTICE.txt",
+            "web/third-party-licenses.txt",
+            "simulator/scenarios/motor.yaml",
+        ):
+            assert archive.read("sensorflow/" + file)
+        assert (
+            len([n for n in archive.namelist() if n.endswith(".yaml") and "/scenarios/" in n]) == 6
+        )
+        for name in ("LICENSE", "NOTICE.md"):
+            assert archive.read(f"{label}.dist-info/licenses/{name}") == (ROOT / name).read_bytes()
+        assert b"License-Expression: MIT" in archive.read(f"{label}.dist-info/METADATA")
+        assert b"d3" in archive.read("sensorflow/web/third-party-licenses.txt")
+        assert not any(
+            n.startswith(("tests/", "scripts/", "examples/")) for n in archive.namelist()
+        )
+    with tarfile.open(folder / (label + ".tar.gz")) as source:
+        check_paths(source.getnames())
+        assert all(m.isreg() or m.isdir() for m in source.getmembers())
+        for name in (
+            "pyproject.toml",
+            "uv.lock",
+            "LICENSE",
+            "NOTICE.md",
+            "src/sensorflow/web/index.html",
+            "apps/dashboard/package-lock.json",
+            "tests/e2e/installed.py",
+            "scripts/verify_package.py",
+            "scripts/check_repository.py",
+            "AGENTS.md",
+            ".agents/skills/release-preparation/SKILL.md",
+            ".github/workflows/ci.yml",
+        ):
+            source.getmember(label + "/" + name)
+    return wheel.resolve()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dist", type=Path, default=ROOT / "dist")
+    parser.add_argument(
+        "--browser", action="store_true", help="Also verify the installed dashboard with Playwright"
+    )
+    args = parser.parse_args()
+    wheel = inspect_archives(args.dist)
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.upper().startswith(("SENSORFLOW_", "PYTHONPATH", "VIRTUAL_ENV"))
+    }
+    with tempfile.TemporaryDirectory(prefix="sf-installed-") as directory:
+        tmp = Path(directory)
+        venv = tmp / "env"
+        python = venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        exe = python.with_name("sensorflow.exe" if os.name == "nt" else "sensorflow")
+        req = tmp / "dependencies.txt"
+
+        def run(*command: str | Path, here: Path = tmp, capture: bool = False) -> str:
+            result = subprocess.run(
+                command,
+                cwd=here,
+                env=env,
+                check=True,
+                text=True,
+                timeout=240,
+                stdout=subprocess.PIPE if capture else None,
+            )
+            return result.stdout or ""
+
+        run("uv", "venv", "--python", sys.executable, venv)
+        run(
+            "uv",
+            "export",
+            "--locked",
+            "--no-dev",
+            "--no-emit-project",
+            "--output-file",
+            req,
+            here=ROOT,
+            capture=True,
+        )
+        run("uv", "pip", "install", "--python", python, "--require-hashes", "-r", req)
+        run("uv", "pip", "install", "--python", python, "--no-deps", wheel)
+        run("uv", "pip", "check", "--python", python)
+        options = ["--browser"] if args.browser else []
+        run(python, "-I", ROOT / "tests/e2e/installed.py", *options)
+
+        run(
+            "uv",
+            "build",
+            "--no-sources",
+            "--wheel",
+            ROOT / "examples/dewpoint",
+            "--out-dir",
+            tmp / "plugins",
+        )
+        (plugin,) = list((tmp / "plugins").glob("*.whl"))
+        run("uv", "pip", "install", "--python", python, "--no-deps", plugin)
+        run("uv", "pip", "check", "--python", python)
+        assert "sensorflow.sensors dewpoint (sensorflow-example-dewpoint)" in run(
+            exe, "plugins", "list", capture=True
+        )
+        result = run(python, "-I", ROOT / "examples/use_plugin.py", capture=True)
+        assert len(result.strip().splitlines()) == 3 and result.count("Simulated dew-point:") == 3
+        assert "dew-point" in run(exe, "sensors", "list", capture=True)
+        print("Installed the reviewed example plugin and verified three stored readings.")
+
+
+if __name__ == "__main__":
+    main()

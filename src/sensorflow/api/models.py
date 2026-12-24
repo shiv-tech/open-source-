@@ -52,7 +52,7 @@ def projection(
     window: Annotated[int, Query(ge=8, le=512)] = 30,
 ) -> Projection:
     """Least-squares slope extrapolation to an upper bound. No lifetime guarantee."""
-    sensor = next((s for s in ctx.runtime.db.list_sensors(ctx.org) if s.id == sensor_id), None)
+    sensor = ctx.runtime.db.sensor(ctx.org, sensor_id)
     if not sensor:
         raise HTTPException(404, "Unknown sensor")
     rows = ctx.runtime.db.history(ctx.org, sensor_id=sensor_id, limit=window)

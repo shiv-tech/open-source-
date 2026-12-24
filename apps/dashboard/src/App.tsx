@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { Palette, daylight, graphite } from "./palette";
+import { useEffect, useLayoutEffect, useState, useRef } from "react";
 import {
   LayoutDashboard,
   Boxes,
@@ -155,6 +156,37 @@ function Workspace({ user }: { user: User }) {
   const [dark, theme] = useState(localStorage.getItem("theme") !== "light");
   const [menu, toggle] = useState(false);
   const [small, collapse] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
+  const closer = useRef<HTMLButtonElement>(null);
+  const focusAfterClose = useRef<"opener" | "content" | null>(null);
+  const dismiss = (focus: "opener" | "content") => {
+    focusAfterClose.current = focus;
+    toggle(false);
+  };
+  useLayoutEffect(() => {
+    if (!menu) {
+      if (focusAfterClose.current === "opener") opener.current?.focus();
+      if (focusAfterClose.current === "content")
+        document.getElementById("content")?.focus({ preventScroll: true });
+      focusAfterClose.current = null;
+      return;
+    }
+    closer.current?.focus();
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const desktop = window.matchMedia("(min-width: 1001px)");
+    const resize = () => {
+      if (desktop.matches) {
+        focusAfterClose.current = "content";
+        toggle(false);
+      }
+    };
+    desktop.addEventListener("change", resize);
+    return () => {
+      desktop.removeEventListener("change", resize);
+      document.body.style.overflow = previous;
+    };
+  }, [menu]);
   const plant = usePlant(refresh, user);
   const simulated = plant.devices.filter((d) => d.simulated).length;
   const source =
@@ -181,11 +213,12 @@ function Workspace({ user }: { user: User }) {
         "shell" + (menu ? " menu-open" : "") + (small ? " collapsed" : "")
       }
       onKeyDown={(e) => {
-        if (e.key === "Escape") toggle(false);
+        if (menu && e.key === "Escape") dismiss("opener");
       }}
     >
       <a
         className="skip"
+        inert={menu}
         href="#content"
         onClick={(e) => {
           e.preventDefault();
@@ -197,13 +230,41 @@ function Workspace({ user }: { user: User }) {
       {menu && (
         <button
           className="backdrop"
-          onClick={() => toggle(false)}
+          tabIndex={-1}
+          aria-hidden="true"
+          onClick={() => dismiss("opener")}
           aria-label="Dismiss menu"
         />
       )}
-      <aside>
+      <div
+        id="sidebar"
+        className="sidebar"
+        aria-label="Workspace navigation"
+        role={menu ? "dialog" : "complementary"}
+        aria-modal={menu || undefined}
+        onKeyDown={(event) => {
+          if (!menu || event.key !== "Tab") return;
+          const controls =
+            event.currentTarget.querySelectorAll<HTMLElement>(
+              "a[href], button",
+            );
+          const first = controls[0],
+            last = controls[controls.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+          }
+        }}
+      >
         <div className="brand">
-          <a href="#overview" aria-label="SensorFlow home">
+          <a
+            href="#overview"
+            aria-label="SensorFlow home"
+            onClick={() => menu && dismiss("content")}
+          >
             <img src="/signal.svg" width="33" height="33" alt="" />
             <strong>
               Sensor<span>Flow</span>
@@ -212,7 +273,8 @@ function Workspace({ user }: { user: User }) {
           <button
             className="mobile icon"
             aria-label="Close menu"
-            onClick={() => toggle(false)}
+            ref={closer}
+            onClick={() => dismiss("opener")}
           >
             <X />
           </button>
@@ -225,7 +287,7 @@ function Workspace({ user }: { user: User }) {
                 .filter((p) => p.group === group)
                 .map((p) => (
                   <a
-                    onClick={() => toggle(false)}
+                    onClick={() => menu && dismiss("content")}
                     href={"#" + p.id}
                     title={p.label}
                     key={p.id}
@@ -251,12 +313,15 @@ function Workspace({ user }: { user: User }) {
             </div>
           </div>
         </div>
-      </aside>
-      <div className="workspace">
+      </div>
+      <div className="workspace" inert={menu}>
         <header className="topbar">
           <button
             className="mobile icon"
             aria-label="Open menu"
+            aria-expanded={menu}
+            aria-controls="sidebar"
+            ref={opener}
             onClick={() => toggle(true)}
           >
             <Menu size={20} />
@@ -306,28 +371,33 @@ function Workspace({ user }: { user: User }) {
             </button>
           </div>
         </header>
-        <main id="content" tabIndex={-1}>
-          {plant.error && <Failure error={plant.error} retry={plant.retry} />}
-          {plant.control.error && (
-            <Failure error={plant.control.error} retry={plant.control.reset} />
-          )}
-          {plant.loading ? (
-            <Loading />
-          ) : (
-            plant.sim &&
-            (current.id === "settings" ? (
-              <SettingsPage
-                plant={plant}
-                dark={dark}
-                setDark={theme}
-                refresh={refresh}
-                setRefresh={setRefresh}
+        <Palette value={dark ? graphite : daylight}>
+          <main id="content" tabIndex={-1}>
+            {plant.error && <Failure error={plant.error} retry={plant.retry} />}
+            {plant.control.error && (
+              <Failure
+                error={plant.control.error}
+                retry={plant.control.reset}
               />
+            )}
+            {plant.loading ? (
+              <Loading />
             ) : (
-              <Page page={current.id} key={route} id={id} plant={plant} />
-            ))
-          )}
-        </main>
+              plant.sim &&
+              (current.id === "settings" ? (
+                <SettingsPage
+                  plant={plant}
+                  dark={dark}
+                  setDark={theme}
+                  refresh={refresh}
+                  setRefresh={setRefresh}
+                />
+              ) : (
+                <Page page={current.id} key={route} id={id} plant={plant} />
+              ))
+            )}
+          </main>
+        </Palette>
       </div>
     </div>
   );

@@ -3,7 +3,7 @@ FROM python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae78
 COPY --from=uv /uv /bin/uv
 WORKDIR /build
 ENV UV_LINK_MODE=copy UV_PROJECT_ENVIRONMENT=/opt/sensorflow UV_PYTHON_DOWNLOADS=never
-COPY pyproject.toml uv.lock README.md ./
+COPY pyproject.toml uv.lock README.md LICENSE NOTICE.md ./
 COPY src ./src
 ARG WITH_ANALYTICS=false
 RUN --mount=type=cache,target=/root/.cache/uv --mount=type=secret,id=build_ca \

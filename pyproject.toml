@@ -7,6 +7,17 @@ name = "sensorflow-industrial"
 version = "0.1.0.dev0"
 description = "Industrial sensor acquisition, real-time processing, monitoring and advisory analytics"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "NOTICE.md"]
+keywords = ["industrial-iot", "instrumentation", "sensor-data", "monitoring"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Science/Research",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Typing :: Typed",
+]
 requires-python = ">=3.12,<3.15"
 dependencies = [
   "pydantic>=2.11,<3",
@@ -38,6 +49,9 @@ protocols = [
 distributed = ["aiokafka>=0.12,<1", "redis>=6.1,<9"]
 tracing = ["opentelemetry-sdk>=1.34,<2", "opentelemetry-exporter-otlp-proto-http>=1.34,<2"]
 
+[project.urls]
+Repository = "https://github.com/shiv-tech/open-source-"
+
 [project.scripts]
 sensorflow = "sensorflow.cli:main"
 
@@ -59,7 +73,7 @@ docs = ["mkdocs>=1.6.1,<2"]
 integration = ["testcontainers[postgres,redis,kafka]>=4.10,<5"]
 audit = ["pip-audit>=2.9,<3"]
 load = [
-    "locust>=2.41,<3",
+  "locust>=2.41,<3",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -67,8 +81,17 @@ packages = ["src/sensorflow"]
 artifacts = ["src/sensorflow/web/**"]
 
 [tool.hatch.build.targets.sdist]
-include = ["/src", "/tests", "/examples", "/apps/dashboard", "/README.md", "/LICENSE", "/pyproject.toml", "/uv.lock", "/configs", "/scenarios", "/alembic.ini"]
-exclude = ["**/node_modules", "**/dist", "**/test-results", "**/playwright-report"]
+include = [
+  "/src", "/tests", "/examples", "/apps/dashboard", "/scripts", "/benchmarks",
+  "/docs", "/tools/diagrams", "/infrastructure", "/.dockerignore", "/compose.yaml",
+  "/README.md", "/LICENSE", "/NOTICE.md", "/CHANGELOG.md", "/CONTRIBUTING.md",
+  "/CODE_OF_CONDUCT.md", "/GOVERNANCE.md", "/SECURITY.md", "/SUPPORT.md",
+  "/TASKS.md", "/ROADMAP.md", "/pyproject.toml", "/uv.lock", "/configs", "/scenarios",
+  "/.env.example", "/Makefile", "/alembic.ini", "/mkdocs.yml", "/.python-version",
+  "/.github", "/.agents", "/.pre-commit-config.yaml", "/AGENTS.md", "/.gitignore",
+]
+artifacts = ["src/sensorflow/web/**"]
+exclude = ["**/node_modules", "**/dist", "**/test-results", "**/playwright-report", "**/.terraform", "**/__pycache__", "**/*.pyc", "**/.env", "**/*.key", "**/*.pem", "**/*.db", "**/coverage"]
 
 [tool.ruff]
 target-version = "py312"

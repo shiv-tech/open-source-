@@ -33,6 +33,8 @@ def create(body: Rule, ctx: Current) -> Rule:
         ctx.runtime.settings.demo or not ctx.runtime.settings.external_notifications
     ):
         raise HTTPException(422, "Only mock notifications are enabled")
+    if body.provider not in ctx.runtime.providers:
+        raise HTTPException(422, "Configure the notification provider before creating a rule")
     return service.create_rule(ctx.runtime.db, ctx.org, body)
 
 

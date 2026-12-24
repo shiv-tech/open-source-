@@ -1,0 +1,33 @@
+/* Local assets only. The dashboard retains a separate application stylesheet. */
+:root {
+  --sf-blue: #066b70;
+  --bs-link-color: #006668;
+  --bs-link-hover-color: #03484b;
+}
+body::before { background: none; }
+body { font-family: system-ui, sans-serif; line-height: 1.65; }
+[data-bs-theme="light"] { --bs-link-color-rgb: 0, 101, 105; --bs-code-color: #873959; }
+[data-bs-theme="dark"] { --bs-link-color-rgb: 88, 225, 214; --bs-code-color: #efadd1; }
+.navbar { background: #101d2d !important; border-bottom: 3px solid #1ed3c2; }
+.navbar-brand { font-weight: 740; letter-spacing: -.045em; }
+.navbar .navbar-nav > .nav-item > a { color: #c9d9e7; }
+.navbar .navbar-nav > .nav-item > .active { color: #51eee0; }
+[data-bs-theme="light"] h1, [data-bs-theme="light"] h2, [data-bs-theme="light"] h3 { color: #132a3f; }
+h1 { letter-spacing: -.04em; font-weight: 750; margin-block: .3em .55em; }
+h2 { font-size: 1.5rem; font-weight: 690; margin-block: 1.6em .55em; }
+h3 { font-size: 1.2rem; font-weight: 650; }
+div[role="main"] { overflow-wrap: anywhere; padding-bottom: 3rem; }
+div[role="main"] img { max-width: 100%; border-radius: .45rem; border: 1px solid #8297a555; }
+div[role="main"] img[src$=".svg"] { background: white; padding: .6rem; }
+pre { background: #102235; color: #e6faf8; padding: 1rem; border-radius: .45rem; }
+pre code { font-size: .9rem; color: inherit; background: none; white-space: pre; }
+table { display: block; overflow-x: auto; max-width: 100%; font-size: .95rem; }
+table code { white-space: normal; }
+table th { min-width: 6rem; }
+table td:first-child { min-width: 9rem; }
+@media (max-width: 760px) {
+  h1 { font-size: 1.9rem; }
+  pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+  h2 { font-size: 1.35rem; }
+  div[role="main"] { padding-inline: 1rem; }
+}

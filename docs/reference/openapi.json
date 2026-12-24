@@ -1,0 +1,6774 @@
+{
+  "components": {
+    "schemas": {
+      "Alert": {
+        "additionalProperties": false,
+        "properties": {
+          "acknowledged_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acknowledged At"
+          },
+          "acknowledged_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acknowledged By"
+          },
+          "escalated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escalated At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "occurrences": {
+            "title": "Occurrences",
+            "type": "integer"
+          },
+          "opened_at": {
+            "format": "date-time",
+            "title": "Opened At",
+            "type": "string"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "rule_id": {
+            "title": "Rule Id",
+            "type": "string"
+          },
+          "sensor_id": {
+            "title": "Sensor Id",
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "acknowledged",
+              "resolved"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "id",
+          "sensor_id",
+          "rule_id",
+          "severity",
+          "message",
+          "status",
+          "occurrences",
+          "value",
+          "opened_at",
+          "updated_at"
+        ],
+        "title": "Alert",
+        "type": "object"
+      },
+      "Algorithm": {
+        "enum": [
+          "isolation_forest",
+          "local_outlier_factor",
+          "linear_regression",
+          "random_forest",
+          "persistence"
+        ],
+        "type": "string"
+      },
+      "ApiKey": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "revoked": {
+            "title": "Revoked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "revoked",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "ApiKey",
+        "type": "object"
+      },
+      "Bucket": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "maximum": {
+            "title": "Maximum",
+            "type": "number"
+          },
+          "mean": {
+            "title": "Mean",
+            "type": "number"
+          },
+          "minimum": {
+            "title": "Minimum",
+            "type": "number"
+          },
+          "sensor_id": {
+            "title": "Sensor Id",
+            "type": "string"
+          },
+          "stddev": {
+            "title": "Stddev",
+            "type": "number"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "title": "Timestamp",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "timestamp",
+          "sensor_id",
+          "unit",
+          "count",
+          "minimum",
+          "maximum",
+          "mean",
+          "stddev"
+        ],
+        "title": "Bucket",
+        "type": "object"
+      },
+      "Detector": {
+        "additionalProperties": false,
+        "properties": {
+          "lower": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lower"
+          },
+          "method": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "static",
+              "dynamic",
+              "zscore",
+              "modified_zscore",
+              "iqr",
+              "trend"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "threshold": {
+            "default": 3.5,
+            "exclusiveMaximum": 1000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Threshold",
+            "type": "number"
+          },
+          "upper": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upper"
+          },
+          "window": {
+            "default": 60,
+            "maximum": 256.0,
+            "minimum": 8.0,
+            "title": "Window",
+            "type": "integer"
+          }
+        },
+        "title": "Detector",
+        "type": "object"
+      },
+      "Device": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "location": {
+            "$ref": "#/components/schemas/Label",
+            "default": "Unassigned"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Label"
+          },
+          "simulated": {
+            "default": false,
+            "title": "Simulated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "Device",
+        "type": "object"
+      },
+      "Experiment": {
+        "additionalProperties": false,
+        "properties": {
+          "algorithm": {
+            "$ref": "#/components/schemas/Algorithm"
+          },
+          "center": {
+            "default": 25,
+            "maximum": 10000000000.0,
+            "minimum": -10000000000.0,
+            "title": "Center",
+            "type": "number"
+          },
+          "confidence": {
+            "default": 0.975,
+            "maximum": 0.9999,
+            "minimum": 0.8,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "samples": {
+            "default": 600,
+            "maximum": 5000.0,
+            "minimum": 100.0,
+            "title": "Samples",
+            "type": "integer"
+          },
+          "seed": {
+            "default": 42,
+            "maximum": 4294967295.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "sensor_id": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "source": {
+            "default": "synthetic",
+            "enum": [
+              "synthetic",
+              "history"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "spread": {
+            "default": 1,
+            "maximum": 1000000000.0,
+            "minimum": 1e-06,
+            "title": "Spread",
+            "type": "number"
+          }
+        },
+        "required": [
+          "sensor_id",
+          "algorithm"
+        ],
+        "title": "Experiment",
+        "type": "object"
+      },
+      "Identifier": {
+        "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$",
+        "type": "string"
+      },
+      "Inference": {
+        "additionalProperties": false,
+        "properties": {
+          "values": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2048,
+            "minItems": 8,
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "values"
+        ],
+        "title": "Inference",
+        "type": "object"
+      },
+      "IssuedKey": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "revoked": {
+            "title": "Revoked",
+            "type": "boolean"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "revoked",
+          "created_at",
+          "expires_at",
+          "token"
+        ],
+        "title": "IssuedKey",
+        "type": "object"
+      },
+      "KeyRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "default": 30,
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Days",
+            "type": "integer"
+          },
+          "label": {
+            "$ref": "#/components/schemas/Label"
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "title": "KeyRequest",
+        "type": "object"
+      },
+      "Label": {
+        "maxLength": 128,
+        "minLength": 1,
+        "type": "string"
+      },
+      "Login": {
+        "additionalProperties": false,
+        "properties": {
+          "organization": {
+            "$ref": "#/components/schemas/Identifier",
+            "default": "local"
+          },
+          "password": {
+            "format": "password",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string",
+            "writeOnly": true
+          },
+          "username": {
+            "$ref": "#/components/schemas/Identifier"
+          }
+        },
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "Login",
+        "type": "object"
+      },
+      "MetadataValue": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "ModelVersion": {
+        "additionalProperties": false,
+        "properties": {
+          "algorithm": {
+            "$ref": "#/components/schemas/Algorithm"
+          },
+          "calibration_size": {
+            "title": "Calibration Size",
+            "type": "integer"
+          },
+          "confidence": {
+            "title": "Confidence",
+            "type": "number"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "features": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "metrics": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Metrics",
+            "type": "object"
+          },
+          "seed": {
+            "title": "Seed",
+            "type": "integer"
+          },
+          "sensor_id": {
+            "title": "Sensor Id",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "synthetic": {
+            "title": "Synthetic",
+            "type": "boolean"
+          },
+          "test_size": {
+            "title": "Test Size",
+            "type": "integer"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          },
+          "train_size": {
+            "title": "Train Size",
+            "type": "integer"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "versions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Versions",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "sensor_id",
+          "algorithm",
+          "created_at",
+          "source",
+          "synthetic",
+          "unit",
+          "seed",
+          "train_size",
+          "calibration_size",
+          "test_size",
+          "features",
+          "confidence",
+          "versions",
+          "metrics"
+        ],
+        "title": "ModelVersion",
+        "type": "object"
+      },
+      "Pipeline": {
+        "additionalProperties": false,
+        "properties": {
+          "alpha": {
+            "default": 0.3,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Alpha",
+            "type": "number"
+          },
+          "detector": {
+            "$ref": "#/components/schemas/Detector"
+          },
+          "gain": {
+            "default": 1,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000000.0,
+            "title": "Gain",
+            "type": "number"
+          },
+          "missing": {
+            "default": "preserve",
+            "enum": [
+              "preserve",
+              "forward_fill"
+            ],
+            "title": "Missing",
+            "type": "string"
+          },
+          "offset": {
+            "default": 0,
+            "title": "Offset",
+            "type": "number"
+          },
+          "revision": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "sensor_id": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "smoothing": {
+            "default": "none",
+            "enum": [
+              "none",
+              "mean",
+              "ema",
+              "median"
+            ],
+            "title": "Smoothing",
+            "type": "string"
+          },
+          "target_unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Unit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "window": {
+            "default": 5,
+            "maximum": 256.0,
+            "minimum": 1.0,
+            "title": "Window",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sensor_id"
+        ],
+        "title": "Pipeline",
+        "type": "object"
+      },
+      "Prediction": {
+        "additionalProperties": false,
+        "properties": {
+          "advisory": {
+            "const": true,
+            "default": true,
+            "title": "Advisory",
+            "type": "boolean"
+          },
+          "anomaly": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anomaly"
+          },
+          "drift": {
+            "title": "Drift",
+            "type": "number"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "forecast": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forecast"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "synthetic": {
+            "title": "Synthetic",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "drift",
+          "explanation",
+          "synthetic"
+        ],
+        "title": "Prediction",
+        "type": "object"
+      },
+      "Principal": {
+        "additionalProperties": false,
+        "properties": {
+          "demo": {
+            "default": false,
+            "title": "Demo",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "org": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "username": {
+            "$ref": "#/components/schemas/Label"
+          }
+        },
+        "required": [
+          "org",
+          "id",
+          "username",
+          "role"
+        ],
+        "title": "Principal",
+        "type": "object"
+      },
+      "Projection": {
+        "additionalProperties": false,
+        "properties": {
+          "advisory": {
+            "default": true,
+            "title": "Advisory",
+            "type": "boolean"
+          },
+          "latest": {
+            "title": "Latest",
+            "type": "number"
+          },
+          "observations": {
+            "title": "Observations",
+            "type": "integer"
+          },
+          "seconds_to_limit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds To Limit"
+          },
+          "sensor_id": {
+            "title": "Sensor Id",
+            "type": "string"
+          },
+          "simulated": {
+            "title": "Simulated",
+            "type": "boolean"
+          },
+          "slope_per_second": {
+            "title": "Slope Per Second",
+            "type": "number"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "upper_limit": {
+            "title": "Upper Limit",
+            "type": "number"
+          }
+        },
+        "required": [
+          "sensor_id",
+          "unit",
+          "latest",
+          "slope_per_second",
+          "upper_limit",
+          "seconds_to_limit",
+          "observations",
+          "simulated"
+        ],
+        "title": "Projection",
+        "type": "object"
+      },
+      "Provider": {
+        "enum": [
+          "mock",
+          "email",
+          "slack",
+          "discord",
+          "webhook"
+        ],
+        "type": "string"
+      },
+      "Published": {
+        "additionalProperties": false,
+        "properties": {
+          "accepted": {
+            "title": "Accepted",
+            "type": "boolean"
+          },
+          "event_id": {
+            "title": "Event Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "accepted"
+        ],
+        "title": "Published",
+        "type": "object"
+      },
+      "Quality": {
+        "enum": [
+          "good",
+          "uncertain",
+          "bad",
+          "missing",
+          "stale"
+        ],
+        "title": "Quality",
+        "type": "string"
+      },
+      "Reading": {
+        "additionalProperties": false,
+        "description": "A processed measurement always carries its original event.",
+        "properties": {
+          "anomaly_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anomaly Score"
+          },
+          "explanation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explanation"
+          },
+          "late": {
+            "default": false,
+            "title": "Late",
+            "type": "boolean"
+          },
+          "lineage": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Lineage",
+            "type": "array"
+          },
+          "pipeline": {
+            "$ref": "#/components/schemas/Identifier",
+            "default": "identity"
+          },
+          "raw": {
+            "$ref": "#/components/schemas/SensorEvent"
+          },
+          "unit": {
+            "$ref": "#/components/schemas/Unit"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "raw",
+          "value",
+          "unit"
+        ],
+        "title": "Reading",
+        "type": "object"
+      },
+      "Receipt": {
+        "additionalProperties": false,
+        "properties": {
+          "buffered": {
+            "title": "Buffered",
+            "type": "integer"
+          },
+          "dropped": {
+            "title": "Dropped",
+            "type": "integer"
+          },
+          "duplicates": {
+            "title": "Duplicates",
+            "type": "integer"
+          },
+          "quarantined": {
+            "title": "Quarantined",
+            "type": "integer"
+          },
+          "stored": {
+            "title": "Stored",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "stored",
+          "duplicates",
+          "quarantined",
+          "dropped",
+          "buffered"
+        ],
+        "title": "Receipt",
+        "type": "object"
+      },
+      "Role": {
+        "enum": [
+          "administrator",
+          "engineer",
+          "operator",
+          "viewer"
+        ],
+        "type": "string"
+      },
+      "Row": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "Rule": {
+        "additionalProperties": false,
+        "properties": {
+          "cooldown": {
+            "default": 30,
+            "maximum": 86400.0,
+            "minimum": 0.0,
+            "title": "Cooldown",
+            "type": "number"
+          },
+          "debounce": {
+            "default": 1,
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Debounce",
+            "type": "integer"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "escalate_after": {
+            "anyOf": [
+              {
+                "maximum": 604800.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escalate After"
+          },
+          "hysteresis": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Hysteresis",
+            "type": "number"
+          },
+          "id": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "kind": {
+            "enum": [
+              "high",
+              "low",
+              "rate",
+              "offline",
+              "missing",
+              "quality",
+              "anomaly"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Label"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/Provider",
+            "default": "mock"
+          },
+          "sensor_id": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity",
+            "default": "warning"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          }
+        },
+        "required": [
+          "name",
+          "sensor_id",
+          "kind"
+        ],
+        "title": "Rule",
+        "type": "object"
+      },
+      "SensorDefinition": {
+        "additionalProperties": false,
+        "properties": {
+          "device_id": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "id": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "interval": {
+            "default": 1.0,
+            "maximum": 86400.0,
+            "minimum": 0.001,
+            "title": "Interval",
+            "type": "number"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Label"
+          },
+          "sensor_type": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "unit": {
+            "$ref": "#/components/schemas/Unit"
+          }
+        },
+        "required": [
+          "id",
+          "device_id",
+          "name",
+          "sensor_type",
+          "unit"
+        ],
+        "title": "SensorDefinition",
+        "type": "object"
+      },
+      "SensorEvent": {
+        "additionalProperties": false,
+        "description": "V1 uses UTC and finite readings. A missing sample must be explicitly marked.",
+        "properties": {
+          "calibration_version": {
+            "$ref": "#/components/schemas/Identifier",
+            "default": "raw"
+          },
+          "device_id": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "location": {
+            "$ref": "#/components/schemas/Label",
+            "default": "Unassigned"
+          },
+          "metadata": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/MetadataValue"
+            },
+            "maxProperties": 32,
+            "propertyNames": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "title": "Metadata",
+            "type": "object"
+          },
+          "quality": {
+            "$ref": "#/components/schemas/Quality",
+            "default": "good"
+          },
+          "received_at": {
+            "format": "date-time",
+            "title": "Received At",
+            "type": "string"
+          },
+          "schema_version": {
+            "const": 1,
+            "default": 1,
+            "title": "Schema Version",
+            "type": "integer"
+          },
+          "sensor_id": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "sensor_type": {
+            "$ref": "#/components/schemas/Identifier"
+          },
+          "sequence_number": {
+            "default": 0,
+            "maximum": 9.223372036854776e+18,
+            "minimum": 0.0,
+            "title": "Sequence Number",
+            "type": "integer"
+          },
+          "source_protocol": {
+            "$ref": "#/components/schemas/Identifier",
+            "default": "sdk"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "title": "Timestamp",
+            "type": "string"
+          },
+          "unit": {
+            "$ref": "#/components/schemas/Unit"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "device_id",
+          "sensor_id",
+          "sensor_type",
+          "timestamp",
+          "value",
+          "unit"
+        ],
+        "title": "SensorEvent",
+        "type": "object"
+      },
+      "SensorFlowError": {
+        "properties": {
+          "error": {
+            "properties": {
+              "code": {
+                "type": "integer"
+              },
+              "message": {
+                "type": "string"
+              },
+              "request_id": {
+                "format": "uuid",
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "request_id"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "Severity": {
+        "enum": [
+          "info",
+          "warning",
+          "critical"
+        ],
+        "type": "string"
+      },
+      "SignalReport": {
+        "additionalProperties": false,
+        "properties": {
+          "amplitude": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Amplitude",
+            "type": "array"
+          },
+          "excluded": {
+            "title": "Excluded",
+            "type": "integer"
+          },
+          "filtered": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Filtered",
+            "type": "array"
+          },
+          "frequency_hz": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Frequency Hz",
+            "type": "array"
+          },
+          "rms": {
+            "title": "Rms",
+            "type": "number"
+          },
+          "sample_rate": {
+            "title": "Sample Rate",
+            "type": "number"
+          },
+          "samples": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Samples",
+            "type": "array"
+          },
+          "sensor_id": {
+            "title": "Sensor Id",
+            "type": "string"
+          },
+          "stddev": {
+            "title": "Stddev",
+            "type": "number"
+          },
+          "timestamps": {
+            "items": {
+              "format": "date-time",
+              "type": "string"
+            },
+            "title": "Timestamps",
+            "type": "array"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sensor_id",
+          "unit",
+          "timestamps",
+          "samples",
+          "filtered",
+          "frequency_hz",
+          "amplitude",
+          "rms",
+          "stddev",
+          "sample_rate",
+          "excluded"
+        ],
+        "title": "SignalReport",
+        "type": "object"
+      },
+      "SimulatorState": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "scenario": {
+            "title": "Scenario",
+            "type": "string"
+          },
+          "scenarios": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Scenarios",
+            "type": "array"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "number"
+          },
+          "seed": {
+            "title": "Seed",
+            "type": "integer"
+          },
+          "sensor_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sensor Ids",
+            "type": "array"
+          },
+          "state": {
+            "enum": [
+              "running",
+              "paused",
+              "stopped"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "scenario",
+          "name",
+          "seed",
+          "seconds",
+          "scenarios",
+          "sensor_ids"
+        ],
+        "title": "SimulatorState",
+        "type": "object"
+      },
+      "Summary": {
+        "additionalProperties": false,
+        "properties": {
+          "buckets": {
+            "items": {
+              "$ref": "#/components/schemas/Bucket"
+            },
+            "title": "Buckets",
+            "type": "array"
+          },
+          "late": {
+            "title": "Late",
+            "type": "integer"
+          },
+          "quality": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Quality",
+            "type": "object"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "quality",
+          "late",
+          "buckets"
+        ],
+        "title": "Summary",
+        "type": "object"
+      },
+      "Unit": {
+        "maxLength": 24,
+        "minLength": 1,
+        "type": "string"
+      },
+      "User": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "role",
+          "active",
+          "created_at"
+        ],
+        "title": "User",
+        "type": "object"
+      },
+      "UserCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "password": {
+            "format": "password",
+            "maxLength": 256,
+            "minLength": 12,
+            "title": "Password",
+            "type": "string",
+            "writeOnly": true
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role",
+            "default": "viewer"
+          },
+          "username": {
+            "$ref": "#/components/schemas/Identifier"
+          }
+        },
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "UserCreate",
+        "type": "object"
+      },
+      "UserUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          }
+        },
+        "required": [
+          "role",
+          "active"
+        ],
+        "title": "UserUpdate",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "BearerKey": {
+        "description": "Personal API key. The metrics route also accepts the configured scrape token.",
+        "scheme": "bearer",
+        "type": "http"
+      },
+      "CSRF": {
+        "description": "Copy the sf_csrf cookie for a session-authenticated mutation.",
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "type": "apiKey"
+      },
+      "Session": {
+        "description": "HttpOnly session from /api/v1/auth/login",
+        "in": "cookie",
+        "name": "sf_session",
+        "type": "apiKey"
+      }
+    }
+  },
+  "info": {
+    "description": "Advisory industrial monitoring. No equipment control.",
+    "title": "SensorFlow",
+    "version": "0.1.0.dev0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/alert-rules": {
+      "get": {
+        "operationId": "rules_api_v1_alert_rules_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Rule"
+                  },
+                  "title": "Response Rules Api V1 Alert Rules Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Rules"
+      },
+      "post": {
+        "operationId": "create_api_v1_alert_rules_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Rule"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Rule"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "CSRF": [],
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Create"
+      }
+    },
+    "/api/v1/alert-rules/{rule_id}/enabled": {
+      "post": {
+        "operationId": "enabled_api_v1_alert_rules__rule_id__enabled_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$",
+              "title": "Rule Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "enabled",
+            "required": true,
+            "schema": {
+              "title": "Enabled",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Rule"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "CSRF": [],
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Enabled"
+      }
+    },
+    "/api/v1/alerts": {
+      "get": {
+        "operationId": "history_api_v1_alerts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "sensor_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Identifier"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sensor Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "open",
+                    "acknowledged",
+                    "resolved"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 5000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 10000000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Alert"
+                  },
+                  "title": "Response History Api V1 Alerts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "History"
+      }
+    },
+    "/api/v1/alerts/{alert_id}/acknowledge": {
+      "post": {
+        "operationId": "acknowledge_api_v1_alerts__alert_id__acknowledge_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "alert_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$",
+              "title": "Alert Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Alert"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "CSRF": [],
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Acknowledge"
+      }
+    },
+    "/api/v1/alerts/{alert_id}/resolve": {
+      "post": {
+        "operationId": "resolve_api_v1_alerts__alert_id__resolve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "alert_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$",
+              "title": "Alert Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Alert"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "CSRF": [],
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Resolve"
+      }
+    },
+    "/api/v1/analytics": {
+      "get": {
+        "operationId": "analytics_api_v1_analytics_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "sensor_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Identifier"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sensor Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          },
+          {
+            "in": "query",
+            "name": "seconds",
+            "required": false,
+            "schema": {
+              "default": 60,
+              "maximum": 86400,
+              "minimum": 1,
+              "title": "Seconds",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10000,
+              "maximum": 50000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Summary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Analytics"
+      }
+    },
+    "/api/v1/anomalies": {
+      "get": {
+        "operationId": "anomalies_api_v1_anomalies_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "sensor_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Identifier"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sensor Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 5000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 10000000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Reading"
+                  },
+                  "title": "Response Anomalies Api V1 Anomalies Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Anomalies"
+      }
+    },
+    "/api/v1/audit": {
+      "get": {
+        "operationId": "audit_api_v1_audit_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 5000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Row"
+                  },
+                  "title": "Response Audit Api V1 Audit Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Audit"
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "login_api_v1_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Login"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Principal"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "summary": "Login"
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "logout_api_v1_auth_logout_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "title": "Response Logout Api V1 Auth Logout Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "CSRF": [],
+            "Session": []
+          }
+        ],
+        "summary": "Logout"
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "operationId": "me_api_v1_auth_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Principal"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Me"
+      }
+    },
+    "/api/v1/devices": {
+      "get": {
+        "operationId": "devices_api_v1_devices_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 5000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 10000000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Device"
+                  },
+                  "title": "Response Devices Api V1 Devices Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Devices"
+      },
+      "post": {
+        "operationId": "create_device_api_v1_devices_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Device"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Device"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "CSRF": [],
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Create Device"
+      }
+    },
+    "/api/v1/export": {
+      "get": {
+        "operationId": "export_api_v1_export_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "csv",
+              "enum": [
+                "csv",
+                "json",
+                "parquet"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sensor_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Identifier"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sensor Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100000,
+              "maximum": 100000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "compress",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Compress",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/vnd.apache.parquet": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Export"
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "operationId": "health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Health Api V1 Health Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "summary": "Health"
+      }
+    },
+    "/api/v1/keys": {
+      "get": {
+        "operationId": "list_keys_api_v1_keys_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ApiKey"
+                  },
+                  "title": "Response List Keys Api V1 Keys Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "summary": "List Keys"
+      },
+      "post": {
+        "operationId": "create_key_api_v1_keys_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuedKey"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "CSRF": [],
+            "Session": []
+          }
+        ],
+        "summary": "Create Key"
+      }
+    },
+    "/api/v1/keys/{key_id}/revoke": {
+      "post": {
+        "operationId": "revoke_key_api_v1_keys__key_id__revoke_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$",
+              "title": "Key Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "title": "Response Revoke Key Api V1 Keys  Key Id  Revoke Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "CSRF": [],
+            "Session": []
+          }
+        ],
+        "summary": "Revoke Key"
+      }
+    },
+    "/api/v1/maintenance/{sensor_id}": {
+      "get": {
+        "description": "Least-squares slope extrapolation to an upper bound. No lifetime guarantee.",
+        "operationId": "projection_api_v1_maintenance__sensor_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sensor_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$",
+              "title": "Sensor Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "upper_limit",
+            "required": true,
+            "schema": {
+              "title": "Upper Limit",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 512,
+              "minimum": 8,
+              "title": "Window",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Projection"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Projection"
+      }
+    },
+    "/api/v1/measurements": {
+      "get": {
+        "operationId": "history_api_v1_measurements_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "sensor_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Identifier"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sensor Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 5000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 10000000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "required": false,
+            "schema": {
+              "default": "desc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "title": "Order",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Reading"
+                  },
+                  "title": "Response History Api V1 Measurements Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "History"
+      },
+      "post": {
+        "operationId": "ingest_api_v1_measurements_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SensorEvent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "CSRF": [],
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Ingest"
+      }
+    },
+    "/api/v1/measurements/batch": {
+      "post": {
+        "operationId": "ingest_batch_api_v1_measurements_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/SensorEvent"
+                },
+                "maxItems": 1000,
+                "minItems": 1,
+                "title": "Body",
+                "type": "array"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "CSRF": [],
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Ingest Batch"
+      }
+    },
+    "/api/v1/models": {
+      "get": {
+        "operationId": "versions_api_v1_models_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 5000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 10000000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ModelVersion"
+                  },
+                  "title": "Response Versions Api V1 Models Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Versions"
+      }
+    },
+    "/api/v1/models/train": {
+      "post": {
+        "operationId": "train_model_api_v1_models_train_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Experiment"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelVersion"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "CSRF": [],
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Train Model"
+      }
+    },
+    "/api/v1/models/{model_id}/predict": {
+      "post": {
+        "operationId": "inference_api_v1_models__model_id__predict_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "model_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$",
+              "title": "Model Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Inference"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Prediction"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "CSRF": [],
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Inference"
+      }
+    },
+    "/api/v1/pipelines": {
+      "get": {
+        "operationId": "pipelines_api_v1_pipelines_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Pipeline"
+                  },
+                  "title": "Response Pipelines Api V1 Pipelines Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Pipelines"
+      },
+      "post": {
+        "operationId": "update_pipeline_api_v1_pipelines_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Pipeline"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pipeline"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "CSRF": [],
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Update Pipeline"
+      }
+    },
+    "/api/v1/readiness": {
+      "get": {
+        "operationId": "readiness_api_v1_readiness_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Readiness Api V1 Readiness Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "summary": "Readiness"
+      }
+    },
+    "/api/v1/replay": {
+      "post": {
+        "description": "Send raw UTF-8 archive bytes. File names and remote URLs are never accepted.",
+        "operationId": "replay_api_v1_replay_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "format",
+            "required": true,
+            "schema": {
+              "enum": [
+                "csv",
+                "json",
+                "jsonl"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "CSRF": [],
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Replay"
+      }
+    },
+    "/api/v1/sensors": {
+      "get": {
+        "operationId": "sensors_api_v1_sensors_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 5000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 10000000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "device_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Identifier"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Device Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SensorDefinition"
+                  },
+                  "title": "Response Sensors Api V1 Sensors Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Sensors"
+      },
+      "post": {
+        "operationId": "create_sensor_api_v1_sensors_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SensorDefinition"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorDefinition"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "CSRF": [],
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Create Sensor"
+      }
+    },
+    "/api/v1/sensors/{sensor_id}": {
+      "get": {
+        "operationId": "sensor_api_v1_sensors__sensor_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sensor_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$",
+              "title": "Sensor Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorDefinition"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Sensor"
+      }
+    },
+    "/api/v1/sensors/{sensor_id}/latest": {
+      "get": {
+        "description": "Most recent event by event time. An optional Redis value expires within two seconds.",
+        "operationId": "latest_api_v1_sensors__sensor_id__latest_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sensor_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$",
+              "title": "Sensor Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reading"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Latest"
+      }
+    },
+    "/api/v1/signals/{sensor_id}": {
+      "get": {
+        "operationId": "analyze_signal_api_v1_signals__sensor_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sensor_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$",
+              "title": "Sensor Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "method",
+            "required": false,
+            "schema": {
+              "default": "mean",
+              "enum": [
+                "mean",
+                "median",
+                "ema",
+                "kalman",
+                "low_pass",
+                "high_pass",
+                "butterworth",
+                "normalize"
+              ],
+              "title": "Method",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "default": 5,
+              "maximum": 101,
+              "minimum": 1,
+              "title": "Window",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 128,
+              "maximum": 2048,
+              "minimum": 2,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "alpha",
+            "required": false,
+            "schema": {
+              "default": 0.3,
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "title": "Alpha",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cutoff",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cutoff"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignalReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Analyze Signal"
+      }
+    },
+    "/api/v1/simulator": {
+      "get": {
+        "operationId": "simulator_api_v1_simulator_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulatorState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Simulator"
+      }
+    },
+    "/api/v1/simulator/{action}": {
+      "post": {
+        "operationId": "control_api_v1_simulator__action__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "action",
+            "required": true,
+            "schema": {
+              "enum": [
+                "start",
+                "stop",
+                "pause",
+                "resume",
+                "reset"
+              ],
+              "title": "Action",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "scenario",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Identifier"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Scenario"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulatorState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "CSRF": [],
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Control"
+      }
+    },
+    "/api/v1/stream": {
+      "post": {
+        "description": "Wait for Kafka acknowledgement. The corresponding SQL commit is asynchronous.",
+        "operationId": "publish_api_v1_stream_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SensorEvent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Published"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "CSRF": [],
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Publish"
+      }
+    },
+    "/api/v1/system/metrics": {
+      "get": {
+        "operationId": "dashboard_api_v1_system_metrics_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Dashboard Api V1 System Metrics Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Dashboard"
+      }
+    },
+    "/api/v1/users": {
+      "get": {
+        "operationId": "users_api_v1_users_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/User"
+                  },
+                  "title": "Response Users Api V1 Users Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Users"
+      },
+      "post": {
+        "operationId": "create_api_v1_users_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "CSRF": [],
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Create"
+      }
+    },
+    "/api/v1/users/{user_id}": {
+      "post": {
+        "operationId": "modify_api_v1_users__user_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request too large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "CSRF": [],
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Modify"
+      }
+    },
+    "/metrics": {
+      "get": {
+        "operationId": "prometheus_metrics_get",
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Sign in or supply a valid bearer key"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Insufficient permission, invalid origin or missing anti-forgery header"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Unknown resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Conflicting resource"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Request limit exceeded"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorFlowError"
+                }
+              }
+            },
+            "description": "Resource or destination temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "Session": []
+          },
+          {
+            "BearerKey": []
+          }
+        ],
+        "summary": "Prometheus"
+      }
+    }
+  }
+}

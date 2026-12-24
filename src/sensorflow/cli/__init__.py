@@ -11,7 +11,10 @@ from typing import Annotated, Literal
 
 import typer
 import uvicorn
+import yaml
 from pydantic import ValidationError
+from pydantic_settings import SettingsError
+from sqlalchemy.exc import SQLAlchemyError
 
 from sensorflow import __version__
 from sensorflow.api import WEB, create_app
@@ -109,6 +112,7 @@ def demo(
     seed: Annotated[int, typer.Option(min=0)] = 42,
 ) -> None:
     """Start a loopback-only simulation, SQLite, WebSockets and dashboard."""
+    load_scenario(scenario)  # Reject an invalid name before binding a server or creating storage.
     config = Settings(demo=True, host="127.0.0.1", port=port, scenario=scenario, seed=seed)
     configure_logging()
     app = create_app(config)
@@ -198,6 +202,23 @@ def main() -> None:
     except ValidationError as exc:
         typer.echo("Configuration error: " + exc.errors()[0]["msg"], err=True)
         raise SystemExit(2) from None
+    except (SettingsError, yaml.YAMLError) as exc:
+        kind = "YAML" if isinstance(exc, yaml.YAMLError) else "environment"
+        typer.echo(f"Invalid {kind} settings. Check the configuration and value types.", err=True)
+        raise SystemExit(2) from None
+    except (SQLAlchemyError, sqlite3.Error):
+        typer.echo(
+            "Database unavailable. Check the database URL, access and storage directory.", err=True
+        )
+        raise SystemExit(1) from None
+    except ModuleNotFoundError as exc:
+        if exc.name not in {"psycopg", "redis", "aiokafka"}:
+            raise
+        extra = "postgres" if exc.name == "psycopg" else "distributed"
+        typer.echo(
+            f"Missing optional driver. Install it with uv sync --locked --extra {extra}.", err=True
+        )
+        raise SystemExit(2) from None
     except (ValueError, OSError) as exc:
         typer.echo(f"SensorFlow: {exc}", err=True)
         raise SystemExit(1) from None
@@ -215,7 +236,12 @@ def collect(
     from sensorflow.protocols.collect import load_source
 
     configure_logging()
-    saved = asyncio.run(run_source(load_source(file), count=count))
+    from sensorflow.protocols import DriverUnavailable
+
+    try:
+        saved = asyncio.run(run_source(load_source(file), count=count))
+    except DriverUnavailable as exc:
+        raise typer.BadParameter(str(exc)) from exc
     typer.echo(f"Stored {saved} unique readings.")
 
 

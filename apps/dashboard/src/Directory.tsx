@@ -1,3 +1,4 @@
+import { usePalette } from "./palette";
 import { useState } from "react";
 import { RegistryForm } from "./Forms";
 import {
@@ -7,7 +8,7 @@ import {
   RotateCcw,
   Square,
 } from "lucide-react";
-import { clock, color, format, type Plant } from "./api";
+import { clock, format, type Plant } from "./api";
 import {
   Heading,
   Select,
@@ -28,6 +29,7 @@ export function Directory({
   mode: "sensors" | "devices";
   id?: string;
 }) {
+  const { color } = usePalette();
   const [query, search] = useState("");
   const sensor = mode === "sensors" && plant.sensors.find((s) => s.id === id);
   const device = mode === "devices" && plant.devices.find((d) => d.id === id);

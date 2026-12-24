@@ -5,6 +5,8 @@ RUN --mount=type=cache,target=/root/.npm --mount=type=secret,id=build_ca \
     if [ -r /run/secrets/build_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/build_ca; fi && \
     npm ci --ignore-scripts --no-fund --no-audit
 COPY apps/dashboard/index.html apps/dashboard/tsconfig.json apps/dashboard/vite.config.ts ./
+COPY LICENSE NOTICE.md /project/
+COPY apps/dashboard/scripts ./scripts
 COPY apps/dashboard/src ./src
 COPY apps/dashboard/public ./public
 RUN npm run build && chmod -R a+rX /project/src/sensorflow/web

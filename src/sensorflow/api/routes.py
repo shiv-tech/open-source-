@@ -71,9 +71,9 @@ def create_sensor(body: SensorDefinition, ctx: Current) -> SensorDefinition:
 
 @router.get("/sensors/{sensor_id}")
 def sensor(sensor_id: Identifier, ctx: Current) -> SensorDefinition:
-    matches = ctx.runtime.db.list_sensors(ctx.org, sensor_id=sensor_id, limit=1)
-    if matches:
-        return matches[0]
+    definition = ctx.runtime.db.sensor(ctx.org, sensor_id)
+    if definition:
+        return definition
     raise HTTPException(404, "Sensor not found")
 
 

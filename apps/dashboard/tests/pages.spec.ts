@@ -1,28 +1,8 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 
-const headings = {
-  overview: "Overview",
-  devices: "Devices",
-  sensors: "Sensor explorer",
-  live: "Live monitoring",
-  alerts: "Alert center",
-  history: "Historical analytics",
-  signals: "Signal processing",
-  anomalies: "Anomaly detection",
-  maintenance: "Predictive maintenance",
-  pipelines: "Data pipelines",
-  simulator: "Virtual simulator",
-  reports: "Reports & exports",
-  health: "System health",
-  users: "User management",
-  settings: "Settings",
-};
-const visit = async (page: Page, route: keyof typeof headings) => {
-  await page.goto("/#" + route);
-  await expect(page.locator("h1")).toHaveText(headings[route]);
-};
+import { headings, visit } from "./routes";
 for (const [width, height] of [
   [1440, 960],
   [820, 1060],

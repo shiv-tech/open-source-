@@ -21,6 +21,10 @@ log = logging.getLogger(__name__)
 MAX_MESSAGE = 65536
 
 
+class DriverUnavailable(RuntimeError):
+    """An optional transport driver was not installed."""
+
+
 class SourceConfig(Contract):
     protocol: Literal["mqtt", "modbus_tcp", "modbus_rtu", "opcua", "serial", "http", "websocket"]
     authorized: Literal[True]
@@ -190,8 +194,8 @@ class Reader(ABC):
                     if self.polling:
                         await asyncio.sleep(cfg.sensor.interval)
             except (ImportError, ModuleNotFoundError) as exc:
-                raise RuntimeError(
-                    "install the protocols extra with uv sync --extra protocols"
+                raise DriverUnavailable(
+                    "install the protocols extra with uv sync --locked --extra protocols"
                 ) from exc
             except Exception as exc:
                 failures += 1

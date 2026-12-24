@@ -1,14 +1,8 @@
+import { usePalette } from "./palette";
 import { useState } from "react";
 import { Pause, Play, RefreshCw, ArrowRight } from "lucide-react";
 import { Chart, Trend } from "./Charts";
-import {
-  clock,
-  color,
-  format,
-  useResource,
-  type Plant,
-  type Sensor,
-} from "./api";
+import { clock, format, useResource, type Plant, type Sensor } from "./api";
 import {
   Heading,
   Failure,
@@ -48,6 +42,7 @@ export function NoSensor() {
 }
 export function LivePage({ plant }: { plant: Plant }) {
   const { sensor, select } = useSensor(plant);
+  const { color } = usePalette();
   const [second, compare] = useState(activeSensors(plant)[1]?.id ?? "");
   const [frozen, freeze] = useState<Plant | null>(null);
   const feed = frozen ?? plant;
@@ -216,10 +211,6 @@ export function TimeFields() {
     </>
   );
 }
-const axis = {
-  axisLabel: { color: "#889db2", hideOverlap: true },
-  splitLine: { lineStyle: { color: "rgba(135,153,173,.2)", type: "dashed" } },
-};
 const common = {
   animation: false,
   useUTC: true,
@@ -301,6 +292,7 @@ function Heatmap({ buckets }: { buckets: Summary["buckets"] }) {
   );
 }
 export function HistoryPage({ plant, id }: { plant: Plant; id?: string }) {
+  const { color, axis } = usePalette();
   const { sensor, select } = useSensor(plant, id);
   const [query, change] = useState("seconds=5");
   const data = useResource<Summary>(
@@ -510,6 +502,7 @@ export function HistoryPage({ plant, id }: { plant: Plant; id?: string }) {
   );
 }
 function SignalView({ sensor, science }: { sensor: Sensor; science: boolean }) {
+  const { color, axis } = usePalette();
   const [method, setMethod] = useState("mean");
   const [window, setWindow] = useState("5");
   const [alpha, setAlpha] = useState("0.3");

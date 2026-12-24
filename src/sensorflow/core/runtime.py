@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from datetime import timedelta
 from typing import Literal
@@ -50,7 +51,7 @@ class Runtime:
         self.controllers: dict[str, SimulatorController] = {}
         self.org = "local"
         self.providers = providers(settings)
-        self.maintenance: asyncio.Task[None] | None = None
+        self.maintenance: list[asyncio.Task[None]] = []
 
     async def open(self, *, worker_only: bool = False) -> None:
         self.settings.home.mkdir(parents=True, mode=0o700, exist_ok=True)
@@ -71,7 +72,11 @@ class Runtime:
             self.relay.start(listen=not worker_only)
         if not worker_only:
             self.ingest.start()
-        self.maintenance = asyncio.create_task(self._maintain())
+        # A slow or retrying notification transport must not block offline and escalation checks.
+        self.maintenance = [
+            asyncio.create_task(self._periodic(self._timed_alerts, "advisory checks")),
+            asyncio.create_task(self._periodic(self._notifications, "notification outbox")),
+        ]
         if self.settings.demo:
             await self.simulator(self.org).control("start", warmup=True)
 
@@ -84,28 +89,33 @@ class Runtime:
         with self.db.engine.connect() as conn:
             return list(conn.scalars(select(organizations.c.id)))
 
-    async def _maintain(self) -> None:
+    async def _timed_alerts(self) -> None:
+        for org in await asyncio.to_thread(self._organizations):
+            if self.relay and not await self.relay.should_check(org):
+                continue
+            for message in await asyncio.to_thread(tick, self.db, org):
+                self.hub.broadcast(org, "alerts", message)
+
+    async def _notifications(self) -> None:
+        await dispatch(self.db, self.providers)
+
+    async def _periodic(self, run: Callable[[], Awaitable[None]], label: str) -> None:
         while True:
             await asyncio.sleep(1)
             try:
-                for org in await asyncio.to_thread(self._organizations):
-                    if self.relay and not await self.relay.should_check(org):
-                        continue
-                    for message in await asyncio.to_thread(tick, self.db, org):
-                        self.hub.broadcast(org, "alerts", message)
-                await dispatch(self.db, self.providers)
+                await run()
             except (SQLAlchemyError, OSError) as exc:
                 self.metrics.errors.inc()
                 logging.getLogger(__name__).warning(
-                    "advisory checks unavailable", extra={"reason": type(exc).__name__}
+                    "%s unavailable", label, extra={"reason": type(exc).__name__}
                 )
 
     async def close(self) -> None:
+        for task in self.maintenance:
+            task.cancel()
         if self.maintenance:
-            self.maintenance.cancel()
-            with suppress(asyncio.CancelledError):
-                await self.maintenance
-            self.maintenance = None
+            await asyncio.gather(*self.maintenance, return_exceptions=True)
+            self.maintenance.clear()
         for controller in self.controllers.values():
             await controller.control("stop")
         self.controllers.clear()

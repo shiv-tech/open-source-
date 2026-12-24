@@ -11,11 +11,31 @@ from sensorflow.domain import SensorEvent
 
 
 def read_events(path: Path) -> Iterator[SensorEvent]:
+    """Validate locally supplied records without echoing archive contents on failure."""
+    try:
+        yield from _records(path)
+    except (csv.Error, ValueError, TypeError, KeyError, RecursionError, OverflowError) as exc:
+        raise ValueError(
+            "invalid event archive: check UTF-8, format and required event fields"
+        ) from exc
+
+
+def _records(path: Path) -> Iterator[SensorEvent]:
     if not path.is_file() or path.stat().st_size > 32 * 1024 * 1024:
         raise ValueError("expected a local archive up to 32 MiB")
     with path.open("r", encoding="utf-8-sig", newline="") as stream:
         if path.suffix == ".csv":
-            for record in csv.DictReader(stream):
+            reader = csv.DictReader(stream, strict=True)
+            header = reader.fieldnames
+            if (
+                not header
+                or len(header) != len(set(header))
+                or ("raw_event" not in header and "value" not in header)
+            ):
+                raise ValueError("invalid CSV header")
+            for record in reader:
+                if None in record or None in record.values():
+                    raise ValueError("field count mismatch")
                 if "raw_event" in record:
                     yield SensorEvent.model_validate_json(record["raw_event"])
                     continue
