@@ -1,0 +1,8 @@
+protocol: mqtt
+authorized: true
+endpoint: mqtt://127.0.0.1:1883
+topic: sensorflow/lab/temperature
+timeout: 10
+max_retries: 4
+device: {id: mock-mqtt, name: MQTT bench, location: Local lab, simulated: true}
+sensor: {id: mqtt-temp, device_id: mock-mqtt, name: MQTT temperature, sensor_type: temperature, unit: C}

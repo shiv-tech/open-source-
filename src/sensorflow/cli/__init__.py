@@ -158,3 +158,19 @@ def main() -> None:
     except (ValueError, OSError) as exc:
         typer.echo(f"SensorFlow: {exc}", err=True)
         raise SystemExit(1) from None
+
+
+@cli.command()
+def collect(
+    file: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+    count: Annotated[int | None, typer.Option(min=1)] = None,
+) -> None:
+    """Read an explicitly authorized source. Stop at COUNT messages or Ctrl-C."""
+    import asyncio
+
+    from sensorflow.protocols.collect import collect as run_source
+    from sensorflow.protocols.collect import load_source
+
+    configure_logging()
+    saved = asyncio.run(run_source(load_source(file), count=count))
+    typer.echo(f"Stored {saved} unique readings.")

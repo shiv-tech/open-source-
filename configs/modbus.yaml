@@ -1,0 +1,9 @@
+protocol: modbus_tcp
+authorized: true
+endpoint: tcp://127.0.0.1:15020
+unit_id: 1
+input_register: 12
+scale: 0.1
+max_retries: 2
+device: {id: mock-modbus, name: Modbus bench, location: Local lab, simulated: true}
+sensor: {id: mb-temp, device_id: mock-modbus, name: Modbus temperature, sensor_type: temperature, unit: C, interval: 1}

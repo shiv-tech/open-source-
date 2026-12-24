@@ -31,7 +31,7 @@ postgres = ["psycopg[binary]>=3.2,<4"]
 protocols = [
   "aiomqtt>=2.4,<3",
   "pymodbus[serial]>=3.11,<4",
-  "asyncua>=1.1.8,<4",
+  "asyncua>=3.0,<4",
   "pyserial-asyncio-fast>=0.16,<1",
   "httpx>=0.28,<1",
 ]
@@ -56,7 +56,7 @@ dev = [
   "httpx2>=2.18.2",
 ]
 docs = ["mkdocs>=1.6.1,<2"]
-integration = ["testcontainers[postgres,redis,kafka]>=4.10,<5", "amqtt>=0.11,<1"]
+integration = ["testcontainers[postgres,redis,kafka]>=4.10,<5"]
 audit = ["pip-audit>=2.9,<3"]
 
 [tool.hatch.build.targets.wheel]

@@ -42,3 +42,16 @@ def db(tmp_path):
     )
     yield db
     db.close()
+
+
+def pytest_addoption(parser):
+    parser.addoption("--infrastructure", action="store_true", help="Run isolated container tests")
+    parser.addoption("--performance", action="store_true", help="Run optional load checks")
+
+
+def pytest_collection_modifyitems(config, items):
+    for flag in ("infrastructure", "performance"):
+        if not config.getoption("--" + flag):
+            for item in items:
+                if flag in item.keywords:
+                    item.add_marker(pytest.mark.skip(reason=f"pass --{flag} to enable"))
