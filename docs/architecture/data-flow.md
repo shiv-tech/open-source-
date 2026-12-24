@@ -48,3 +48,32 @@ flowchart TD
 ```
 
 To inspect the normal journal use `uv run sensorflow journal`. Include `--demo` for the isolated demo. Fix the registry or source mismatch before `uv run sensorflow journal --retry 1` with the actual failed batch ID. A running consumer picks it up. Keep the journal and database volumes private. An invalid persistent payload needs separate review, since blind retries repeat the failure.
+
+## Alert processing
+
+```mermaid
+flowchart TD
+    Reading[Processed reading before commit] --> Check{Good and ordered?}
+    Check -->|Yes| Match[Compare thresholds, rate or anomaly]
+    Check -->|Missing or bad quality| Quality[Check missing and quality rules]
+    Check -->|Late| Skip[Keep out of live rule state]
+    Clock[Periodic timer] --> Timeout[Offline check or escalation]
+    Quality --> State[Lock rule state and evaluate]
+    Match --> State
+    Timeout --> State
+    State -->|Debounce and cooldown passed| Open[Open episode]
+    State -->|Continuing condition| Update[Increment occurrences]
+    State -->|Cleared with hysteresis| Resolve[Resolve episode]
+    User[Authorized operator] --> Transition[Acknowledge or resolve]
+    Open --> Commit[Commit state and any outbox entries]
+    Resolve --> Commit
+    Transition --> Commit
+    Update --> Persist[Persist without another opening]
+    Commit --> Live[Broadcast after commit]
+    Commit --> Dispatcher[Claim due advisories]
+    Dispatcher --> Mock[Default mock provider]
+```
+
+Each enabled rule has one state record and at most one current episode. A continuing condition increments its occurrence count. Quality and missing-data rules can inspect observations that numerical rules skip. A sequence gap can also trigger the missing rule. The offline timer compares the latest contact to the configured timeout. A new in-order observation resets that condition.
+
+An acknowledgement records who reviewed the alert. It leaves the episode active and stops escalation. Explicit resolution or a clearing condition starts cooldown. An open, unacknowledged alert can escalate once to critical after its configured delay. The scheduler claims up to 32 due notification records with a six-minute lease and processes them by due time. For transition and delivery details see [alert rules](../tutorials/alerts.md). All outcomes are advisory.

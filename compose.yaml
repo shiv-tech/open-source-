@@ -1,0 +1,247 @@
+# Local lab only. Generate .sensorflow/compose.env with scripts/compose_setup.py.
+# Runtime traffic stays local, even when Docker supplies host proxy defaults.
+x-network: &network
+  HTTP_PROXY: ""
+  HTTPS_PROXY: ""
+  ALL_PROXY: ""
+  http_proxy: ""
+  https_proxy: ""
+  all_proxy: ""
+  NO_PROXY: "*"
+  no_proxy: "*"
+
+x-service: &service
+  environment: *network
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
+  pids_limit: 128
+  mem_limit: 384m
+  cpus: 1.0
+  tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777"]
+  logging:
+    driver: json-file
+    options: {max-size: 10m, max-file: "3"}
+
+x-data: &data
+  <<: *network
+  SENSORFLOW_DATABASE_URL: postgresql+psycopg://sensorflow_app:${SF_LOCAL_DB_APP:?Run compose_setup.py}@db:5432/sensorflow
+  SENSORFLOW_REDIS_URL: redis://:${SF_LOCAL_REDIS:?Run compose_setup.py}@redis:6379/0
+  SENSORFLOW_EXTERNAL_NOTIFICATIONS: "false"
+
+x-api: &api-image
+  image: sensorflow-api:local
+  build:
+    context: .
+    dockerfile: infrastructure/docker/api.Dockerfile
+    args:
+      WITH_ANALYTICS: ${SF_WITH_ANALYTICS:-false}
+
+services:
+  db:
+    <<: *service
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    user: "70:70"
+    mem_limit: 768m
+    shm_size: 128mb
+    environment:
+      <<: *network
+      PGDATA: /var/lib/postgresql/data/pgdata
+      POSTGRES_DB: sensorflow
+      POSTGRES_PASSWORD: ${SF_LOCAL_DB_ROOT:?Run compose_setup.py}
+      SENSORFLOW_DB_PASSWORD: ${SF_LOCAL_DB_APP:?Run compose_setup.py}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./infrastructure/docker/role.sql:/docker-entrypoint-initdb.d/role.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "sensorflow"]
+      interval: 4s
+      timeout: 4s
+      retries: 15
+
+  redis:
+    <<: *service
+    image: redis:7.2-alpine@sha256:2f66de68111e64c3927859f158f8e666066dae2b97d9f82770a6f37a5aa1c335
+    user: "999:1000"
+    read_only: true
+    mem_limit: 256m
+    environment:
+      <<: *network
+      REDISCLI_AUTH: ${SF_LOCAL_REDIS:?Run compose_setup.py}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        umask 077
+        printf 'requirepass %s\n' "$$REDISCLI_AUTH" >/tmp/redis.conf
+        exec redis-server /tmp/redis.conf --appendonly yes --maxmemory 128mb --maxmemory-policy volatile-lru
+    volumes: ["redis:/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -qx PONG"]
+      interval: 4s
+      timeout: 3s
+      retries: 10
+
+  api:
+    <<: [*service, *api-image]
+    command: ["local-start"]
+    read_only: true
+    user: "10001:10001"
+    cpus: 2.0
+    mem_limit: 1g
+    stop_grace_period: 40s
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    environment:
+      <<: *data
+      SENSORFLOW_BOOTSTRAP_USER: "admin"
+      SENSORFLOW_BOOTSTRAP_PASSWORD: ${SF_LOCAL_ADMIN:?Run compose_setup.py}
+      SENSORFLOW_METRICS_TOKEN: ${SF_LOCAL_METRICS:?Run compose_setup.py}
+      SENSORFLOW_ORIGINS: '["https://localhost:${SF_HTTPS_PORT:-8443}","https://127.0.0.1:${SF_HTTPS_PORT:-8443}"]'
+    volumes:
+      - journal:/var/lib/sensorflow
+      - https-identity:/var/local/tls
+
+  dashboard:
+    <<: *service
+    image: sensorflow-dashboard:local
+    build:
+      context: .
+      dockerfile: infrastructure/docker/dashboard.Dockerfile
+    read_only: true
+    user: "10001:10001"
+    ports: ["127.0.0.1:${SF_HTTPS_PORT:-8443}:8443"]
+    depends_on:
+      api: {condition: service_healthy}
+    volumes: ["https-identity:/var/local/tls:ro"]
+
+  mqtt-init:
+    <<: *service
+    image: sensorflow-api:local
+    pull_policy: never
+    user: "10001:10001"
+    read_only: true
+    command: ["sh", "/mqtt-tls.sh"]
+    healthcheck: {disable: true}
+    volumes:
+      - mqtt-identity:/var/local/tls
+      - mqtt-trust:/var/lib/sensorflow
+      - ./infrastructure/docker/mqtt-tls.sh:/mqtt-tls.sh:ro
+
+  mqtt:
+    <<: *service
+    image: eclipse-mosquitto:2.0.22@sha256:81a6193ae693942a3231cd3ac52875b02b7e3a19da671b2fb4b55cc874c5b279
+    user: "1883:10001"
+    read_only: true
+    entrypoint: ["sh", "/broker.sh"]
+    depends_on:
+      mqtt-init: {condition: service_completed_successfully}
+    environment:
+      <<: *network
+      XDG_CONFIG_HOME: /tmp
+      MQTT_READ: ${SF_LOCAL_MQTT_READ:?Run compose_setup.py}
+      MQTT_FIXTURE: ${SF_LOCAL_MQTT_FIXTURE:?Run compose_setup.py}
+    volumes:
+      - mqtt-identity:/tls:ro
+      - ./infrastructure/docker/broker.sh:/broker.sh:ro
+      - mqtt-data:/mosquitto/data
+    healthcheck:
+      test: ["CMD", "mosquitto_sub", "-h", "mqtt", "-p", "8883", "--cafile", "/tls/mqtt.crt", "-t", "$$SYS/broker/uptime", "-W", "5", "-C", "1"]
+      interval: 8s
+      timeout: 6s
+      retries: 8
+
+  collector:
+    <<: *service
+    profiles: ["mqtt-lab"]
+    image: sensorflow-api:local
+    pull_policy: never
+    user: "10001:10001"
+    read_only: true
+    command: ["sensorflow", "collect", "/lab.yaml"]
+    depends_on:
+      api: {condition: service_healthy}
+      mqtt: {condition: service_healthy}
+    environment:
+      <<: *data
+      SENSORFLOW_SOURCE_PASSWORD: ${SF_LOCAL_MQTT_READ:?Run compose_setup.py}
+      SSL_CERT_FILE: /trust/mqtt.crt
+    volumes:
+      - mqtt-trust:/trust:ro
+      - ./infrastructure/docker/lab.yaml:/lab.yaml:ro
+      - collector:/var/lib/sensorflow
+    healthcheck:
+      test: ["CMD", "python", "-c", "import psutil,sys; sys.exit(not any(c.raddr and c.raddr.port==8883 and c.status=='ESTABLISHED' for c in psutil.Process(1).net_connections('tcp')))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  prometheus:
+    <<: *service
+    profiles: ["monitoring"]
+    image: prom/prometheus:v3.10.0@sha256:4a61322ac1103a0e3aea2a61ef1718422a48fa046441f299d71e660a3bc71ae9
+    user: "65534:65534"
+    mem_limit: 768m
+    # Compose writes an environment-backed secret inside the disposable container.
+    depends_on:
+      api: {condition: service_healthy}
+    ports: ["127.0.0.1:${SF_PROM_PORT:-19090}:9090"]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.retention.size=512MB
+    secrets: [metrics_token]
+    volumes:
+      - prometheus:/prometheus
+      - ./infrastructure/monitoring/prometheus.yaml:/etc/prometheus/prometheus.yml:ro
+    healthcheck:
+      test: ["CMD", "wget", "-Y", "off", "-q", "-O", "-", "http://127.0.0.1:9090/-/ready"]
+      interval: 6s
+      timeout: 4s
+      retries: 10
+
+  grafana:
+    <<: *service
+    profiles: ["monitoring"]
+    image: grafana/grafana:12.4.2@sha256:83749231c3835e390a3144e5e940203e42b9589761f20ef3169c716e734ad505
+    user: "472:0"
+    mem_limit: 768m
+    read_only: true
+    depends_on:
+      prometheus: {condition: service_healthy}
+    ports: ["127.0.0.1:${SF_GRAFANA_PORT:-13000}:3000"]
+    environment:
+      <<: *network
+      GF_SECURITY_ADMIN_PASSWORD: ${SF_LOCAL_GRAFANA:?Run compose_setup.py}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_PLUGINS_PUBLIC_KEY_RETRIEVAL_DISABLED: "true"
+    volumes:
+      - grafana:/var/lib/grafana
+      - ./infrastructure/monitoring/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/monitoring/dashboards:/etc/grafana/dashboards:ro
+    healthcheck:
+      test: ["CMD", "wget", "-Y", "off", "-q", "-O", "-", "http://127.0.0.1:3000/api/health"]
+      interval: 6s
+      timeout: 4s
+      retries: 15
+
+secrets:
+  metrics_token:
+    environment: SF_LOCAL_METRICS
+
+volumes:
+  postgres:
+  redis:
+  journal:
+  https-identity:
+  mqtt-identity:
+  mqtt-trust:
+  mqtt-data:
+  collector:
+  prometheus:
+  grafana:

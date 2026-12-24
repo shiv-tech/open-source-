@@ -347,3 +347,20 @@ def serve(
         access_log=False,
         proxy_headers=False,
     )
+
+
+@cli.command()
+def worker(
+    host: str = "127.0.0.1",
+    port: Annotated[int, typer.Option(min=1, max=65535)] = 8770,
+) -> None:
+    """Consume the configured Kafka topic and expose private health probes."""
+    from sensorflow.messaging.service import create_worker
+
+    settings = Settings(demo=False, host=host, port=port)
+    configure_logging()
+    try:
+        app = create_worker(settings)
+    except RuntimeError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    uvicorn.run(app, host=host, port=port, access_log=False, proxy_headers=False)

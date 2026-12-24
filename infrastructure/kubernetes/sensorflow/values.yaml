@@ -1,0 +1,43 @@
+# Local tags are only for an operator-preloaded test cluster.
+# Use immutable repository@sha256:... image references in a controlled environment.
+api:
+  image: sensorflow-api:local
+  replicas: 2
+  journal: 10Gi
+  storageClass: ""
+  resources:
+    requests: {cpu: 250m, memory: 384Mi}
+    limits: {cpu: "2", memory: 1Gi}
+worker:
+  replicas: 2
+  resources:
+    requests: {cpu: 250m, memory: 256Mi}
+    limits: {cpu: "2", memory: 1Gi}
+dashboard:
+  image: sensorflow-dashboard:local
+  replicas: 2
+  resources:
+    requests: {cpu: 50m, memory: 32Mi}
+    limits: {cpu: 500m, memory: 128Mi}
+imagePullSecrets: []
+runtimeSecret: sensorflow-runtime
+workerSecret: sensorflow-worker
+metricsSecret: sensorflow-metrics
+# Optional reference to a Secret containing a PEM bundle under ca.crt.
+caSecret: ""
+kafka:
+  organization: local
+  topic: sensorflow.measurements.v1
+  group: sensorflow-storage-v1
+  partitions: 6
+  batchSize: 128
+ingress:
+  enabled: false
+  host: monitor.example.invalid
+  tlsSecret: ""
+  className: nginx
+  controllerNamespace: ingress-nginx
+monitoring:
+  namespace: monitoring
+  serviceMonitor: false
+  labels: {}

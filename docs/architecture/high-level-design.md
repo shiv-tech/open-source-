@@ -23,9 +23,9 @@ flowchart LR
     Source[Adapter or simulator] --> Core
     Core --> Store[(SQLite or PostgreSQL)]
     Store --> API
-    Core -. optional .-> Broker[Kafka]
+    API -. Stream submissions .-> Broker[Kafka]
     Broker -.-> Worker[Consumer]
-    Worker --> Store
+    Worker --> Core
 ```
 
 The package provides one validated contract for all sources. In-process calls avoid service coordination at small scales. Optional network edges require separate operational validation. See the [local-first decision](../decisions/0001-local-first.md).

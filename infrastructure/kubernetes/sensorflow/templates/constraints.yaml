@@ -1,0 +1,15 @@
+{{- if or (lt (int .Values.worker.replicas) 1) (gt (int .Values.worker.replicas) (int .Values.kafka.partitions)) -}}
+{{- fail "worker.replicas must be between 1 and the pre-created partition count" -}}
+{{- end -}}
+{{- if or (lt (int .Values.api.replicas) 1) (lt (int .Values.dashboard.replicas) 1) -}}
+{{- fail "both api and dashboard need at least one replica" -}}
+{{- end -}}
+{{- if not (regexMatch "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$" .Values.ingress.host) -}}
+{{- fail "ingress.host must be a DNS name without a scheme or path" -}}
+{{- end -}}
+{{- if and .Values.ingress.enabled (or (not .Values.ingress.tlsSecret) (hasSuffix ".invalid" .Values.ingress.host)) -}}
+{{- fail "supply an authorized ingress host and an existing TLS secret" -}}
+{{- end -}}
+{{- if or (lt (int .Values.kafka.batchSize) 1) (gt (int .Values.kafka.batchSize) 512) -}}
+{{- fail "kafka.batchSize must be 1 to 512" -}}
+{{- end -}}

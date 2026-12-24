@@ -41,6 +41,7 @@ export interface Reading {
   explanation: string | null;
 }
 export interface Simulator {
+  enabled: boolean;
   state: "paused" | "running" | "stopped";
   scenario: string;
   name: string;

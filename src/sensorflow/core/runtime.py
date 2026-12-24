@@ -16,6 +16,8 @@ from sensorflow.core import Settings
 from sensorflow.domain import Contract, SensorEvent, utcnow
 from sensorflow.ingestion import Hub, Ingestor
 from sensorflow.ingestion.journal import BufferFull
+from sensorflow.messaging.kafka import Publisher
+from sensorflow.messaging.redis import Relay
 from sensorflow.observability import Telemetry
 from sensorflow.simulator import Simulation, load_scenario, scenario_names
 from sensorflow.storage import Database
@@ -33,6 +35,7 @@ class SimulatorState(Contract):
     scenarios: list[str]
     sensor_ids: list[str]
     last_error: str | None = None
+    enabled: bool = True
 
 
 class Runtime:
@@ -40,17 +43,19 @@ class Runtime:
         self.settings = settings
         self.db = Database(settings.db_url)
         self.hub = Hub()
+        self.publisher = Publisher(settings) if settings.kafka_servers else None
         self.metrics = Telemetry(settings)
         self.ingest = Ingestor(settings, self.db, self.hub, self.metrics)
+        self.relay = Relay(settings, self.hub, self.metrics) if settings.redis_url else None
         self.controllers: dict[str, SimulatorController] = {}
         self.org = "local"
         self.providers = providers(settings)
         self.maintenance: asyncio.Task[None] | None = None
 
-    async def open(self) -> None:
+    async def open(self, *, worker_only: bool = False) -> None:
         self.settings.home.mkdir(parents=True, mode=0o700, exist_ok=True)
         await asyncio.to_thread(self.db.initialize)
-        if self.settings.bootstrap_user and not self.settings.demo:
+        if self.settings.bootstrap_user and not self.settings.demo and not worker_only:
             if self.settings.bootstrap_password is None:
                 raise ValueError(
                     "SENSORFLOW_BOOTSTRAP_PASSWORD must be supplied with the bootstrap user"
@@ -62,7 +67,10 @@ class Runtime:
                 self.settings.bootstrap_user,
                 self.settings.bootstrap_password.get_secret_value(),
             )
-        self.ingest.start()
+        if self.relay:
+            self.relay.start(listen=not worker_only)
+        if not worker_only:
+            self.ingest.start()
         self.maintenance = asyncio.create_task(self._maintain())
         if self.settings.demo:
             await self.simulator(self.org).control("start", warmup=True)
@@ -81,6 +89,8 @@ class Runtime:
             await asyncio.sleep(1)
             try:
                 for org in await asyncio.to_thread(self._organizations):
+                    if self.relay and not await self.relay.should_check(org):
+                        continue
                     for message in await asyncio.to_thread(tick, self.db, org):
                         self.hub.broadcast(org, "alerts", message)
                 await dispatch(self.db, self.providers)
@@ -100,6 +110,10 @@ class Runtime:
             await controller.control("stop")
         self.controllers.clear()
         await self.ingest.stop()
+        if self.relay:
+            await self.relay.close()
+        if self.publisher:
+            await self.publisher.close()
         await asyncio.to_thread(self.db.close)
         await asyncio.to_thread(self.metrics.close)
 
@@ -132,7 +146,8 @@ class SimulatorController:
             seed=self.settings.seed,
             seconds=self.sim.elapsed,
             scenarios=scenario_names(),
-            sensor_ids=[s.id for s in scenario.signals],
+            sensor_ids=[s.id for s in scenario.signals] if self.settings.simulator_enabled else [],
+            enabled=self.settings.simulator_enabled,
             last_error=self.last_error,
         )
 

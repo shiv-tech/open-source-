@@ -58,6 +58,8 @@ def database(path: Path, count: int, batch: int) -> tuple[Settings, Database]:
         batch_size=batch,
         demo=False,
         database_url=None,
+        kafka_servers=None,
+        redis_url=None,
         tracing=False,
         bootstrap_user=None,
         external_notifications=False,

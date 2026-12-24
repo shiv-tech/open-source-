@@ -1,0 +1,89 @@
+{{- range $component := list "api" "worker" }}
+{{- $api := eq $component "api" }}
+{{- $conf := index $.Values $component }}
+{{- $port := ternary 8765 8770 $api }}
+{{- $prefix := ternary "/api/v1" "" $api }}
+---
+apiVersion: apps/v1
+kind: {{ ternary "StatefulSet" "Deployment" $api }}
+metadata:
+  name: {{ include "sf.name" $ }}-{{ $component }}
+  labels:
+    {{- include "sf.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $component }}
+spec:
+  {{- if $api }}
+  serviceName: {{ include "sf.name" $ }}-journal
+  {{- else }}
+  strategy:
+    rollingUpdate: {maxSurge: 0, maxUnavailable: 1}
+  {{- end }}
+  replicas: {{ int $conf.replicas }}
+  selector:
+    matchLabels:
+      {{- include "sf.labels" $ | nindent 6 }}
+      app.kubernetes.io/component: {{ $component }}
+  template:
+    metadata:
+      labels:
+        {{- include "sf.labels" $ | nindent 8 }}
+        app.kubernetes.io/component: {{ $component }}
+    spec:
+      {{- include "sf.pod" $ | nindent 6 }}
+      containers:
+        - name: {{ $component }}
+          image: {{ $.Values.api.image | quote }}
+          imagePullPolicy: IfNotPresent
+          command: ["sensorflow", {{ ternary "serve" "worker" $api | quote }}, "--host", "0.0.0.0", "--port", {{ $port | quote }}]
+          {{- include "sf.secure" $ | nindent 10 }}
+          resources: {{ $conf.resources | toJson }}
+          env:
+            {{- include "sf.env" (dict "component" $component "Values" $.Values "Release" $.Release "Chart" $.Chart) | nindent 12 }}
+            {{- if $api }}
+            - name: SENSORFLOW_ORIGINS
+              value: {{ list (printf "https://%s" $.Values.ingress.host) | toJson | quote }}
+            {{- end }}
+          ports: [{name: http, containerPort: {{ $port }}}]
+          startupProbe:
+            httpGet: {path: {{ $prefix }}/health, port: http}
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet: {path: {{ $prefix }}/readiness, port: http}
+            timeoutSeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: {{ $prefix }}/health, port: http}
+            timeoutSeconds: 5
+            periodSeconds: 20
+          volumeMounts:
+            - {name: home, mountPath: /var/lib/sensorflow}
+            - {name: tmp, mountPath: /tmp}
+            {{- with $.Values.caSecret }}
+            - {name: trust, mountPath: /etc/sensorflow/trust, readOnly: true}
+            {{- end }}
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 128Mi}
+        {{- if not $api }}
+        - name: home
+          emptyDir: {sizeLimit: 64Mi}
+        {{- end }}
+        {{- with $.Values.caSecret }}
+        - name: trust
+          secret: {secretName: {{ . | quote }}, items: [{key: ca.crt, path: ca.crt}]}
+        {{- end }}
+  {{- if $api }}
+  volumeClaimTemplates:
+    - metadata:
+        name: home
+      spec:
+        accessModes: [ReadWriteOnce]
+        {{- with $.Values.api.storageClass }}
+        storageClassName: {{ . | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ $.Values.api.journal | quote }}
+  {{- end }}
+{{- end }}

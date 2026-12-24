@@ -86,6 +86,14 @@ class Telemetry:
         self.processing = histogram(
             "processing_seconds", "Worker batch latency including journal and commit"
         )
+        self.kafka_acknowledged = counter(
+            "kafka_acknowledged", "Kafka input records with an acknowledged offset commit"
+        )
+        self.kafka_quarantined = counter(
+            "kafka_quarantined", "Kafka records sent to a dead-letter topic including redeliveries"
+        )
+        self.kafka_partitions = gauge("kafka_partitions", "Currently assigned input partitions")
+        self.relay_drops = counter("relay_drops", "Redis frames dropped or rejected")
         self.connections = gauge("active_connections", "Live WebSocket connections")
         self.queue = gauge("queue_depth", "Batches waiting in process")
         self.unseen = gauge("stream_drops", "Frames dropped for slow live clients")

@@ -125,6 +125,8 @@ async def loopback(home: Path, sensors: int):
         requests_per_minute=10000,
         demo=False,
         database_url=None,
+        kafka_servers=None,
+        redis_url=None,
         tracing=False,
         external_notifications=False,
         origins=[],

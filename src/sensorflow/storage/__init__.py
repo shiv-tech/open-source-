@@ -126,23 +126,46 @@ class Database:
                     if any(saved[item["id"]] != item for item in entries):
                         raise ValueError(f"conflicting {table.name} registration")
 
-    def list_devices(self, org: str) -> list[Device]:
+    def list_devices(self, org: str, *, limit: int | None = None, offset: int = 0) -> list[Device]:
         with self.engine.connect() as conn:
             return [
                 Device.model_validate({k: v for k, v in row.items() if k != "org_id"})
                 for row in conn.execute(
-                    select(devices).where(devices.c.org_id == org).order_by(devices.c.id)
+                    select(devices)
+                    .where(devices.c.org_id == org)
+                    .order_by(devices.c.id)
+                    .limit(limit)
+                    .offset(offset)
                 ).mappings()
             ]
 
-    def list_sensors(self, org: str) -> list[SensorDefinition]:
+    def list_sensors(
+        self,
+        org: str,
+        *,
+        device_id: str | None = None,
+        sensor_id: str | None = None,
+        limit: int | None = None,
+        offset: int = 0,
+    ) -> list[SensorDefinition]:
+        query = select(sensors).where(sensors.c.org_id == org)
+        if device_id is not None:
+            query = query.where(sensors.c.device_id == device_id)
+        if sensor_id is not None:
+            query = query.where(sensors.c.id == sensor_id)
         with self.engine.connect() as conn:
             return [
                 SensorDefinition.model_validate({k: v for k, v in row.items() if k != "org_id"})
                 for row in conn.execute(
-                    select(sensors).where(sensors.c.org_id == org).order_by(sensors.c.id)
+                    query.order_by(sensors.c.id).limit(limit).offset(offset)
                 ).mappings()
             ]
+
+    def validate_submission(self, org: str, events: Sequence[SensorEvent]) -> None:
+        """Reject an invalid HTTP request before it can occupy a durable retry slot."""
+        with self.engine.connect() as conn:
+            for start in range(0, len(events), 500):
+                self.validate(conn, org, events[start : start + 500])
 
     @staticmethod
     def validate(conn: Connection, org: str, events: Sequence[SensorEvent]) -> None:

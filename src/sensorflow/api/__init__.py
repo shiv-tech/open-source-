@@ -231,7 +231,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             finally:
                 for task in (receive, send):
                     task.cancel()
-                await asyncio.gather(receive, send, return_exceptions=True)
+                # Preserve the parent ASGI cancellation while both children unwind.
+                await asyncio.shield(asyncio.gather(receive, send, return_exceptions=True))
 
     @app.get("/docs", response_class=HTMLResponse, include_in_schema=False)
     def docs() -> HTMLResponse:

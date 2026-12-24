@@ -1,0 +1,469 @@
+{
+  "title": "SensorFlow · Runtime",
+  "uid": "sensorflow-runtime",
+  "schemaVersion": 41,
+  "version": 1,
+  "editable": false,
+  "tags": [
+    "sensorflow"
+  ],
+  "timezone": "utc",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "refresh": "10s",
+  "panels": [
+    {
+      "type": "timeseries",
+      "id": 1,
+      "title": "Intake and committed events",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sensorflow-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "h": 8,
+        "w": 12
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(sensorflow_events_received_total[1m]))",
+          "legendFormat": "Received",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sensorflow-prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(sensorflow_events_stored_total[1m]))",
+          "legendFormat": "Stored",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sensorflow-prometheus"
+          }
+        },
+        {
+          "refId": "C",
+          "expr": "sum(rate(sensorflow_duplicates_total[1m]))",
+          "legendFormat": "Duplicates",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sensorflow-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 2,
+      "title": "95th percentile latency",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sensorflow-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "h": 8,
+        "w": 12
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(sensorflow_processing_seconds_bucket[1m])))",
+          "legendFormat": "processing",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sensorflow-prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(sensorflow_db_insert_seconds_bucket[1m])))",
+          "legendFormat": "db insert",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sensorflow-prometheus"
+          }
+        },
+        {
+          "refId": "C",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(sensorflow_api_response_seconds_bucket[1m])))",
+          "legendFormat": "api response",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sensorflow-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 3,
+      "title": "Queue and connected clients",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sensorflow-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "h": 8,
+        "w": 12
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(sensorflow_queue_depth)",
+          "legendFormat": "Pending batches",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sensorflow-prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "sum(sensorflow_active_connections)",
+          "legendFormat": "WebSockets",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sensorflow-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 4,
+      "title": "Recent sensor contact",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sensorflow-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "h": 8,
+        "w": 12
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(sensorflow_sensors_available)",
+          "legendFormat": "Seen",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sensorflow-prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "max(sensorflow_sensors_total)",
+          "legendFormat": "Registered",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sensorflow-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 5,
+      "title": "Loss and failures",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sensorflow-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "h": 8,
+        "w": 12
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(sensorflow_dropped_events_total[1m]))",
+          "legendFormat": "dropped events",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sensorflow-prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(sensorflow_rejected_events_total[1m]))",
+          "legendFormat": "rejected events",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sensorflow-prometheus"
+          }
+        },
+        {
+          "refId": "C",
+          "expr": "sum(rate(sensorflow_relay_drops_total[1m]))",
+          "legendFormat": "relay drops",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sensorflow-prometheus"
+          }
+        },
+        {
+          "refId": "D",
+          "expr": "sum(rate(sensorflow_errors_total[1m]))",
+          "legendFormat": "errors",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sensorflow-prometheus"
+          }
+        },
+        {
+          "refId": "E",
+          "expr": "sum(rate(sensorflow_reconnection_attempts_total[1m]))",
+          "legendFormat": "reconnection attempts",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sensorflow-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 6,
+      "title": "Resident memory",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sensorflow-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "h": 8,
+        "w": 12
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sensorflow_resident_memory_bytes",
+          "legendFormat": "{{instance}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sensorflow-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 7,
+      "title": "CPU per process",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sensorflow-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "h": 8,
+        "w": 12
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sensorflow_cpu_percent",
+          "legendFormat": "{{instance}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sensorflow-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "id": 8,
+      "title": "Buffered and skipped frames",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sensorflow-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "h": 8,
+        "w": 12
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(sensorflow_buffered_events_total)",
+          "legendFormat": "Buffered events (cumulative)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sensorflow-prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "sum(sensorflow_stream_drops)",
+          "legendFormat": "Skipped live frames (cumulative)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sensorflow-prometheus"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -44,7 +44,7 @@ def readiness(request: Request) -> dict[str, str]:
 
 @router.get("/devices")
 def devices(ctx: Current, limit: Limit = 100, offset: Offset = 0) -> list[Device]:
-    return ctx.runtime.db.list_devices(ctx.org)[offset : offset + limit]
+    return ctx.runtime.db.list_devices(ctx.org, limit=limit, offset=offset)
 
 
 @router.post("/devices", status_code=201)
@@ -57,10 +57,7 @@ def create_device(body: Device, ctx: Current) -> Device:
 def sensors(
     ctx: Current, limit: Limit = 100, offset: Offset = 0, device_id: Identifier | None = None
 ) -> list[SensorDefinition]:
-    items = ctx.runtime.db.list_sensors(ctx.org)
-    return [s for s in items if device_id is None or s.device_id == device_id][
-        offset : offset + limit
-    ]
+    return ctx.runtime.db.list_sensors(ctx.org, device_id=device_id, limit=limit, offset=offset)
 
 
 @router.post("/sensors", status_code=201)
@@ -74,9 +71,9 @@ def create_sensor(body: SensorDefinition, ctx: Current) -> SensorDefinition:
 
 @router.get("/sensors/{sensor_id}")
 def sensor(sensor_id: Identifier, ctx: Current) -> SensorDefinition:
-    for item in ctx.runtime.db.list_sensors(ctx.org):
-        if item.id == sensor_id:
-            return item
+    matches = ctx.runtime.db.list_sensors(ctx.org, sensor_id=sensor_id, limit=1)
+    if matches:
+        return matches[0]
     raise HTTPException(404, "Sensor not found")
 
 
@@ -105,6 +102,15 @@ class Receipt(Contract):
     buffered: int
 
 
+async def validate_submission(ctx: Current, events: list[SensorEvent]) -> None:
+    try:
+        await asyncio.to_thread(ctx.runtime.db.validate_submission, ctx.org, events)
+    except ValueError:
+        ctx.runtime.metrics.rejected.inc(len(events))
+        ctx.runtime.metrics.recent[ctx.org].rejected += len(events)
+        raise
+
+
 @router.post("/measurements/batch")
 async def ingest_batch(
     body: Annotated[list[SensorEvent], Body(min_length=1, max_length=1000)], ctx: Current
@@ -113,6 +119,7 @@ async def ingest_batch(
     events = [
         e.model_copy(update={"received_at": received, "source_protocol": "http"}) for e in body
     ]
+    await validate_submission(ctx, events)
     try:
         result = await ctx.runtime.ingest.report(ctx.org, events)
     except (asyncio.QueueFull, BufferFull) as exc:
@@ -140,4 +147,50 @@ async def simulator(ctx: Current) -> SimulatorState:
 async def control(
     action: Action, ctx: Current, scenario: Identifier | None = None
 ) -> SimulatorState:
+    if not ctx.runtime.settings.simulator_enabled:
+        raise HTTPException(403, "Simulation is disabled on this server")
     return await ctx.runtime.simulator(ctx.org).control(action, scenario)
+
+
+class Published(Contract):
+    event_id: str
+    accepted: bool
+
+
+@router.post("/stream", status_code=202)
+async def publish(body: SensorEvent, ctx: Current) -> Published:
+    """Wait for Kafka acknowledgement. The corresponding SQL commit is asynchronous."""
+    producer = ctx.runtime.publisher
+    if producer is None:
+        raise HTTPException(503, "Kafka publication is disabled")
+    if "event_id" not in body.model_fields_set:
+        raise HTTPException(422, "Specify a stable event_id before publishing")
+    if ctx.org != ctx.runtime.settings.kafka_org:
+        raise HTTPException(403, "Kafka is not enabled for this organization")
+    event = body.model_copy(update={"received_at": utcnow(), "source_protocol": "http"})
+
+    await validate_submission(ctx, [event])
+    try:
+        await producer.publish(ctx.org, event)
+    except ValueError:
+        raise HTTPException(422, "Event is outside the Kafka transport limits") from None
+    except Exception:
+        ctx.runtime.metrics.errors.inc()
+        raise HTTPException(503, "Broker unavailable. Retry using the same event ID.") from None
+    return Published(event_id=str(event.event_id), accepted=True)
+
+
+@router.get("/sensors/{sensor_id}/latest")
+async def latest(sensor_id: Identifier, ctx: Current) -> Reading:
+    """Most recent event by event time. An optional Redis value expires within two seconds."""
+    relay = ctx.runtime.relay
+    if relay:
+        entry = await relay.cached(ctx.org, sensor_id)
+        if entry:
+            return entry
+    rows = await asyncio.to_thread(ctx.runtime.db.history, ctx.org, sensor_id=sensor_id, limit=1)
+    if not rows:
+        raise HTTPException(404, "No reading for this sensor")
+    if relay:
+        await relay.remember(ctx.org, rows[0])
+    return rows[0]

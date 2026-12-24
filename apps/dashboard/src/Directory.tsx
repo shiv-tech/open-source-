@@ -190,6 +190,13 @@ export function SimulatorPage({ plant }: { plant: Plant }) {
   const sim = plant.sim!;
   const [choice, choose] = useState(sim.scenario);
   const busy = plant.control.isPending;
+  if (!sim.enabled)
+    return (
+      <>
+        <Heading title="Virtual simulator" />
+        <Empty>Simulation is disabled in this deployment.</Empty>
+      </>
+    );
   return (
     <>
       <Heading

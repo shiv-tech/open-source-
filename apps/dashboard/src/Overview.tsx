@@ -306,11 +306,15 @@ export default function Overview({ plant }: { plant: Plant }) {
             : "Registered sensors"
         }
       >
-        {simulated && plant.operate && <PauseButton plant={plant} />}
-        <a className="button primary" href="#simulator">
-          <SlidersHorizontal size={16} />
-          Simulator
-        </a>
+        {plant.sim?.enabled && (
+          <>
+            {simulated && plant.operate && <PauseButton plant={plant} />}
+            <a className="button primary" href="#simulator">
+              <SlidersHorizontal size={16} />
+              Simulator
+            </a>
+          </>
+        )}
       </Heading>
       {items.length > 0 ? (
         <section className="cards">
@@ -319,7 +323,11 @@ export default function Overview({ plant }: { plant: Plant }) {
           ))}
         </section>
       ) : (
-        <Empty>Start the simulator or register a sensor to begin.</Empty>
+        <Empty>
+          {plant.sim?.enabled
+            ? "Start the simulator or register a sensor to begin."
+            : "Register a sensor to begin."}
+        </Empty>
       )}
       <div className="split-grid">
         <Trends items={items} plant={plant} />

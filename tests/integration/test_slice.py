@@ -165,3 +165,38 @@ def test_sync_sdk(tmp_path):
     app.runtime.db.close()
     with pytest.raises(ValueError):
         Database("unknown://")
+
+
+def test_registration_pagination_and_rejected_batch_do_not_fill_journal(api):
+    import json
+
+    root = "/api/v1"
+    api.post(root + "/simulator/stop").raise_for_status()
+    for resource in ("/devices", "/sensors?device_id=motor-01"):
+        all_rows = api.get(root + resource).json()
+        separator = "&" if "?" in resource else "?"
+        page = api.get(root + resource + separator + "limit=2&offset=1")
+        assert len(all_rows) > 2 and page.json() == all_rows[1:3]
+    payload = api.get(root + "/measurements?limit=1").json()[0]["raw"]
+    valid = payload | {"event_id": str(uuid4())}
+    invalid = valid | {"sensor_id": "undefined", "event_id": str(uuid4())}
+    batch = [valid] * 500 + [invalid]
+    journal = api.app.state.runtime.ingest.journal
+    count = api.app.state.runtime.db.count("local")
+    assert api.post(root + "/measurements/batch", json=batch).status_code == 422
+    assert (
+        api.post(root + "/replay?format=json", content=json.dumps([valid, invalid])).status_code
+        == 422
+    )
+    assert journal.counts() == (0, 0)
+    assert api.app.state.runtime.db.count("local") == count
+
+
+def test_live_subscriber_cleanup_after_repeated_disconnects(api):
+    """ASGI cancellation can coincide with either outstanding receive or queue get."""
+    for topic in ("system", "measurements", "alerts") * 24:
+        with api.websocket_connect(f"ws://127.0.0.1/ws/{topic}") as ws:
+            if topic == "system":
+                assert ws.receive_json()["state"] == "running"
+        assert not api.app.state.runtime.hub.subscribers
+    assert api.get("/api/v1/system/metrics").json()["active_connections"] == 0

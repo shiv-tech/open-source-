@@ -1,0 +1,20 @@
+{{- range $component, $port := dict "api" 8765 "dashboard" 8080 "worker" 8770 "journal" 8765 }}
+{{- $role := ternary "api" $component (eq $component "journal") }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "sf.name" $ }}-{{ $component }}
+  labels:
+    {{- include "sf.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $component }}
+spec:
+  type: ClusterIP
+  {{- if eq $component "journal" }}
+  clusterIP: None
+  {{- end }}
+  selector:
+    {{- include "sf.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $role }}
+  ports: [{name: http, port: {{ $port }}, targetPort: http}]
+{{- end }}

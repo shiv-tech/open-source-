@@ -17,6 +17,8 @@ Use `GET /metrics` with an administrator session, administrator key or dedicated
 | http_requests_total, errors_total, api_response_seconds | Requests, server or operational errors and time to response start. Streaming body time is excluded. |
 | queue_depth, active_connections, stream_drops | Waiting batches, open WebSockets and cumulative dropped frames from bounded subscriber queues. |
 | sensors_available, sensors_total | Sensors seen within the larger of 10 seconds or four nominal intervals, and registered count. A reading can be fresh but flagged. |
+| kafka_acknowledged_total, kafka_quarantined_total, kafka_partitions | Worker records with confirmed offset commits, dead-letter publishes including repeats, and currently assigned partitions. Use broker metrics for actual lag. |
+| relay_drops_total | Redis frames skipped, rejected or lost. Affected clients can recover readings through HTTP history. |
 | resident_memory_bytes, cpu_percent | Process RSS and CPU usage, with 100% representing one core. |
 
 Example PromQL for the five-minute stored rate and the 95th percentile processing time in seconds.

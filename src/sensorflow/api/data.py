@@ -13,7 +13,7 @@ from pydantic import AwareDatetime
 
 from sensorflow.analytics.aggregate import Summary, summarize
 from sensorflow.api.context import Current
-from sensorflow.api.routes import Receipt
+from sensorflow.api.routes import Receipt, validate_submission
 from sensorflow.domain import Identifier, SensorEvent
 from sensorflow.ingestion.journal import BufferFull
 from sensorflow.processing.pipeline import Pipeline
@@ -123,6 +123,7 @@ async def replay(
         events = await asyncio.to_thread(parse_archive, data, format, ctx.runtime.settings.home)
     except (csv.Error, ValueError, TypeError, KeyError, RecursionError, OverflowError) as exc:
         raise HTTPException(422, "Invalid event archive") from exc
+    await validate_submission(ctx, events)
     try:
         result = await ctx.runtime.ingest.report(ctx.org, events)
     except (BufferFull, asyncio.QueueFull) as exc:

@@ -18,20 +18,17 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: "uv run --no-sync sensorflow demo --port 18765",
+      command:
+        "uv run --no-sync python scripts/browser_server.py demo --port 18765",
       cwd: "../..",
-      env: { SENSORFLOW_HOME: ".sensorflow/browser-" + randomUUID() },
       url: "http://127.0.0.1:18765/api/v1/readiness",
       timeout: 30000,
     },
     {
-      command: "uv run --no-sync sensorflow serve --local-http --port 18766",
+      command:
+        "uv run --no-sync python scripts/browser_server.py serve --local-http --port 18766",
       cwd: "../..",
-      env: {
-        SENSORFLOW_HOME: ".sensorflow/auth-browser-" + randomUUID(),
-        SENSORFLOW_BOOTSTRAP_USER: "root",
-        SENSORFLOW_BOOTSTRAP_PASSWORD: password,
-      },
+      env: { SENSORFLOW_TEST_PASSWORD: password },
       url: "http://127.0.0.1:18766/api/v1/readiness",
       timeout: 30000,
     },

@@ -7,6 +7,8 @@ from urllib.parse import urlsplit
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from sensorflow.domain import Identifier
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="SENSORFLOW_", env_file=".env", extra="ignore")
@@ -30,6 +32,17 @@ class Settings(BaseSettings):
     bootstrap_user: str | None = None
     bootstrap_password: SecretStr | None = None
     external_notifications: bool = False
+    simulator_enabled: bool = True
+    redis_url: SecretStr | None = None
+    redis_namespace: Identifier = "sensorflow"
+    kafka_servers: str | None = None
+    kafka_topic: Identifier = "sensorflow.measurements.v1"
+    kafka_group: Identifier = "sensorflow-storage-v1"
+    kafka_org: Identifier = "local"
+    kafka_security: Literal["SSL", "SASL_SSL", "PLAINTEXT"] = "SSL"
+    kafka_ca: Path | None = None
+    kafka_username: str | None = None
+    kafka_password: SecretStr | None = None
     tracing: bool = False
     otlp_endpoint: SecretStr | None = None
     metrics_token: SecretStr | None = Field(default=None, min_length=24)
@@ -40,8 +53,49 @@ class Settings(BaseSettings):
             self.host not in {"localhost", "127.0.0.1", "::1"}
             or self.database_url is not None
             or self.origins
+            or self.redis_url is not None
+            or self.kafka_servers is not None
+            or not self.simulator_enabled
         ):
             raise ValueError("demo requires loopback, same origin and a dedicated local database")
+        if self.redis_url:
+            redis = urlsplit(self.redis_url.get_secret_value())
+            if (
+                redis.scheme not in {"redis", "rediss"}
+                or not redis.hostname
+                or redis.query
+                or redis.fragment
+                or (redis.path not in ("", "/") and not redis.path[1:].isdigit())
+                or redis.port == 0
+            ):
+                raise ValueError("use an explicit redis or rediss endpoint with a database number")
+            if redis.hostname not in {"localhost", "127.0.0.1", "::1"} and not redis.password:
+                raise ValueError("non-loopback Redis requires authentication")
+        if self.kafka_servers is not None:
+            for server in self.kafka_servers.split(","):
+                parsed = urlsplit("//" + server)
+                if (
+                    not parsed.hostname
+                    or not parsed.port
+                    or parsed.username is not None
+                    or parsed.path
+                    or parsed.query
+                    or parsed.fragment
+                    or " " in server
+                ):
+                    raise ValueError("configure Kafka using comma-separated host:port entries")
+                if self.kafka_security == "PLAINTEXT" and parsed.hostname not in {
+                    "localhost",
+                    "127.0.0.1",
+                    "::1",
+                }:
+                    raise ValueError("plaintext Kafka is restricted to loopback test brokers")
+            if self.kafka_security == "SASL_SSL" and not (
+                self.kafka_username and self.kafka_password
+            ):
+                raise ValueError("SASL_SSL requires Kafka credentials")
+            if self.kafka_security != "SASL_SSL" and (self.kafka_username or self.kafka_password):
+                raise ValueError("Kafka credentials require SASL_SSL")
         for origin in self.origins:
             url = urlsplit(origin)
             if (

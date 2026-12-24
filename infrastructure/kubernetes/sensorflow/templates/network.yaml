@@ -1,0 +1,33 @@
+{{- range $role, $port := dict "dashboard" 8080 "api" 8765 "worker" 8770 }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "sf.name" $ }}-{{ $role }}
+  labels:
+    {{- include "sf.labels" $ | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "sf.labels" $ | nindent 6 }}
+      app.kubernetes.io/component: {{ $role }}
+  policyTypes: [Ingress]
+  ingress:
+    - ports: [{protocol: TCP, port: {{ $port }}}]
+      from:
+        {{- if eq $role "dashboard" }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $.Values.ingress.controllerNamespace | quote }}
+        {{- else }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $.Values.monitoring.namespace | quote }}
+        {{- if eq $role "api" }}
+        - podSelector:
+            matchLabels:
+              {{- include "sf.labels" $ | nindent 14 }}
+              app.kubernetes.io/component: dashboard
+        {{- end }}
+        {{- end }}
+{{- end }}

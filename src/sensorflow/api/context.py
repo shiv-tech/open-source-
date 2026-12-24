@@ -19,6 +19,7 @@ MUTATIONS = {
     "/measurements": "ingest",
     "/measurements/batch": "ingest",
     "/replay": "ingest",
+    "/stream": "ingest",
     "/pipelines": "configure",
     "/alert-rules": "configure",
     "/alert-rules/{rule_id}/enabled": "configure",

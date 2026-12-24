@@ -19,6 +19,7 @@ from sqlalchemy.exc import TimeoutError as PoolTimeout
 from sensorflow.core import Settings
 from sensorflow.domain import Reading, SensorEvent
 from sensorflow.ingestion.journal import Journal, Pending
+from sensorflow.messaging import Broadcast
 from sensorflow.observability import Telemetry
 from sensorflow.processing.pipeline import Result
 
@@ -32,6 +33,7 @@ class Hub:
         self.limit = limit
         self.subscribers: dict[tuple[str, str], set[asyncio.Queue[str]]] = defaultdict(set)
         self.dropped = 0
+        self.forward: Broadcast | None = None
 
     @contextmanager
     def subscribe(self, org: str, topic: str) -> Iterator[asyncio.Queue[str]]:
@@ -45,7 +47,9 @@ class Hub:
             if not group:
                 self.subscribers.pop((org, topic), None)
 
-    def broadcast(self, org: str, topic: str, payload: str) -> None:
+    def broadcast(self, org: str, topic: str, payload: str, *, remote: bool = False) -> None:
+        if self.forward and not remote:
+            self.forward(org, topic, payload)
         for queue in self.subscribers.get((org, topic), set()):
             if queue.full():
                 queue.get_nowait()
@@ -128,7 +132,7 @@ class Ingestor:
         self.journal.ack(item.id)
         return result
 
-    def _broadcast(self, org: str, result: Result) -> None:
+    def broadcast(self, org: str, result: Result) -> None:
         recent = self.metrics.recent[org]
         recent.inserted += len(result.readings)
         recent.duplicates += result.duplicates
@@ -155,7 +159,7 @@ class Ingestor:
         result = await asyncio.to_thread(self._deliver, item)
         self.metrics.recent[item.org].recovered += len(result.readings)
         self.recovered += len(result.readings)
-        self._broadcast(item.org, result)
+        self.broadcast(item.org, result)
         return True
 
     async def _consume(self) -> None:
@@ -184,7 +188,7 @@ class Ingestor:
                 elapsed = time.perf_counter() - start
                 self.metrics.processing.observe(elapsed)
                 self.metrics.recent[batch.org].latency.append(elapsed)
-                self._broadcast(batch.org, result)
+                self.broadcast(batch.org, result)
                 if not batch.done.done():
                     batch.done.set_result(result)
             except Exception as exc:

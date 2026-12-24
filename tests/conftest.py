@@ -1,3 +1,5 @@
+import os
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -5,6 +7,15 @@ from sensorflow.api import create_app
 from sensorflow.core import Settings
 from sensorflow.domain import Device, SensorDefinition, SensorEvent, utcnow
 from sensorflow.storage import Database
+
+
+@pytest.fixture(autouse=True)
+def isolate_operator_config(monkeypatch):
+    """A developer's environment must never select a real database or provider."""
+    for name in tuple(os.environ):
+        if name.upper().startswith("SENSORFLOW_"):
+            monkeypatch.delenv(name)
+    monkeypatch.setitem(Settings.model_config, "env_file", None)
 
 
 @pytest.fixture

@@ -1,0 +1,9 @@
+# Private Compose fixture. Only this exact simulated telemetry topic is allowed.
+protocol: mqtt
+authorized: true
+endpoint: mqtts://mqtt:8883
+topic: telemetry/lab/temperature
+username: observer
+timeout: 60
+device: {id: lab-fixture, name: MQTT lab fixture, location: Compose lab, simulated: true}
+sensor: {id: lab-temp, device_id: lab-fixture, name: MQTT lab temperature, sensor_type: temperature, unit: C}

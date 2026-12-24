@@ -1,0 +1,7 @@
+apiVersion: v2
+name: sensorflow
+description: Advisory monitoring with a durable HTTP journal and Kafka workers
+type: application
+version: 0.1.0-dev.0
+appVersion: "0.1.0.dev0"
+kubeVersion: ">=1.29.0-0"
