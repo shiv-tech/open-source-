@@ -16,8 +16,10 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import Response
 
 from sensorflow import __version__
+from sensorflow.api.alerts import router as alerts_router
 from sensorflow.api.context import same_origin
 from sensorflow.api.data import router as data_router
+from sensorflow.api.models import router as models_router
 from sensorflow.api.routes import router
 from sensorflow.api.signals import router as signal_router
 from sensorflow.core import Settings
@@ -77,6 +79,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return error(request, 422, str(exc))
 
     app.include_router(router)
+    app.include_router(models_router)
+    app.include_router(alerts_router)
     app.include_router(data_router)
     app.include_router(signal_router)
 

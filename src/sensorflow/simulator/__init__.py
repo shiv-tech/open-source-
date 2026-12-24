@@ -41,6 +41,7 @@ class Signal(SensorDefinition):
     delay: float = Field(default=0, ge=0, le=3600)
     stuck: tuple[int, int] | None = None
     disconnect: tuple[int, int] | None = None
+    advisory_limit: float | None = None
     degradation_after: float | None = Field(default=None, ge=0)
     degradation_rate: float = Field(default=0, ge=0)
     degradation_limit: float = Field(default=100, ge=0)
@@ -137,7 +138,11 @@ class Generator:
             location=self.location,
             quality=Quality.MISSING if missing else Quality.STALE if stuck else Quality.GOOD,
             value=None if missing else round(self.last, 6),
-            metadata={"simulated": True, "run": str(self.run_id)},
+            metadata={
+                "simulated": True,
+                "run": str(self.run_id),
+                "advisory_limit": s.advisory_limit,
+            },
             source_protocol="simulator",
         )
 

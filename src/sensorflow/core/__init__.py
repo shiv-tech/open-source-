@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     origins: list[str] = Field(default_factory=list)
     requests_per_minute: int = Field(600, gt=0, le=1_000_000)
     secure_cookies: bool = True
+    external_notifications: bool = False
 
     @model_validator(mode="after")
     def local_demo(self) -> "Settings":

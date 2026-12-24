@@ -28,6 +28,8 @@ cli = typer.Typer(
 )
 devices = typer.Typer(no_args_is_help=True, help="Inspect registered devices.")
 sensors = typer.Typer(no_args_is_help=True, help="Inspect registered sensors.")
+alerts = typer.Typer(no_args_is_help=True, help="Review alert episodes.")
+cli.add_typer(alerts, name="alerts")
 cli.add_typer(devices, name="devices")
 cli.add_typer(sensors, name="sensors")
 DemoOption = Annotated[
@@ -263,3 +265,15 @@ def journal(
         raise typer.BadParameter("no failed local batch matches that ID")
     pending, dead = spool.counts("local")
     typer.echo(json.dumps({"pending": pending, "failed": dead, "batches": spool.failures("local")}))
+
+
+@alerts.command("list")
+def list_alerts(
+    demo: DemoOption = False, limit: Annotated[int, typer.Option(min=1, max=5000)] = 100
+) -> None:
+    """List the latest alert episodes as JSON lines."""
+    from sensorflow.alerts import service
+
+    with database(demo) as db:
+        for item in service.list_alerts(db, "local", limit=limit):
+            typer.echo(item.model_dump_json())

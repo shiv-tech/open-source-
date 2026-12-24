@@ -10,12 +10,14 @@ from typing import Literal
 
 from pydantic import Field
 
+from sensorflow.analytics.detectors import Assessment, Detector
 from sensorflow.calibration.units import convert
 from sensorflow.domain import Contract, Identifier, Quality, Reading, SensorEvent, Unit
 
 
 class Pipeline(Contract):
     sensor_id: Identifier
+    detector: Detector = Field(default_factory=Detector)
     target_unit: Unit | None = None
     gain: float = Field(default=1, gt=0, le=1e9)
     offset: float = 0
@@ -80,6 +82,7 @@ def transform(
     """A late observation is kept separately and never rewinds a rolling statistic."""
     late = state.watermark is not None and raw.timestamp < state.watermark
     run = str(raw.metadata.get("run", ""))
+    original = state
     if config.revision != state.revision or (state.last_run is not None and run != state.last_run):
         state = StreamState(watermark=state.watermark, last_seen=state.last_seen)
     target = config.target_unit or raw.unit
@@ -95,6 +98,7 @@ def transform(
         steps.append("out_of_order")
     window = state.window
     valid = not late and raw.quality == Quality.GOOD
+    assessment: Assessment | None = None
     for stage in STAGES:
         if stage == "calibrate" and value is not None and (config.gain != 1 or config.offset != 0):
             value = value * config.gain + config.offset
@@ -125,7 +129,24 @@ def transform(
                 steps.append(
                     f"{config.smoothing}({config.alpha if config.smoothing == 'ema' else config.window})"
                 )
+        if stage == "analyze" and valid and value is not None:
+            upper = raw.metadata.get("advisory_limit")
+            if (
+                config.detector.method == "auto"
+                and raw.source_protocol == "simulator"
+                and isinstance(upper, (int, float))
+                and raw.value is not None
+            ):
+                assessment = Detector(method="static", upper=upper).assess(raw.value, ())
+                if assessment.reason:
+                    assessment = Assessment(
+                        assessment.score, f"Simulated raw value {assessment.reason} {raw.unit}"
+                    )
+            else:
+                assessment = config.detector.assess(value, state.values)
     row = Reading(
+        anomaly_score=assessment.score if assessment else None,
+        explanation=assessment.reason if assessment else None,
         raw=raw,
         value=value,
         unit=target,
@@ -134,7 +155,7 @@ def transform(
         pipeline=f"v{config.revision}" if config.revision else "identity",
     )
     if late:
-        return row, state
+        return row, original
     new = StreamState(
         revision=config.revision,
         watermark=raw.timestamp,

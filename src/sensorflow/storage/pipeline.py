@@ -7,6 +7,7 @@ from uuid import uuid4
 
 from sqlalchemy import Connection, delete, insert, select, update
 
+from sensorflow.alerts.service import process
 from sensorflow.calibration.units import convert
 from sensorflow.core import Settings
 from sensorflow.domain import SensorEvent, utcnow
@@ -150,6 +151,7 @@ def commit(db: Database, org: str, events: Sequence[SensorEvent], settings: Sett
         if rejected:
             add_once(conn, dead_letters, rejected, "id")
         if result.readings:
+            result.alerts.extend(process(conn, org, result.readings))
             conn.execute(insert(measurements), [reading_to_row(org, r) for r in result.readings])
             for sensor_id, next_state in states.items():
                 conn.execute(
