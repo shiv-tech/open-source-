@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import time
 from collections import defaultdict
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
@@ -18,6 +19,7 @@ from sqlalchemy.exc import TimeoutError as PoolTimeout
 from sensorflow.core import Settings
 from sensorflow.domain import Reading, SensorEvent
 from sensorflow.ingestion.journal import Journal, Pending
+from sensorflow.observability import Telemetry
 from sensorflow.processing.pipeline import Result
 
 log = logging.getLogger(__name__)
@@ -63,10 +65,13 @@ class Batch:
 
 
 class Ingestor:
-    def __init__(self, settings: Settings, storage: Destination, hub: Hub) -> None:
+    def __init__(
+        self, settings: Settings, storage: Destination, hub: Hub, metrics: Telemetry | None = None
+    ) -> None:
         self.settings = settings
         self.storage = storage
         self.hub = hub
+        self.metrics = metrics or Telemetry(settings)
         self.journal = Journal(settings)
         self.queue: asyncio.Queue[Batch | None] = asyncio.Queue(settings.queue_size)
         self.worker: asyncio.Task[None] | None = None
@@ -83,17 +88,26 @@ class Ingestor:
 
     async def report(self, org: str, events: Sequence[SensorEvent]) -> Result:
         result = Result()
-        for i in range(0, len(events), self.settings.batch_size):
+        self.metrics.received.inc(len(events))
+        self.metrics.recent[org].throughput.append((time.monotonic(), len(events)))
+        chunk_size = min(self.settings.batch_size, self.settings.buffer_limit)
+        for i in range(0, len(events), chunk_size):
             if self.worker is None or self.worker.done():
                 raise RuntimeError("ingestion is stopped")
             done: asyncio.Future[Result] = asyncio.get_running_loop().create_future()
-            self.queue.put_nowait(Batch(org, events[i : i + self.settings.batch_size], done))
+            try:
+                self.queue.put_nowait(Batch(org, events[i : i + chunk_size], done))
+            except asyncio.QueueFull:
+                self.metrics.rejected.inc(len(events) - i)
+                self.metrics.recent[org].rejected += len(events) - i
+                raise
             result.extend(await done)
         return result
 
     def _deliver(self, item: Pending) -> Result:
         try:
-            result = self.storage.commit(item.org, item.events, self.settings)
+            with self.metrics.span("ingest.commit"):
+                result = self.storage.commit(item.org, item.events, self.settings)
         except (
             OperationalError,
             InterfaceError,
@@ -102,6 +116,7 @@ class Ingestor:
             OSError,
             TimeoutError,
         ) as exc:
+            self.metrics.errors.inc()
             self.journal.failed(item, exc)
             log.warning(
                 "destination unavailable, batch retained", extra={"reason": type(exc).__name__}
@@ -114,6 +129,18 @@ class Ingestor:
         return result
 
     def _broadcast(self, org: str, result: Result) -> None:
+        recent = self.metrics.recent[org]
+        recent.inserted += len(result.readings)
+        recent.duplicates += result.duplicates
+        recent.dropped += result.dropped
+        recent.rejected += result.quarantined
+        self.metrics.stored.inc(len(result.readings))
+        self.metrics.duplicates.inc(result.duplicates)
+        self.metrics.dropped.inc(result.dropped)
+        self.metrics.rejected.inc(result.quarantined)
+        self.metrics.buffered.inc(result.buffered)
+        if result.db_write_seconds:
+            self.metrics.write_time.observe(result.db_write_seconds)
         for reading in result.readings:
             self.hub.broadcast(org, "measurements", reading.model_dump_json())
         for payload in result.alerts:
@@ -123,7 +150,10 @@ class Ingestor:
         item = await asyncio.to_thread(self.journal.due)
         if item is None:
             return False
+        self.metrics.reconnects.inc()
+        self.metrics.recent[item.org].reconnects += 1
         result = await asyncio.to_thread(self._deliver, item)
+        self.metrics.recent[item.org].recovered += len(result.readings)
         self.recovered += len(result.readings)
         self._broadcast(item.org, result)
         return True
@@ -148,12 +178,19 @@ class Ingestor:
             try:
                 if batch is None:
                     return
+                start = time.perf_counter()
                 item = await asyncio.to_thread(self.journal.write, batch.org, batch.events)
                 result = await asyncio.to_thread(self._deliver, item)
+                elapsed = time.perf_counter() - start
+                self.metrics.processing.observe(elapsed)
+                self.metrics.recent[batch.org].latency.append(elapsed)
                 self._broadcast(batch.org, result)
                 if not batch.done.done():
                     batch.done.set_result(result)
             except Exception as exc:
+                if batch is not None:
+                    self.metrics.rejected.inc(len(batch.events))
+                    self.metrics.recent[batch.org].rejected += len(batch.events)
                 if batch is not None and not batch.done.done():
                     batch.done.set_exception(exc)
             finally:

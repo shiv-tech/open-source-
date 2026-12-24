@@ -1,0 +1,214 @@
+{
+  "environment": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "os": "Debian GNU/Linux 13 (trixie)",
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "packages": {
+      "sensorflow-industrial": "0.1.0.dev0",
+      "sqlalchemy": "2.1.10",
+      "pydantic": "2.14.4",
+      "fastapi": "0.168.4",
+      "uvicorn": "0.58.0",
+      "websockets": "15.0.1",
+      "psutil": "7.2.2"
+    },
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "logical_processors": 5,
+    "cgroup_cpu_max": "400000 100000",
+    "cgroup_memory_max": "17179869184",
+    "visible_memory_bytes": 18882637824
+  },
+  "sensors": 128,
+  "batch_size": 128,
+  "rows": 4096,
+  "unprofiled_seconds": [
+    0.741025,
+    0.734899,
+    0.766515
+  ],
+  "median_s": 0.741025,
+  "sql_statements": 257,
+  "profiled_hotspots": [
+    {
+      "function": "__init__.py:225:commit",
+      "calls": 32,
+      "own_s": 0.004483,
+      "cumulative_s": 1.212745
+    },
+    {
+      "function": "pipeline.py:107:commit",
+      "calls": 32,
+      "own_s": 0.043311,
+      "cumulative_s": 1.202708
+    },
+    {
+      "function": "base.py:1450:execute",
+      "calls": 256,
+      "own_s": 0.000666,
+      "cumulative_s": 0.542272
+    },
+    {
+      "function": "elements.py:525:_execute_on_connection",
+      "calls": 256,
+      "own_s": 0.003425,
+      "cumulative_s": 0.541606
+    },
+    {
+      "function": "base.py:1664:_execute_clauseelement",
+      "calls": 256,
+      "own_s": 0.003542,
+      "cumulative_s": 0.538181
+    },
+    {
+      "function": "base.py:1813:_execute_context",
+      "calls": 256,
+      "own_s": 0.003503,
+      "cumulative_s": 0.505153
+    },
+    {
+      "function": "default.py:1564:_init_compiled",
+      "calls": 256,
+      "own_s": 0.048061,
+      "cumulative_s": 0.392341
+    },
+    {
+      "function": "pipeline.py:79:load_states",
+      "calls": 32,
+      "own_s": 0.013755,
+      "cumulative_s": 0.210984
+    },
+    {
+      "function": "sqltypes.py:2966:process",
+      "calls": 16384,
+      "own_s": 0.014254,
+      "cumulative_s": 0.166556
+    },
+    {
+      "function": "__init__.py:183:dumps",
+      "calls": 16384,
+      "own_s": 0.007624,
+      "cumulative_s": 0.150412
+    },
+    {
+      "function": "encoder.py:183:encode",
+      "calls": 16384,
+      "own_s": 0.028677,
+      "cumulative_s": 0.142787
+    },
+    {
+      "function": "pipeline.py:81:transform",
+      "calls": 4096,
+      "own_s": 0.034564,
+      "cumulative_s": 0.139565
+    },
+    {
+      "function": "__init__.py:54:add_once",
+      "calls": 64,
+      "own_s": 0.004623,
+      "cumulative_s": 0.1351
+    },
+    {
+      "function": "~:0:<built-in method builtins.next>",
+      "calls": 96,
+      "own_s": 0.0001,
+      "cumulative_s": 0.134848
+    },
+    {
+      "function": "base.py:3218:begin",
+      "calls": 64,
+      "own_s": 0.000383,
+      "cumulative_s": 0.134762
+    },
+    {
+      "function": "contextlib.py:141:__exit__",
+      "calls": 32,
+      "own_s": 6.5e-05,
+      "cumulative_s": 0.1319
+    },
+    {
+      "function": "util.py:126:__exit__",
+      "calls": 32,
+      "own_s": 0.000135,
+      "cumulative_s": 0.129459
+    },
+    {
+      "function": "base.py:2611:commit",
+      "calls": 32,
+      "own_s": 4.9e-05,
+      "cumulative_s": 0.129303
+    },
+    {
+      "function": "base.py:2728:_do_commit",
+      "calls": 32,
+      "own_s": 0.000167,
+      "cumulative_s": 0.129254
+    },
+    {
+      "function": "base.py:2703:_connection_commit_impl",
+      "calls": 32,
+      "own_s": 6.3e-05,
+      "cumulative_s": 0.129056
+    },
+    {
+      "function": "base.py:1188:_commit_impl",
+      "calls": 32,
+      "own_s": 0.000238,
+      "cumulative_s": 0.128992
+    },
+    {
+      "function": "default.py:953:do_commit",
+      "calls": 32,
+      "own_s": 0.000201,
+      "cumulative_s": 0.128487
+    },
+    {
+      "function": "~:0:<method 'commit' of 'sqlite3.Connection' objects>",
+      "calls": 32,
+      "own_s": 0.128254,
+      "cumulative_s": 0.128254
+    },
+    {
+      "function": "encoder.py:205:iterencode",
+      "calls": 16384,
+      "own_s": 0.104667,
+      "cumulative_s": 0.104667
+    },
+    {
+      "function": "__init__.py:75:reading_to_row",
+      "calls": 4096,
+      "own_s": 0.009469,
+      "cumulative_s": 0.091704
+    },
+    {
+      "function": "main.py:472:model_dump",
+      "calls": 8192,
+      "own_s": 0.051609,
+      "cumulative_s": 0.090822
+    },
+    {
+      "function": "type_api.py:2211:process",
+      "calls": 20480,
+      "own_s": 0.016984,
+      "cumulative_s": 0.073334
+    },
+    {
+      "function": "base.py:1097:process",
+      "calls": 4096,
+      "own_s": 0.001847,
+      "cumulative_s": 0.066874
+    },
+    {
+      "function": "detectors.py:47:assess",
+      "calls": 4096,
+      "own_s": 0.012185,
+      "cumulative_s": 0.066799
+    },
+    {
+      "function": "sqltypes.py:3007:process",
+      "calls": 4096,
+      "own_s": 0.003736,
+      "cumulative_s": 0.065026
+    }
+  ]
+}

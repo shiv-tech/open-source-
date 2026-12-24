@@ -1,0 +1,214 @@
+{
+  "environment": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "os": "Debian GNU/Linux 13 (trixie)",
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "packages": {
+      "sensorflow-industrial": "0.1.0.dev0",
+      "sqlalchemy": "2.1.10",
+      "pydantic": "2.14.4",
+      "fastapi": "0.168.4",
+      "uvicorn": "0.58.0",
+      "websockets": "15.0.1",
+      "psutil": "7.2.2"
+    },
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "logical_processors": 5,
+    "cgroup_cpu_max": "400000 100000",
+    "cgroup_memory_max": "17179869184",
+    "visible_memory_bytes": 18882637824
+  },
+  "sensors": 128,
+  "batch_size": 128,
+  "rows": 4096,
+  "unprofiled_seconds": [
+    1.602408,
+    1.621545,
+    1.697761
+  ],
+  "median_s": 1.621545,
+  "sql_statements": 4321,
+  "profiled_hotspots": [
+    {
+      "function": "__init__.py:225:commit",
+      "calls": 32,
+      "own_s": 0.002818,
+      "cumulative_s": 3.502428
+    },
+    {
+      "function": "pipeline.py:92:commit",
+      "calls": 32,
+      "own_s": 0.123964,
+      "cumulative_s": 3.499025
+    },
+    {
+      "function": "base.py:1450:execute",
+      "calls": 4320,
+      "own_s": 0.007956,
+      "cumulative_s": 1.602019
+    },
+    {
+      "function": "elements.py:525:_execute_on_connection",
+      "calls": 4320,
+      "own_s": 0.006409,
+      "cumulative_s": 1.594063
+    },
+    {
+      "function": "base.py:1664:_execute_clauseelement",
+      "calls": 4320,
+      "own_s": 0.052156,
+      "cumulative_s": 1.587654
+    },
+    {
+      "function": "base.py:1813:_execute_context",
+      "calls": 4320,
+      "own_s": 0.043662,
+      "cumulative_s": 0.97177
+    },
+    {
+      "function": "coercions.py:323:expect",
+      "calls": 46626,
+      "own_s": 0.197191,
+      "cumulative_s": 0.645242
+    },
+    {
+      "function": "default.py:1564:_init_compiled",
+      "calls": 4320,
+      "own_s": 0.112961,
+      "cumulative_s": 0.620918
+    },
+    {
+      "function": "elements.py:1593:operate",
+      "calls": 8544,
+      "own_s": 0.012047,
+      "cumulative_s": 0.531839
+    },
+    {
+      "function": "operators.py:747:__eq__",
+      "calls": 16768,
+      "own_s": 0.02862,
+      "cumulative_s": 0.523595
+    },
+    {
+      "function": "elements.py:695:_compile_w_cache",
+      "calls": 4320,
+      "own_s": 0.017988,
+      "cumulative_s": 0.518775
+    },
+    {
+      "function": "type_api.py:270:operate",
+      "calls": 8544,
+      "own_s": 0.019447,
+      "cumulative_s": 0.507585
+    },
+    {
+      "function": "~:0:<built-in method _operator.eq>",
+      "calls": 8384,
+      "own_s": 0.005058,
+      "cumulative_s": 0.490022
+    },
+    {
+      "function": "base.py:289:_generative",
+      "calls": 8640,
+      "own_s": 0.022369,
+      "cumulative_s": 0.479965
+    },
+    {
+      "function": "langhelpers.py:1467:oneshot",
+      "calls": 4320,
+      "own_s": 0.019799,
+      "cumulative_s": 0.462426
+    },
+    {
+      "function": "cache_key.py:263:_generate_cache_key",
+      "calls": 4320,
+      "own_s": 0.01001,
+      "cumulative_s": 0.442627
+    },
+    {
+      "function": "cache_key.py:209:_generate_cache_key",
+      "calls": 4320,
+      "own_s": 0.113067,
+      "cumulative_s": 0.432618
+    },
+    {
+      "function": "<sqlalchemy generated _generative() wrapper for sqlalchemy.sql.dml.ValuesBase.values>:1:values",
+      "calls": 4096,
+      "own_s": 0.00786,
+      "cumulative_s": 0.388825
+    },
+    {
+      "function": "default_comparator.py:50:_boolean_compare",
+      "calls": 8544,
+      "own_s": 0.030193,
+      "cumulative_s": 0.384149
+    },
+    {
+      "function": "<sqlalchemy generated check() wrapper for sqlalchemy.sql.dml.ValuesBase.values>:1:values",
+      "calls": 4096,
+      "own_s": 0.007592,
+      "cumulative_s": 0.361966
+    },
+    {
+      "function": "base.py:315:check",
+      "calls": 4096,
+      "own_s": 0.014403,
+      "cumulative_s": 0.354374
+    },
+    {
+      "function": "dml.py:1054:values",
+      "calls": 4096,
+      "own_s": 0.022818,
+      "cumulative_s": 0.339971
+    },
+    {
+      "function": "elements.py:2061:__init__",
+      "calls": 20757,
+      "own_s": 0.077095,
+      "cumulative_s": 0.305243
+    },
+    {
+      "function": "dml.py:192:_get_crud_kv_pairs",
+      "calls": 4096,
+      "own_s": 0.023794,
+      "cumulative_s": 0.302047
+    },
+    {
+      "function": "base.py:1872:_exec_single_context",
+      "calls": 4256,
+      "own_s": 0.057388,
+      "cumulative_s": 0.258386
+    },
+    {
+      "function": "elements.py:2247:_gen_cache_key",
+      "calls": 20736,
+      "own_s": 0.058103,
+      "cumulative_s": 0.257615
+    },
+    {
+      "function": "cache_key.py:859:visit_dml_values",
+      "calls": 4096,
+      "own_s": 0.018453,
+      "cumulative_s": 0.249048
+    },
+    {
+      "function": "sqltypes.py:2966:process",
+      "calls": 16384,
+      "own_s": 0.019609,
+      "cumulative_s": 0.213172
+    },
+    {
+      "function": "langhelpers.py:1340:__get__",
+      "calls": 16783,
+      "own_s": 0.016838,
+      "cumulative_s": 0.207211
+    },
+    {
+      "function": "pipeline.py:79:load_states",
+      "calls": 32,
+      "own_s": 0.009851,
+      "cumulative_s": 0.198802
+    }
+  ]
+}

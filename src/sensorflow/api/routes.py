@@ -132,12 +132,12 @@ async def ingest(body: SensorEvent, ctx: Current) -> Receipt:
 
 
 @router.get("/simulator")
-def simulator(ctx: Current) -> SimulatorState:
-    return ctx.runtime.status()
+async def simulator(ctx: Current) -> SimulatorState:
+    return ctx.runtime.simulator(ctx.org).status()
 
 
 @router.post("/simulator/{action}")
 async def control(
     action: Action, ctx: Current, scenario: Identifier | None = None
 ) -> SimulatorState:
-    return await ctx.runtime.control(action, scenario)
+    return await ctx.runtime.simulator(ctx.org).control(action, scenario)

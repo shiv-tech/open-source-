@@ -130,8 +130,8 @@ export function Trend({
           moveOnMouseMove: true,
         },
       ],
-      series: traces.map(({ name, color, rows }, i) => ({
-        id: name,
+      series: traces.map(({ name, color, rows, unit }, i) => ({
+        id: name + String(i),
         name,
         type: "line",
         smooth: 0.18,
@@ -153,7 +153,10 @@ export function Trend({
             ],
           },
         },
-        data: rows.map((r) => [Date.parse(r.raw.timestamp), r.value]),
+        data: rows.map((r) => [
+          Date.parse(r.raw.timestamp),
+          r.unit === unit ? r.value : null,
+        ]),
       })),
     }),
     [traces],

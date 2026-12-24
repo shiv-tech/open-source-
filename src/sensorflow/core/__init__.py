@@ -2,6 +2,7 @@
 
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -25,7 +26,13 @@ class Settings(BaseSettings):
     origins: list[str] = Field(default_factory=list)
     requests_per_minute: int = Field(600, gt=0, le=1_000_000)
     secure_cookies: bool = True
+    session_hours: int = Field(default=8, ge=1, le=168)
+    bootstrap_user: str | None = None
+    bootstrap_password: SecretStr | None = None
     external_notifications: bool = False
+    tracing: bool = False
+    otlp_endpoint: SecretStr | None = None
+    metrics_token: SecretStr | None = Field(default=None, min_length=24)
 
     @model_validator(mode="after")
     def local_demo(self) -> "Settings":
@@ -35,8 +42,22 @@ class Settings(BaseSettings):
             or self.origins
         ):
             raise ValueError("demo requires loopback, same origin and a dedicated local database")
-        if "*" in self.origins:
-            raise ValueError("origins must be explicit")
+        for origin in self.origins:
+            url = urlsplit(origin)
+            if (
+                url.scheme not in {"http", "https"}
+                or not url.hostname
+                or url.username
+                or url.query
+                or url.path
+                or url.fragment
+                or "*" in origin
+            ):
+                raise ValueError(
+                    "origins must be explicit HTTP(S) origins without credentials or paths"
+                )
+        if not self.secure_cookies and self.host not in {"127.0.0.1", "localhost", "::1"}:
+            raise ValueError("insecure cookies are permitted on loopback only")
         return self
 
     @property

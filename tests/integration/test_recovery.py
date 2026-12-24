@@ -147,3 +147,60 @@ async def test_quarantine_failed_batch_and_retry(tmp_path, db, event):
     with pytest.raises(ValueError):
         await ingest.recover_one()
     assert ingest.journal.failures("local")[0]["attempts"] == 2
+
+
+async def test_simulator_preserves_ids_and_recovers_capacity(tmp_path, monkeypatch):
+    from sensorflow.core.runtime import Runtime
+
+    runtime = Runtime(Settings(home=tmp_path, queue_size=1, buffer_limit=5, batch_size=64))
+    await runtime.open()
+    controller = runtime.simulator("local")
+    original = runtime.ingest.submit
+    attempts = []
+    committed = asyncio.Event()
+
+    async def congested(org, events):
+        attempts.append([e.event_id for e in events])
+        if len(attempts) == 1:
+            await original(org, events[:2])
+            raise asyncio.QueueFull
+        if len(attempts) == 2:
+            raise BufferFull
+        result = await original(org, events)
+        committed.set()
+        return result
+
+    monkeypatch.setattr(runtime.ingest, "submit", congested)
+    try:
+        status = await controller.control("start")
+        assert status.last_error == "QueueFull"
+        async with asyncio.timeout(5):
+            await committed.wait()
+        await controller.control("pause")
+        assert attempts[0] == attempts[1] == attempts[2]
+        assert runtime.db.count("local") == len(attempts[0]) == 12
+        assert controller.status().last_error is None
+        assert runtime.metrics.recent["local"].duplicates == 2
+    finally:
+        await runtime.close()
+
+
+async def test_background_simulator_error_is_observable_and_shutdown_safe(tmp_path, monkeypatch):
+    from sensorflow.core.runtime import Runtime
+
+    runtime = Runtime(Settings(home=tmp_path))
+    await runtime.open()
+    controller = runtime.simulator("local")
+    try:
+        await controller.control("start")
+
+        async def fail(*args):
+            raise ValueError("do not expose these details")
+
+        monkeypatch.setattr(runtime.ingest, "submit", fail)
+        async with asyncio.timeout(5):
+            await controller.task
+        assert controller.status().state == "stopped"
+        assert controller.status().last_error == "ValueError"
+    finally:
+        await runtime.close()

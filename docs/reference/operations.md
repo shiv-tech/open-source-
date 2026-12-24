@@ -1,0 +1,37 @@
+# Monitoring SensorFlow
+
+Check `/api/v1/health` for process liveness and `/api/v1/readiness` for database and ingestion-worker health. Both are unauthenticated. Use readiness to remove a replica from API traffic and a separate backlog alarm to catch degraded service. Restarting a healthy process cannot fix a failed database.
+
+**System health** on the dashboard polls `/api/v1/system/metrics` and readiness every five seconds. Event rate approximates the latest ten seconds, with up to 8,192 recent submissions. Batch latency averages up to 512 committed or buffered attempts. These are in-process statistics. The stored row count, registration, journal backlog and failed entry counts come from storage. Data counts are scoped to the signed-in organization. Process resources and queue capacity are shared.
+
+## Scrape interface
+
+Use `GET /metrics` with an administrator session, administrator key or dedicated high-entropy `SENSORFLOW_METRICS_TOKEN` sent as a bearer credential. A scraper should use its own metrics-only token. Use a credentials file or secret injection. Keep the endpoint on a private monitoring network. Metric names are process-wide and exclude tenant, event and sensor labels.
+
+| Metric with prefix `sensorflow_` | Meaning |
+| --- | --- |
+| events_received_total, events_stored_total | Submitted events and new committed readings. Duplicate receipt IDs do not create extra rows. |
+| duplicates_total, dropped_events_total, rejected_events_total | Deduplication, explicit late drops and validation, quarantine or capacity rejections. Rejections can count entire requests. |
+| buffered_events_total, reconnection_attempts_total | Events temporarily journaled and runtime recovery attempts. Adapter health holds separate connection and retry counters. |
+| processing_seconds, db_insert_seconds | Histograms of worker batch time and the SQL measurement insert. Insert time excludes the rest of the transaction. |
+| http_requests_total, errors_total, api_response_seconds | Requests, server or operational errors and time to response start. Streaming body time is excluded. |
+| queue_depth, active_connections, stream_drops | Waiting batches, open WebSockets and cumulative dropped frames from bounded subscriber queues. |
+| sensors_available, sensors_total | Sensors seen within the larger of 10 seconds or four nominal intervals, and registered count. A reading can be fresh but flagged. |
+| resident_memory_bytes, cpu_percent | Process RSS and CPU usage, with 100% representing one core. |
+
+Example PromQL for the five-minute stored rate and the 95th percentile processing time in seconds.
+
+```promql
+sum(rate(sensorflow_events_stored_total[5m]))
+histogram_quantile(0.95, sum by (le) (rate(sensorflow_processing_seconds_bucket[5m])))
+```
+
+Compare received and stored rates with duplicate, buffering, rejection and queue signals. Calibrate thresholds against an observed workload, including planned downtime and simulation pauses. Check disk space separately. Metrics reset on restart. Aggregate only comparable replicas and avoid summing workspace registration totals across API servers that share one database.
+
+## Logs and traces
+
+The CLI configures the SensorFlow logger for structured JSON. Records contain UTC time, level, logger and message, with a small allowlist of diagnostic fields. For exceptions the type is retained. Provider and transport errors should be logged by class, without endpoints or raw payloads. Pass the response's `X-Request-ID` to the administrator when investigating a failed request. HTTP access logging is disabled in the CLI. Server lifecycle logs may still use Uvicorn's own formatter.
+
+Tracing is opt-in. Install `uv sync --locked --extra tracing`, set `SENSORFLOW_TRACING=true` and choose an approved collector using `SENSORFLOW_OTLP_ENDPOINT` including the traces path. With no endpoint the SDK starts without a network exporter. Demo mode ignores the destination. HTTP spans include the method, status and route template. Ingestion commit spans are independent operations. The in-memory test inspects these spans without sending telemetry over the network. The service does not supply end-to-end distributed trace correlation.
+
+See the [recovery runbook](../architecture/failure-handling.md) for queue limits, failed batches and loss boundaries.

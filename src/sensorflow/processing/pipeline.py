@@ -46,6 +46,7 @@ class Result:
     dropped: int = 0
     quarantined: int = 0
     buffered: int = 0
+    db_write_seconds: float = 0
     alerts: list[str] = field(default_factory=list)
 
     def extend(self, other: "Result") -> None:
@@ -55,6 +56,7 @@ class Result:
         self.dropped += other.dropped
         self.quarantined += other.quarantined
         self.buffered += other.buffered
+        self.db_write_seconds += other.db_write_seconds
 
 
 def processing_order(dependencies: dict[str, Iterable[str]]) -> list[str]:

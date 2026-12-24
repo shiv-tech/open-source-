@@ -145,9 +145,19 @@ export function health(sensor: Sensor, row: Reading | undefined, plant: Plant) {
   return "Online";
 }
 export function Status({ text }: { text: string }) {
-  const kind = ["Online", "Running", "Healthy", "good", "Live"].includes(text)
+  const kind = [
+    "Online",
+    "Running",
+    "Healthy",
+    "good",
+    "Live",
+    "Enabled",
+    "resolved",
+    "acknowledged",
+    "info",
+  ].includes(text)
     ? "ok"
-    : ["Offline", "Stopped", "critical", "bad"].includes(text)
+    : ["Offline", "Stopped", "critical", "bad", "Disabled"].includes(text)
       ? "bad"
       : "warn";
   return (

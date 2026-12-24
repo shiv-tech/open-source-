@@ -1,0 +1,38 @@
+# Monitoring workspace
+
+Install the dashboard with `make dashboard` from a checkout using Node.js 22.12 or a compatible maintained Node release. Restart the API after building. A wheel built with these assets includes the full interface. A raw Python checkout without a dashboard build offers a small live monitor for the anonymous loopback demo.
+
+Run `uv run sensorflow demo` and open [the local workspace](http://127.0.0.1:8765). The **Simulated** label identifies an all-virtual workspace. In a mixed workspace check individual registry labels and measurement sources. The Live indicator reports WebSocket connectivity. An online connection cannot prove a sensor is healthy. Check quality, timestamps and location before interpreting values.
+
+![Overview with synthetic motor readings](../assets/overview.png)
+
+## Views and actions
+
+| View | Try this |
+| --- | --- |
+| Overview | Choose up to two of the four signal cards in the chart legend. Use 15 s, 30 s or one minute. Select a card to inspect the sensor. |
+| Devices | Search by ID, name or location. Register a device and open it to list its sensors. |
+| Sensor explorer | Search by name, sensor or device ID. Register a sensor on an existing device with a stable type, unit and sampling interval. |
+| Live monitoring | Compare any two streams. Freeze just the display, or resume. Ctrl + scroll zooms and dragging pans. The two axes use independent scales. |
+| Alert center | Create a mock rule, review its episode, acknowledge it and resolve it. Disabling a rule closes its open episode. |
+| History | Query an inclusive UTC start and exclusive end. Review event quality, grouped statistics and a heatmap of good samples. Shorten the interval if the first 10,000 rows fill the query cap. |
+| Signal processing | Compare raw and filtered readings, then inspect the raw FFT. Gaps can leave too few contiguous samples. Wait or choose another source. |
+| Anomalies | Read the detector explanation and revision for the latest 100 flags. Detector-specific scores cannot be compared as probabilities. |
+| Maintenance | Supply an engineering limit for a trend estimate. The optional ML extra adds versioned training, evaluation, one-step estimates and drift calculations. |
+| Pipelines | Calibrate, convert, handle gaps, smooth and choose a detector. Save a new revision for future events. Recheck thresholds after changing units. |
+| Simulator | Choose and start a seeded scenario. Pause, resume, stop or reset only the generator. Stored history persists. |
+| Reports & exports | Download CSV or JSON and optionally Parquet. Replay an uncompressed CSV, JSON or JSONL event archive. Duplicate IDs are skipped while receipts exist. |
+| System health | Check ingestion rate, memory, CPU, queue usage, availability and failed events. |
+| User management | Add and manage organization users and review recent mutation audit entries. Available to administrators. |
+| Settings | Set theme and update cadence in the current browser. Authenticated engineers and administrators can issue and revoke keys. |
+
+The UI loads up to 5,000 devices and sensors each. The shared live buffer holds up to 1,200 measurements, so high-rate sources can displace older readings. Use the history API for larger queries. A reconnect reconciles recent events by ID. Large tables and hourly heatmaps can scroll within their panels. Authentication and role restrictions apply at the API.
+
+![Live process metrics for a demonstration](../assets/health.png)
+
+## Small screens
+
+All pages are tested in Chromium at 1440, 820 and 390 CSS pixels. Open the navigation drawer with **Open menu** and close it with Escape. A mobile chart can be pinch-zoomed where supported. The screenshots are from a running simulated session. Counts, times and sensor values change across runs.
+
+<img alt="Mobile overview" src="../assets/phone.png" width="320">
+<img alt="Signal filter preview on a phone" src="../assets/signals-phone.png" width="320">

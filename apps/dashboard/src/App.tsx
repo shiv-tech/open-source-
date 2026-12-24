@@ -13,13 +13,32 @@ import {
   Clock3,
   PanelLeftClose,
   PanelLeftOpen,
+  Activity,
+  ChartNoAxesCombined,
+  AudioLines,
+  ScanLine,
+  Wrench,
+  Bell,
+  Workflow,
+  FileDown,
+  HeartPulse,
+  Users,
+  Settings,
 } from "lucide-react";
-import { clock, usePlant } from "./api";
+import { useQuery } from "@tanstack/react-query";
+import { clock, request, ApiError, usePlant, type Plant } from "./api";
+import { Login } from "./Forms";
+import { SystemPage, UsersPage, SettingsPage } from "./Operations";
+import { LivePage, HistoryPage, SignalsPage } from "./Analysis";
+import { AnomaliesPage, MaintenancePage } from "./Intelligence";
+import { PipelinesPage, ReportsPage } from "./Data";
+import { AlertsPage } from "./Alerts";
+import type { User } from "./types";
 import { Failure, Loading, Status } from "./components";
 import Overview from "./Overview";
 import { Directory, SimulatorPage } from "./Directory";
 
-const pages = [
+const routes = [
   {
     id: "overview",
     label: "Overview",
@@ -28,7 +47,28 @@ const pages = [
   },
   { id: "devices", label: "Devices", icon: Boxes, group: "Workspace" },
   { id: "sensors", label: "Sensor explorer", icon: Radio, group: "Workspace" },
+  { id: "live", label: "Live monitoring", icon: Activity, group: "Workspace" },
+  { id: "alerts", label: "Alert center", icon: Bell, group: "Workspace" },
+  {
+    id: "history",
+    label: "History",
+    icon: ChartNoAxesCombined,
+    group: "Analysis",
+  },
+  {
+    id: "signals",
+    label: "Signal processing",
+    icon: AudioLines,
+    group: "Analysis",
+  },
+  { id: "anomalies", label: "Anomalies", icon: ScanLine, group: "Analysis" },
+  { id: "maintenance", label: "Maintenance", icon: Wrench, group: "Analysis" },
+  { id: "pipelines", label: "Pipelines", icon: Workflow, group: "Tools" },
   { id: "simulator", label: "Simulator", icon: FlaskConical, group: "Tools" },
+  { id: "reports", label: "Reports & exports", icon: FileDown, group: "Tools" },
+  { id: "health", label: "System health", icon: HeartPulse, group: "System" },
+  { id: "users", label: "User management", icon: Users, group: "System" },
+  { id: "settings", label: "Settings", icon: Settings, group: "System" },
 ];
 function Clock() {
   const [now, tick] = useState(Date.now());
@@ -44,13 +84,83 @@ function Clock() {
   );
 }
 export default function App() {
+  const me = useQuery({
+    queryKey: ["auth/me"],
+    queryFn: () => request<User>("auth/me"),
+    retry: false,
+  });
+  useEffect(() => {
+    const expired = () => location.reload();
+    window.addEventListener("sessionexpired", expired);
+    return () => window.removeEventListener("sessionexpired", expired);
+  }, []);
+  if (me.isPending) return <Loading />;
+  if (me.error instanceof ApiError && me.error.status === 401) return <Login />;
+  if (me.error) return <Failure error={me.error} retry={me.refetch} />;
+  return <Workspace user={me.data} key={me.data.org + "/" + me.data.id} />;
+}
+function Page({
+  page,
+  plant,
+  id,
+}: {
+  page: string;
+  plant: Plant;
+  id?: string;
+}) {
+  switch (page) {
+    case "devices":
+    case "sensors":
+      return <Directory mode={page} id={id} plant={plant} />;
+    case "simulator":
+      return <SimulatorPage plant={plant} />;
+    case "live":
+      return <LivePage plant={plant} />;
+    case "alerts":
+      return <AlertsPage plant={plant} />;
+    case "history":
+      return <HistoryPage plant={plant} id={id} />;
+    case "signals":
+      return <SignalsPage plant={plant} id={id} />;
+    case "anomalies":
+      return <AnomaliesPage plant={plant} />;
+    case "maintenance":
+      return <MaintenancePage plant={plant} />;
+    case "pipelines":
+      return <PipelinesPage plant={plant} id={id} />;
+    case "reports":
+      return <ReportsPage plant={plant} />;
+    case "health":
+      return <SystemPage plant={plant} />;
+    case "users":
+      if (plant.user.role === "administrator")
+        return <UsersPage plant={plant} />;
+  }
+  return <Overview plant={plant} />;
+}
+function Workspace({ user }: { user: User }) {
+  const pages = routes.filter(
+    (p) => p.id !== "users" || user.role === "administrator",
+  );
+  const [refresh, setRefresh] = useState(() => {
+    const value = Number(localStorage.getItem("refresh"));
+    return [250, 500, 1000, 2000, 5000].includes(value) ? value : 500;
+  });
+  useEffect(() => {
+    localStorage.setItem("refresh", String(refresh));
+  }, [refresh]);
   const [route, navigate] = useState(location.hash.slice(1));
   const [page, id] = route.split("/");
   const current = pages.find((p) => p.id === page) ?? pages[0];
   const [dark, theme] = useState(localStorage.getItem("theme") !== "light");
   const [menu, toggle] = useState(false);
   const [small, collapse] = useState(false);
-  const plant = usePlant(500);
+  const plant = usePlant(refresh, user);
+  const simulated = plant.devices.filter((d) => d.simulated).length;
+  const source =
+    user.demo || simulated === plant.devices.length
+      ? "Simulated"
+      : "Mixed sources";
   useEffect(() => {
     const change = () => {
       navigate(location.hash.slice(1));
@@ -134,9 +244,10 @@ export default function App() {
             <span>API reference</span>
           </a>
           <div className="identity">
-            <b>DO</b>
+            <b>{user.demo ? "DO" : user.username.slice(0, 2).toUpperCase()}</b>
             <div>
-              Demo operator<small>Administrator</small>
+              {user.username}
+              <small className="capitalize">{user.role}</small>
             </div>
           </div>
         </div>
@@ -163,8 +274,29 @@ export default function App() {
             {current.label}
           </div>
           <div className="right">
+            {(simulated > 0 || user.demo) && (
+              <span className="sim-label source">
+                <FlaskConical size={14} />
+                {source}
+              </span>
+            )}
             <Status text={plant.connected ? "Live" : "Offline"} />
             <Clock />
+            <a
+              className="bell"
+              aria-label={plant.openAlerts.length + " open alerts"}
+              href="#alerts"
+              title="Open alerts"
+            >
+              <Bell size={18} />
+              {plant.openAlerts.length > 0 && (
+                <span>
+                  {plant.openAlerts.length >= 100
+                    ? "99+"
+                    : plant.openAlerts.length}
+                </span>
+              )}
+            </a>
             <button
               className="icon"
               aria-label={"Switch to " + (dark ? "light" : "dark") + " theme"}
@@ -183,12 +315,16 @@ export default function App() {
             <Loading />
           ) : (
             plant.sim &&
-            (page === "devices" || page === "sensors" ? (
-              <Directory key={route} mode={page} id={id} plant={plant} />
-            ) : page === "simulator" ? (
-              <SimulatorPage plant={plant} />
+            (current.id === "settings" ? (
+              <SettingsPage
+                plant={plant}
+                dark={dark}
+                setDark={theme}
+                refresh={refresh}
+                setRefresh={setRefresh}
+              />
             ) : (
-              <Overview plant={plant} />
+              <Page page={current.id} key={route} id={id} plant={plant} />
             ))
           )}
         </main>

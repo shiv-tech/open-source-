@@ -2,10 +2,11 @@
 
 from collections.abc import Sequence
 from datetime import datetime, timedelta
+from time import perf_counter
 from typing import Any
 from uuid import uuid4
 
-from sqlalchemy import Connection, delete, insert, select, update
+from sqlalchemy import Connection, bindparam, delete, insert, select, update
 
 from sensorflow.alerts.service import process
 from sensorflow.calibration.units import convert
@@ -88,6 +89,21 @@ def load_states(conn: Connection, org: str, ids: list[str]) -> dict[str, StreamS
     return {sensor_id: StreamState.model_validate(state) for sensor_id, state in rows}
 
 
+# Reuse one compiled executemany statement while keeping tenant predicates explicit.
+UPDATE_STATES = (
+    update(sensor_state)
+    .where(
+        sensor_state.c.org_id == bindparam("tenant_key"),
+        sensor_state.c.sensor_id == bindparam("stream_key"),
+    )
+    .values(
+        state=bindparam("next_state"),
+        watermark=bindparam("next_watermark"),
+        last_seen=bindparam("next_seen"),
+    )
+)
+
+
 def commit(db: Database, org: str, events: Sequence[SensorEvent], settings: Settings) -> Result:
     result = Result()
     if not events:
@@ -152,17 +168,22 @@ def commit(db: Database, org: str, events: Sequence[SensorEvent], settings: Sett
             add_once(conn, dead_letters, rejected, "id")
         if result.readings:
             result.alerts.extend(process(conn, org, result.readings))
+            started = perf_counter()
             conn.execute(insert(measurements), [reading_to_row(org, r) for r in result.readings])
-            for sensor_id, next_state in states.items():
-                conn.execute(
-                    update(sensor_state)
-                    .where(sensor_state.c.org_id == org, sensor_state.c.sensor_id == sensor_id)
-                    .values(
-                        state=next_state.model_dump(mode="json"),
-                        watermark=next_state.watermark,
-                        last_seen=next_state.last_seen,
-                    )
-                )
+            result.db_write_seconds = perf_counter() - started
+            conn.execute(
+                UPDATE_STATES,
+                [
+                    {
+                        "tenant_key": org,
+                        "stream_key": sensor_id,
+                        "next_state": next_state.model_dump(mode="json"),
+                        "next_watermark": next_state.watermark,
+                        "next_seen": next_state.last_seen,
+                    }
+                    for sensor_id, next_state in states.items()
+                ],
+            )
     return result
 
 

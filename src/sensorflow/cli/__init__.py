@@ -29,6 +29,8 @@ cli = typer.Typer(
 devices = typer.Typer(no_args_is_help=True, help="Inspect registered devices.")
 sensors = typer.Typer(no_args_is_help=True, help="Inspect registered sensors.")
 alerts = typer.Typer(no_args_is_help=True, help="Review alert episodes.")
+plugins = typer.Typer(no_args_is_help=True, help="Inspect local SensorFlow extensions.")
+cli.add_typer(plugins, name="plugins")
 cli.add_typer(alerts, name="alerts")
 cli.add_typer(devices, name="devices")
 cli.add_typer(sensors, name="sensors")
@@ -54,6 +56,18 @@ def database(demo: bool) -> Iterator[Database]:
         db.close()
 
 
+@plugins.command("list")
+def plugins_list() -> None:
+    """Read entry point metadata without loading any third-party plugin."""
+    from sensorflow.plugins import discover
+
+    records = discover()
+    if not records:
+        typer.echo("No third-party plugins detected. See docs/tutorials/plugin.md.")
+    for record in records:
+        typer.echo(f"{record.group} {record.name} ({record.distribution})")
+
+
 @cli.command("version")
 def show_version() -> None:
     """Print the installed package version."""
@@ -61,9 +75,30 @@ def show_version() -> None:
 
 
 @cli.command()
-def init() -> None:
+def init(
+    admin: Annotated[str | None, typer.Option(help="Create the first administrator")] = None,
+    organization: str = "local",
+) -> None:
     """Create local storage without overwriting existing data."""
-    with database(False):
+    from pydantic import TypeAdapter
+
+    from sensorflow.auth import UserCreate
+    from sensorflow.auth.service import create_user
+    from sensorflow.domain import Identifier
+
+    organization = TypeAdapter(Identifier).validate_python(organization)
+    with database(False) as db:
+        db.initialize(organization)
+        if admin:
+            password = typer.prompt(
+                "Administrator password (12 or more characters)",
+                hide_input=True,
+                confirmation_prompt=True,
+            )
+            user = UserCreate.model_validate(
+                {"username": admin, "password": password, "role": "administrator"}
+            )
+            create_user(db, organization, user, bootstrap=True)
         typer.echo(f"Initialized SensorFlow in {Settings().home.resolve()}")
 
 
@@ -277,3 +312,38 @@ def list_alerts(
     with database(demo) as db:
         for item in service.list_alerts(db, "local", limit=limit):
             typer.echo(item.model_dump_json())
+
+
+@cli.command()
+def serve(
+    host: str | None = None,
+    port: Annotated[int | None, typer.Option(min=1, max=65535)] = None,
+    local_http: Annotated[
+        bool,
+        typer.Option("--local-http", help="Allow non-Secure cookies on loopback for development."),
+    ] = False,
+) -> None:
+    """Run the authenticated API and dashboard. Use init --admin first."""
+    base = Settings(demo=False)
+    config = Settings(
+        demo=False,
+        host=host or base.host,
+        port=port or base.port,
+        secure_cookies=False if local_http else base.secure_cookies,
+    )
+    configure_logging()
+    if not config.bootstrap_user:
+        from sensorflow.auth.service import list_users
+
+        with database(False) as db:
+            if not list_users(db, "local"):
+                typer.echo(
+                    "No local accounts. Run sensorflow init --admin NAME to create one.", err=True
+                )
+    uvicorn.run(
+        create_app(config),
+        host=config.host,
+        port=config.port,
+        access_log=False,
+        proxy_headers=False,
+    )

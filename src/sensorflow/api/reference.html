@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SensorFlow · API reference</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui;background:#0b1119;color:#ecf4fc}
+body{max-width:920px;margin:3rem auto;padding:0 1.1rem 4rem}
+header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:1rem}
+a,b{color:#56e3cb}h1{font-size:2.1rem;letter-spacing:-.04em}
+p{line-height:1.55;color:#bbcadb}pre{overflow:auto;background:#0d1621;padding:1rem}
+input,details{background:#131d2a;border:1px solid #283648;border-radius:9px}
+input{font:inherit;padding:.8rem 1rem;color:inherit;width:100%;margin:.5rem 0 1rem}
+details{margin-bottom:.65rem;padding:1rem;overflow-wrap:anywhere}
+summary{cursor:pointer;font: .93rem ui-monospace,monospace;line-height:1.5}
+summary b{display:inline-block;min-width:3rem}b.post{color:#f7bc5b}
+code{color:#d6e5f2}
+</style></head>
+<body>
+<header><a href="/">← Dashboard</a><a href="/openapi.json">OpenAPI JSON</a></header>
+<h1>SensorFlow API <b>v1</b></h1>
+<p>Use a personal bearer key or a session cookie. Send the value of <code>sf_csrf</code> as
+<code>X-CSRF-Token</code> when changing data with a session. The local demo uses a separate, anonymous workspace.</p>
+<p>Subscribe to <code>/ws/measurements</code>, <code>/ws/alerts</code> or <code>/ws/system</code>
+on the same host. These streams are read-only. Use HTTPS and WSS on shared networks.</p>
+<label for="query">Find an endpoint or schema</label>
+<input id="query" type="search" placeholder="For example, measurements">
+<main id="entries">Loading OpenAPI…</main>
+<script>
+const entries=document.getElementById("entries"),query=document.getElementById("query");
+function add(method,name,detail) {
+ const item=document.createElement("details"), summary=document.createElement("summary");
+ const tag=document.createElement("b");
+ tag.className=method;tag.textContent=method.toUpperCase()+" ";
+ summary.append(tag,name);
+ const text=document.createElement("p"),source=document.createElement("pre");
+ text.textContent=detail.summary||detail.title||"";
+ source.textContent=JSON.stringify(detail,null,2);
+ item.append(summary,text,source);
+ entries.append(item);
+}
+function filter(){
+ const q=query.value.toLowerCase();
+ for(const node of entries.children)node.hidden=!node.querySelector("summary").textContent.toLowerCase().includes(q)
+}
+query.addEventListener("input",filter);
+fetch("/openapi.json").then(r=>r.json()).then(spec=>{
+ entries.replaceChildren();
+ for(const [path,methods] of Object.entries(spec.paths))
+  for(const [method,details] of Object.entries(methods))add(method,path,details);
+ for(const [name,schema] of Object.entries(spec.components.schemas))add("type",name,schema);
+ filter();
+}).catch(()=>{entries.textContent="Could not load the API specification. Reload to retry."});
+</script>
+</body></html>

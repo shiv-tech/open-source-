@@ -90,3 +90,18 @@ def test_safe_json_logging():
     result = JsonFormatter().format(record)
     assert json.loads(result)["status"] == 404
     assert not any(secret in result for secret in ("oops", "hidden", ":p@", "private"))
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        'credentials {"password": "do not repeat @here"}',
+        "Authorization: Bearer do not repeat @here",
+        "postgresql://name:do-not-repeat@host/db",
+        "Cookie: sid=do-not-repeat",
+    ],
+)
+def test_log_redaction_after_credential_marker(message):
+    record = logging.makeLogRecord({"msg": message, "reason": message})
+    result = JsonFormatter().format(record)
+    assert "repeat" not in result and "[redacted]" in result

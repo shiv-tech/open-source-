@@ -15,7 +15,6 @@ import {
   Maximize2,
   Minimize2,
   SlidersHorizontal,
-  FlaskConical,
   Radio,
 } from "lucide-react";
 import { type Plant, type Sensor, format, color, clock } from "./api";
@@ -57,7 +56,8 @@ function Card({
   plant: Plant;
   index: number;
 }) {
-  const data = (plant.series.get(sensor.id) ?? []).slice(-40);
+  const samples = (plant.series.get(sensor.id) ?? []).slice(-40);
+  const data = samples.filter((row) => row.unit === samples.at(-1)?.unit);
   const latest = data.at(-1),
     now = latest?.value,
     prev = data.at(-16)?.value;
@@ -158,7 +158,7 @@ export function Measurements({
   if (!items.length) return <Empty>Waiting for a reading</Empty>;
   return (
     <div className="table-wrap">
-      <table>
+      <table className="measurements">
         <thead>
           <tr>
             <th>Time (UTC)</th>
@@ -297,18 +297,16 @@ export default function Overview({ plant }: { plant: Plant }) {
       <Heading
         title="Overview"
         subtitle={
-          <>
-            {simulated && (
-              <span className="sim-label">
-                <FlaskConical size={14} />
-                Simulated
-              </span>
-            )}
-            {simulated ? plant.sim?.name : "Registered sensors"}
-          </>
+          simulated &&
+          plant.sim?.sensor_ids.some((id) => items.some((s) => s.id === id))
+            ? plant.sim.name +
+              " · " +
+              plant.sim.sensor_ids.length +
+              " virtual sensors"
+            : "Registered sensors"
         }
       >
-        {simulated && <PauseButton plant={plant} />}
+        {simulated && plant.operate && <PauseButton plant={plant} />}
         <a className="button primary" href="#simulator">
           <SlidersHorizontal size={16} />
           Simulator

@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 
+import type { Episode, Metrics, User } from "./types";
+
 export interface Device {
   id: string;
   name: string;
@@ -28,6 +30,7 @@ export interface Reading {
     quality: string;
     location: string;
     received_at: string;
+    metadata?: Record<string, unknown>;
   };
   value: number | null;
   unit: string;
@@ -45,8 +48,22 @@ export interface Simulator {
   seconds: number;
   scenarios: string[];
   sensor_ids: string[];
+  last_error?: string | null;
 }
 export type Action = "start" | "stop" | "pause" | "resume" | "reset";
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+export function csrf() {
+  const cookie = document.cookie
+    .split("; ")
+    .find((val) => val.startsWith("sf_csrf="));
+  return { "X-CSRF-Token": cookie?.slice("sf_csrf=".length) ?? "" };
+}
 export async function request<T>(path: string, body?: unknown): Promise<T> {
   const response = await fetch(
     "/api/v1/" + path,
@@ -54,13 +71,21 @@ export async function request<T>(path: string, body?: unknown): Promise<T> {
       ? {}
       : {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...csrf() },
           body: JSON.stringify(body),
         },
   );
   if (!response.ok) {
     const data = await response.json().catch(() => null);
-    throw new Error(
+    if (
+      response.status === 401 &&
+      path !== "auth/login" &&
+      path !== "auth/me"
+    ) {
+      window.dispatchEvent(new Event("sessionexpired"));
+    }
+    throw new ApiError(
+      response.status,
       data?.error?.message ?? "Request failed (" + response.status + ")",
     );
   }
@@ -105,11 +130,13 @@ export function bySensor(rows: Reading[]) {
 
 const recentPath = "measurements?limit=1200";
 
-export function usePlant(refresh: number) {
+export function usePlant(refresh: number, user: User) {
   const client = useQueryClient();
   const [connected, setConnected] = useState(false);
   const devices = useResource<Device[]>("devices?limit=5000", 30000);
   const sensors = useResource<Sensor[]>("sensors?limit=5000", 30000);
+  const metrics = useResource<Metrics>("system/metrics", 5000);
+  const alerts = useResource<Episode[]>("alerts?status=open&limit=100", 5000);
   const simulator = useResource<Simulator>("simulator", 5000);
   const recent = useQuery({
     queryKey: [recentPath],
@@ -176,6 +203,13 @@ export function usePlant(refresh: number) {
   const series = useMemo(() => bySensor(rows ?? []), [rows]);
   const all = [devices, sensors, simulator, recent];
   return {
+    user,
+    configure: ["administrator", "engineer"].includes(user.role),
+    operate: user.role !== "viewer",
+    metrics: metrics.data,
+    metricsError: metrics.error,
+    openAlerts: alerts.data ?? [],
+    refresh,
     devices: devices.data ?? [],
     sensors: sensors.data ?? [],
     sim: simulator.data,

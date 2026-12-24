@@ -18,7 +18,7 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: "charts", test: /node_modules\/echarts/ },
-            { name: "canvas", test: /node_modules\/zrender/ },
+            { name: "canvas", test: /node_modules\/zrender/, priority: 10 },
           ],
         },
       },

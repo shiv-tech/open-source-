@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sensorflow-example-dewpoint"
+version = "0.1.0"
+requires-python = ">=3.12,<3.15"
+dependencies = ["sensorflow-industrial>=0.1.0.dev0,<0.2"]
+
+[project.entry-points."sensorflow.sensors"]
+dewpoint = "dewpoint:plugin"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/dewpoint"]

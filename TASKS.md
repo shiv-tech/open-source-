@@ -12,7 +12,7 @@ The source repository at `b667d677d7dcb7a5d78ca072988955b881c19062` contained on
 | 4 | Implemented and verified | 94 tests passed with infrastructure and 95.23% combined branch and statement coverage at this phase. Tested PostgreSQL 17, TimescaleDB 2.22.1, Alembic round trip, SQLite query plan, journal restart, exports, late policies and replays. Ruff and strict Mypy passed. Disk persistence depends on retaining the journal volume. |
 | 5 | Implemented and verified | 133 Python checks including both databases and numerical comparisons. Ruff and strict Mypy passed. Known-tone FFT, SciPy filter, anti-aliasing, Welford, invalid ranges, scaling and archive-preserving signal API exercised. Offline analysis assumes regularly sampled signals. |
 | 6 | Implemented and verified | 154 checks with infrastructure and 96.51% combined coverage. Ruff and strict Mypy passed. Synthetic holdout, reload, leakage tests, timed rules and notification deduplication tested. External destinations remain unverified by design. No claims of field accuracy. |
-| 7 | Planned | Security, operations, dashboard QA and benchmarks |
+| 7 | Implemented and verified | 178 Python tests with infrastructure and load, 95.86% combined coverage, plus separate snapshot restore check. Ruff, strict Mypy, TS, ESLint, 6 Vitest and 12 Chromium cases passed. All 15 views at 3 viewport sizes, roles, TLS cookie policy, CSRF, organization isolation, recovery, offline docs, metrics, tracing and plugin wheel tested. Measured localhost workloads in benchmarks/results. External systems and independent security review remain out of scope. |
 | 8 | Planned | Optional service integrations and deployment templates |
 | 9 | Planned | Clean install, documentation, workflows and final assessment |
 

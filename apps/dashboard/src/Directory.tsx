@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { RegistryForm } from "./Forms";
 import {
   ArrowLeft,
   ChevronRight,
@@ -119,6 +120,11 @@ export function Directory({
             onChange={(e) => search(e.target.value)}
           />
         </label>
+        <RegistryForm
+          plant={plant}
+          sensor={listSensors}
+          device={device ? device.id : undefined}
+        />
       </Heading>
       <section className="panel registry">
         {entries.map((item) => {
@@ -194,51 +200,64 @@ export function SimulatorPage({ plant }: { plant: Plant }) {
       </Heading>
       <section className="panel padded">
         <h2>{sim.name}</h2>
+        {sim.last_error && (
+          <p role="alert">
+            {sim.last_error} ·{" "}
+            {sim.state === "stopped"
+              ? "Review system health before restarting."
+              : "Waiting for ingestion capacity."}
+          </p>
+        )}
         <p>
           {sim.sensor_ids.length} virtual sensors · Seed {sim.seed} ·{" "}
           {Math.floor(sim.seconds)} seconds of signal time
         </p>
-        <div className="actions">
-          <PauseButton plant={plant} />
-          <button
-            disabled={busy}
-            onClick={() => plant.control.mutate({ action: "reset" })}
-          >
-            <RotateCcw size={15} />
-            Reset
-          </button>
-          <button
-            disabled={busy || sim.state === "stopped"}
-            onClick={() => plant.control.mutate({ action: "stop" })}
-          >
-            <Square size={14} />
-            Stop
-          </button>
-        </div>
-        <hr />
-        <h2>Scenario</h2>
-        <p>
-          Starting a scenario resets the signal clock and preserves stored
-          history.
-        </p>
-        <div className="actions">
-          <Select label="Scenario" value={choice} onChange={choose}>
-            {sim.scenarios.map((name) => (
-              <option key={name} value={name}>
-                {scenarioNames[name] ?? name}
-              </option>
-            ))}
-          </Select>
-          <button
-            className="primary"
-            disabled={busy}
-            onClick={() =>
-              plant.control.mutate({ action: "start", scenario: choice })
-            }
-          >
-            Start scenario
-          </button>
-        </div>
+        {plant.operate && (
+          <>
+            {" "}
+            <div className="actions">
+              <PauseButton plant={plant} />
+              <button
+                disabled={busy}
+                onClick={() => plant.control.mutate({ action: "reset" })}
+              >
+                <RotateCcw size={15} />
+                Reset
+              </button>
+              <button
+                disabled={busy || sim.state === "stopped"}
+                onClick={() => plant.control.mutate({ action: "stop" })}
+              >
+                <Square size={14} />
+                Stop
+              </button>
+            </div>
+            <hr />
+            <h2>Scenario</h2>
+            <p>
+              Starting a scenario resets the signal clock and preserves stored
+              history.
+            </p>
+            <div className="actions">
+              <Select label="Scenario" value={choice} onChange={choose}>
+                {sim.scenarios.map((name) => (
+                  <option key={name} value={name}>
+                    {scenarioNames[name] ?? name}
+                  </option>
+                ))}
+              </Select>
+              <button
+                className="primary"
+                disabled={busy}
+                onClick={() =>
+                  plant.control.mutate({ action: "start", scenario: choice })
+                }
+              >
+                Start scenario
+              </button>
+            </div>
+          </>
+        )}
         {choice === "motor" && (
           <p>
             Bearing vibration begins to rise at 65 seconds. Motor temperature

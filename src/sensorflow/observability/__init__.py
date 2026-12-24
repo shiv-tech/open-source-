@@ -1,0 +1,138 @@
+"""Low-cardinality process instrumentation and tenant-scoped recent statistics."""
+
+import time
+from collections import defaultdict, deque
+from contextlib import AbstractContextManager, nullcontext
+from dataclasses import dataclass, field
+from importlib import import_module
+from typing import Any
+
+import psutil
+from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram, generate_latest
+
+from sensorflow.core import Settings
+
+
+@dataclass
+class Recent:
+    start: float = field(default_factory=time.monotonic)
+    throughput: deque[tuple[float, int]] = field(default_factory=lambda: deque(maxlen=8192))
+    latency: deque[float] = field(default_factory=lambda: deque(maxlen=512))
+    inserted: int = 0
+    duplicates: int = 0
+    dropped: int = 0
+    rejected: int = 0
+    recovered: int = 0
+    reconnects: int = 0
+
+    def rate(self) -> float:
+        now = time.monotonic()
+        age = max(1.0, min(now - self.start, 10.0))
+        return round(sum(n for stamp, n in tuple(self.throughput) if now - stamp <= 10) / age, 2)
+
+
+class Telemetry:
+    def __init__(self, settings: Settings) -> None:
+        self.registry = CollectorRegistry()
+        self.process = psutil.Process()
+        self.recent: dict[str, Recent] = defaultdict(Recent)
+        self.provider: Any = None
+        self.tracer: Any = None
+
+        def counter(name: str, description: str) -> Counter:
+            return Counter("sensorflow_" + name, description, registry=self.registry)
+
+        def gauge(name: str, description: str) -> Gauge:
+            return Gauge("sensorflow_" + name, description, registry=self.registry)
+
+        def histogram(name: str, description: str) -> Histogram:
+            return Histogram(
+                "sensorflow_" + name,
+                description,
+                registry=self.registry,
+                buckets=(
+                    0.0001,
+                    0.0005,
+                    0.001,
+                    0.002,
+                    0.005,
+                    0.01,
+                    0.025,
+                    0.05,
+                    0.1,
+                    0.25,
+                    0.5,
+                    1,
+                    5,
+                    15,
+                ),
+            )
+
+        self.received = counter("events_received", "Incoming events before deduplication")
+        self.stored = counter("events_stored", "New rows committed")
+        self.duplicates = counter("duplicates", "Repeated event identifiers")
+        self.dropped = counter("dropped_events", "Events dropped by explicit lateness policy")
+        self.rejected = counter(
+            "rejected_events", "Invalid or capacity-rejected events and requests"
+        )
+        self.buffered = counter(
+            "buffered_events", "Events retained after transient destination errors"
+        )
+        self.reconnects = counter("reconnection_attempts", "Source and destination retry attempts")
+        self.errors = counter("errors", "HTTP server errors and failed operations")
+        self.http = counter("http_requests", "HTTP requests")
+        self.api_time = histogram("api_response_seconds", "Time until the API response starts")
+        self.write_time = histogram("db_insert_seconds", "Time spent inserting measurement rows")
+        self.processing = histogram(
+            "processing_seconds", "Worker batch latency including journal and commit"
+        )
+        self.connections = gauge("active_connections", "Live WebSocket connections")
+        self.queue = gauge("queue_depth", "Batches waiting in process")
+        self.unseen = gauge("stream_drops", "Frames dropped for slow live clients")
+        self.available = gauge(
+            "sensors_available", "Registered sensors seen within their availability window"
+        )
+        self.sensors = gauge("sensors_total", "Registered sensors")
+        self.memory = gauge("resident_memory_bytes", "Resident process memory")
+        self.cpu = gauge("cpu_percent", "CPU consumption for this process, 100 percent per core")
+        self.process.cpu_percent()
+        if settings.tracing:
+            sdk = import_module("opentelemetry.sdk.trace")
+            resources = import_module("opentelemetry.sdk.resources")
+            self.provider = sdk.TracerProvider(
+                resource=resources.Resource.create({"service.name": "sensorflow"})
+            )
+            if settings.otlp_endpoint and not settings.demo:
+                exporter = import_module("opentelemetry.exporter.otlp.proto.http.trace_exporter")
+                processor = import_module("opentelemetry.sdk.trace.export").BatchSpanProcessor
+                self.provider.add_span_processor(
+                    processor(
+                        exporter.OTLPSpanExporter(
+                            endpoint=settings.otlp_endpoint.get_secret_value()
+                        )
+                    )
+                )
+            self.tracer = self.provider.get_tracer("sensorflow")
+
+    def span(self, name: str) -> AbstractContextManager[Any]:
+        if self.tracer is None:
+            return nullcontext()
+        span: AbstractContextManager[Any] = self.tracer.start_as_current_span(
+            name, record_exception=False, set_status_on_exception=False
+        )
+
+        return span
+
+    def scrape(self, depth: int, connections: int, drops: int, available: int, total: int) -> bytes:
+        self.queue.set(depth)
+        self.connections.set(connections)
+        self.unseen.set(drops)
+        self.available.set(available)
+        self.sensors.set(total)
+        self.memory.set(self.process.memory_info().rss)
+        self.cpu.set(self.process.cpu_percent())
+        return generate_latest(self.registry)
+
+    def close(self) -> None:
+        if self.provider:
+            self.provider.shutdown()
