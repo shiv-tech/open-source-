@@ -1,0 +1,20 @@
+id: motor
+name: Motor test bench
+devices:
+  - {id: motor-01, name: Drive motor 01, location: Assembly hall, simulated: true}
+  - {id: pump-02, name: Circulation pump 02, location: Cooling loop, simulated: true}
+  - {id: fan-03, name: Exhaust fan 03, location: Air handling, simulated: true}
+  - {id: press-04, name: Hydraulic press 04, location: Assembly hall, simulated: true}
+signals:
+  - {id: motor-temp, device_id: motor-01, name: Motor temperature, sensor_type: temperature, unit: °C, base: 63.2, waveform: sine, amplitude: 2.2, noise: 0.44, period: 31, degradation_after: 68, degradation_rate: 0.35, degradation_limit: 19}
+  - {id: motor-vib, device_id: motor-01, name: Bearing vibration, sensor_type: vibration, unit: mm/s, base: 2.58, waveform: sine, amplitude: 0.42, noise: 0.19, period: 16, degradation_after: 65, degradation_rate: 0.11, degradation_limit: 5}
+  - {id: motor-rpm, device_id: motor-01, name: Shaft speed, sensor_type: rotational_speed, unit: rpm, base: 1480, waveform: sine, amplitude: 22, noise: 7, period: 28}
+  - {id: motor-amp, device_id: motor-01, name: Motor current, sensor_type: current, unit: A, base: 12.6, waveform: sine, amplitude: 0.84, noise: 0.23, period: 24}
+  - {id: pump-pressure, device_id: pump-02, name: Discharge pressure, sensor_type: pressure, unit: bar, base: 4.2, waveform: sine, period: 22, amplitude: 0.15, noise: 0.07}
+  - {id: pump-flow, device_id: pump-02, name: Coolant flow, sensor_type: flow_rate, unit: L/min, base: 45, waveform: sine, amplitude: 3, noise: 0.5}
+  - {id: pump-vib, device_id: pump-02, name: Pump vibration, sensor_type: vibration, unit: mm/s, base: 1.4, noise: 0.12}
+  - {id: fan-rpm, device_id: fan-03, name: Fan speed, sensor_type: rotational_speed, unit: rpm, base: 875, noise: 8}
+  - {id: fan-power, device_id: fan-03, name: Fan power, sensor_type: power, unit: kW, base: 1.2, noise: 0.1}
+  - {id: press-position, device_id: press-04, name: Ram travel, sensor_type: position, unit: mm, waveform: square, period: 16, base: 52, amplitude: 48}
+  - {id: press-temp, device_id: press-04, name: Oil temperature, sensor_type: temperature, unit: °C, base: 49, waveform: sine, amplitude: 3, period: 37, noise: 0.32}
+  - {id: press-pressure, device_id: press-04, name: Line pressure, sensor_type: pressure, unit: bar, base: 138, noise: 2, waveform: square, amplitude: 8, period: 16}

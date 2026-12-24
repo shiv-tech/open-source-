@@ -1,0 +1,9 @@
+id: hvac
+name: HVAC system
+devices:
+  - {id: hvac-01, name: Air handler, location: Plant room, simulated: true}
+signals:
+  - {id: hvac-1, device_id: hvac-01, name: Supply temperature, sensor_type: temperature, unit: "°C", waveform: sine, base: 20.5, amplitude: 1.8, period: 15, noise: 0.1}
+  - {id: hvac-2, device_id: hvac-01, name: Relative humidity, sensor_type: humidity, unit: "%", waveform: sine, base: 46.5, amplitude: 4.2, period: 20, noise: 0.9}
+  - {id: hvac-3, device_id: hvac-01, name: Carbon dioxide, sensor_type: gas_concentration, unit: "ppm", waveform: sine, base: 505, amplitude: 73, period: 25, noise: 10}
+  - {id: hvac-4, device_id: hvac-01, name: Blower speed, sensor_type: rotational_speed, unit: "rpm", waveform: sine, base: 850, amplitude: 220, period: 30, noise: 18}

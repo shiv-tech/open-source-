@@ -7,7 +7,7 @@ The source repository at `b667d677d7dcb7a5d78ca072988955b881c19062` contained on
 | Phase | Status | Evidence and outstanding work |
 | --- | --- | --- |
 | 1 | Implemented and verified | Python 3.12.14, `uv lock --check`, `make check` (35 passing, Ruff and strict Mypy), `uv build`, `uv run sensorflow version`. Data contract, settings, ports, redaction and packaging tested. |
-| 2 | Planned | Live hardware-free path and restart test |
+| 2 | Implemented and verified | 52 Python tests, Ruff, strict Mypy, TypeScript build, ESLint, 4 Vitest and 3 Chromium runs (1440, 820 and 390 px). Verified demo restart, SDK, SQLite, WebSockets, six scenarios and wheel asset inclusion. More pages follow after services. |
 | 3 | Planned | Adapter lifecycle and mock networks |
 | 4 | Planned | Persistence, replay, export, failure handling |
 | 5 | Planned | Calibration and signal correctness |

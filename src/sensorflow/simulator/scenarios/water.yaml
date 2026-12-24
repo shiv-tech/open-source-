@@ -1,0 +1,9 @@
+id: water
+name: Water treatment
+devices:
+  - {id: water-01, name: Clarifier, location: Basin 1, simulated: true}
+signals:
+  - {id: water-1, device_id: water-01, name: Tank level, sensor_type: liquid_level, unit: "m", waveform: sine, base: 3.22, amplitude: 0.6, period: 15, noise: 0.05}
+  - {id: water-2, device_id: water-01, name: Filtrate flow, sensor_type: flow_rate, unit: "L/min", waveform: sine, base: 94, amplitude: 11, period: 20, noise: 3}
+  - {id: water-3, device_id: water-01, name: Water temperature, sensor_type: temperature, unit: "°C", waveform: sine, base: 18.5, amplitude: 1.2, period: 25, noise: 0.22}
+  - {id: water-4, device_id: water-01, name: Dissolved oxygen, sensor_type: oxygen, unit: "mg/L", waveform: sine, base: 6, amplitude: 1.2, period: 30, noise: 0.1}

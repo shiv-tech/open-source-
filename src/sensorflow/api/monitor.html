@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SensorFlow · Live monitor</title>
+<style>
+body{font:16px system-ui;background:#0b1119;color:#e6f1ff;margin:6vw}a{color:#52daca}h1{font-size:2rem}
+main{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(235px,1fr))}
+section{border:1px solid #263547;border-radius:.7rem;background:#131c27;padding:1.2rem}
+strong{display:block;color:#65efdc;font-size:1.8rem;margin:1rem 0}small,p{color:#b8c7dd}
+</style>
+<h1>SensorFlow · Live monitor</h1>
+<p id="status" role="status">Connecting to the local API…</p>
+<main></main>
+<p><a href="/docs">API reference</a> · For the full dashboard, run <code>make dashboard</code> in the checkout and restart the server.</p>
+<script>
+const main = document.querySelector("main"), line = document.querySelector("#status");
+const cells = new Map();
+function render(item) {
+  const e = item.raw;
+  const card = cells.get(e.sensor_id) ?? document.createElement("section");
+  if (!cells.has(e.sensor_id)) {cells.set(e.sensor_id,card); main.append(card)}
+  const value = document.createElement("strong"), time = document.createElement("small");
+  value.textContent = (item.value?.toFixed(2) ?? "—")+" "+item.unit;
+  time.textContent = new Date(e.timestamp).toLocaleTimeString()+" · "+e.quality;
+  card.replaceChildren(e.sensor_id + (e.source_protocol==="simulator" ? " · Simulated" : ""),value,time);
+}
+async function connect() {
+  const r = await fetch("/api/v1/measurements?limit=100");
+  if (!r.ok) {line.textContent="Authentication required. Use the full dashboard or API.";return}
+  for (const item of (await r.json()).reverse()) render(item);
+  const ws = new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws/measurements");
+  ws.onopen=()=>line.textContent="Connected · Advisory monitoring only";
+  ws.onmessage=msg=>render(JSON.parse(msg.data));
+  ws.onclose=()=>{line.textContent="Offline · Reconnecting…";setTimeout(connect,3000)};
+}
+connect().catch(()=>{line.textContent="API unavailable. Reload to retry."});
+</script></html>

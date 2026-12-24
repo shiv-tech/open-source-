@@ -1,0 +1,9 @@
+id: pump
+name: Pump station
+devices:
+  - {id: pump-01, name: Feed pump, location: Intake, simulated: true}
+signals:
+  - {id: pump-1, device_id: pump-01, name: Inlet pressure, sensor_type: pressure, unit: "bar", waveform: sine, base: 1.75, amplitude: 0.2, period: 15, noise: 0.025}
+  - {id: pump-2, device_id: pump-01, name: Outlet pressure, sensor_type: pressure, unit: "bar", waveform: sine, base: 7.2, amplitude: 0.65, period: 20, noise: 0.19}
+  - {id: pump-3, device_id: pump-01, name: Feed flow, sensor_type: flow_rate, unit: "L/min", waveform: sine, base: 128, amplitude: 10, period: 25, noise: 3.4}
+  - {id: pump-4, device_id: pump-01, name: Bearing vibration, sensor_type: vibration, unit: "mm/s", waveform: sine, base: 1.82, amplitude: 0.33, period: 30, noise: 0.07}

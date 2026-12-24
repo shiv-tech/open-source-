@@ -53,6 +53,7 @@ dev = [
   "types-PyYAML",
   "types-psutil",
   "pre-commit>=4.2,<5",
+  "httpx2>=2.18.2",
 ]
 docs = ["mkdocs>=1.6.1,<2"]
 integration = ["testcontainers[postgres,redis,kafka]>=4.10,<5", "amqtt>=0.11,<1"]

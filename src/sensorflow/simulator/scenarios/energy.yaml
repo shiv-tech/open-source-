@@ -1,0 +1,9 @@
+id: energy
+name: Energy monitoring
+devices:
+  - {id: energy-01, name: Power meter, location: Substation, simulated: true}
+signals:
+  - {id: energy-1, device_id: energy-01, name: Line voltage, sensor_type: voltage, unit: "V", waveform: sine, base: 229, amplitude: 1.35, period: 15, noise: 0.82}
+  - {id: energy-2, device_id: energy-01, name: Load current, sensor_type: current, unit: "A", waveform: sine, base: 45.2, amplitude: 8.4, period: 20, noise: 0.85}
+  - {id: energy-3, device_id: energy-01, name: Active power, sensor_type: power, unit: "kW", waveform: sine, base: 9.8, amplitude: 2.7, period: 25, noise: 0.38}
+  - {id: energy-4, device_id: energy-01, name: Cumulative energy, sensor_type: energy_consumption, unit: "kWh", waveform: ramp, base: 326.5, amplitude: 0.08, period: 30, noise: 0}

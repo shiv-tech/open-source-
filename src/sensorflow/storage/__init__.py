@@ -1,0 +1,221 @@
+"""Synchronous database adapter. The runtime calls it on a worker thread."""
+
+from collections.abc import Mapping, Sequence
+from datetime import datetime
+from typing import Any, Literal
+
+from sqlalchemy import Connection, Engine, Table, create_engine, event, func, insert, select, text
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.sqlite import insert as sl_insert
+from sqlalchemy.pool import StaticPool
+
+from sensorflow.domain import Device, Reading, SensorDefinition, SensorEvent
+from sensorflow.storage.schema import (
+    devices,
+    measurements,
+    metadata,
+    organizations,
+    receipts,
+    sensors,
+)
+
+type Row = dict[str, Any]
+
+
+def make_engine(url: str) -> Engine:
+    if url.startswith("sqlite:"):
+        engine = create_engine(
+            url,
+            connect_args={"check_same_thread": False, "timeout": 10.0},
+            **({"poolclass": StaticPool} if url in {"sqlite://", "sqlite:///:memory:"} else {}),
+        )
+
+        @event.listens_for(engine, "connect")
+        def configure(dbapi: Any, _: Any) -> None:
+            dbapi.execute("PRAGMA foreign_keys=ON")
+            dbapi.execute("PRAGMA journal_mode=WAL")
+            dbapi.execute("PRAGMA busy_timeout=10000")
+
+        return engine
+    if url.startswith("postgresql+psycopg://"):
+        return create_engine(
+            url,
+            pool_pre_ping=True,
+            pool_size=5,
+            max_overflow=5,
+            pool_timeout=10,
+            connect_args={"connect_timeout": 5},
+        )
+    raise ValueError("use sqlite:/// or postgresql+psycopg://")
+
+
+def add_once(conn: Connection, table: Table, rows: Sequence[Row], key: str) -> set[str]:
+    if not rows:
+        return set()
+    stmt = pg_insert(table) if conn.dialect.name == "postgresql" else sl_insert(table)
+    result = conn.execute(stmt.on_conflict_do_nothing().returning(table.c[key]), list(rows))
+    return set(result.scalars())
+
+
+def row_to_reading(row: Mapping[str, Any]) -> Reading:
+    return Reading(
+        raw=SensorEvent.model_validate(row["raw_event"]),
+        value=row["value"],
+        unit=row["unit"],
+        late=row["late"],
+        pipeline=row["pipeline"],
+        lineage=tuple(row["lineage"]),
+        anomaly_score=row["anomaly_score"],
+        explanation=row["explanation"],
+    )
+
+
+def reading_to_row(org: str, reading: Reading) -> Row:
+    raw = reading.raw
+    return {
+        "org_id": org,
+        "event_id": str(raw.event_id),
+        "timestamp": raw.timestamp,
+        "received_at": raw.received_at,
+        "sequence_number": raw.sequence_number,
+        "sensor_id": raw.sensor_id,
+        "quality": raw.quality.value,
+        "value": reading.value,
+        "unit": reading.unit,
+        "late": reading.late,
+        "pipeline": reading.pipeline,
+        "lineage": list(reading.lineage),
+        "raw_event": raw.model_dump(mode="json"),
+        "anomaly_score": reading.anomaly_score,
+        "explanation": reading.explanation,
+    }
+
+
+class Database:
+    def __init__(self, url: str) -> None:
+        self.engine = make_engine(url)
+
+    def initialize(self, org: str = "local") -> None:
+        metadata.create_all(self.engine)
+        with self.engine.begin() as conn:
+            add_once(conn, organizations, [{"id": org, "name": org}], "id")
+
+    def ping(self) -> bool:
+        with self.engine.connect() as conn:
+            return bool(conn.scalar(text("SELECT 1")))
+
+    def register(
+        self, org: str, device_list: Sequence[Device], sensor_list: Sequence[SensorDefinition]
+    ) -> None:
+        with self.engine.begin() as conn:
+            for table, records in ((devices, device_list), (sensors, sensor_list)):
+                entries = [{"org_id": org, **entry.model_dump()} for entry in records]
+                add_once(conn, table, entries, "id")
+                if entries:
+                    saved = {
+                        row["id"]: dict(row)
+                        for row in conn.execute(
+                            select(table).where(
+                                table.c.org_id == org,
+                                table.c.id.in_([item["id"] for item in entries]),
+                            )
+                        ).mappings()
+                    }
+                    if any(saved[item["id"]] != item for item in entries):
+                        raise ValueError(f"conflicting {table.name} registration")
+
+    def list_devices(self, org: str) -> list[Device]:
+        with self.engine.connect() as conn:
+            return [
+                Device.model_validate({k: v for k, v in row.items() if k != "org_id"})
+                for row in conn.execute(
+                    select(devices).where(devices.c.org_id == org).order_by(devices.c.id)
+                ).mappings()
+            ]
+
+    def list_sensors(self, org: str) -> list[SensorDefinition]:
+        with self.engine.connect() as conn:
+            return [
+                SensorDefinition.model_validate({k: v for k, v in row.items() if k != "org_id"})
+                for row in conn.execute(
+                    select(sensors).where(sensors.c.org_id == org).order_by(sensors.c.id)
+                ).mappings()
+            ]
+
+    @staticmethod
+    def validate(conn: Connection, org: str, events: Sequence[SensorEvent]) -> None:
+        rows = conn.execute(
+            select(sensors).where(
+                sensors.c.org_id == org, sensors.c.id.in_({e.sensor_id for e in events})
+            )
+        ).mappings()
+        registry = {r["id"]: (r["device_id"], r["sensor_type"], r["unit"]) for r in rows}
+        for e in events:
+            if registry.get(e.sensor_id) != (e.device_id, e.sensor_type, e.unit):
+                raise ValueError(
+                    f"unregistered sensor or inconsistent device, type or unit for {e.sensor_id}"
+                )
+
+    def store(self, organization: str, readings: Sequence[Reading]) -> list[Reading]:
+        if not readings:
+            return []
+        unique = {str(r.raw.event_id): r for r in reversed(readings)}
+        with self.engine.begin() as conn:
+            self.validate(conn, organization, [r.raw for r in readings])
+            accepted = add_once(
+                conn,
+                receipts,
+                [
+                    {"org_id": organization, "event_id": key, "timestamp": r.raw.timestamp}
+                    for key, r in unique.items()
+                ],
+                "event_id",
+            )
+            new = [r for key, r in reversed(unique.items()) if key in accepted]
+            if new:
+                conn.execute(insert(measurements), [reading_to_row(organization, r) for r in new])
+            return new
+
+    def history(
+        self,
+        org: str,
+        *,
+        sensor_id: str | None = None,
+        start: datetime | None = None,
+        end: datetime | None = None,
+        limit: int = 100,
+        offset: int = 0,
+        order: Literal["asc", "desc"] = "desc",
+        anomalies: bool = False,
+    ) -> list[Reading]:
+        m = measurements.c
+        query = select(measurements).where(m.org_id == org)
+        if sensor_id is not None:
+            query = query.where(m.sensor_id == sensor_id)
+        if start:
+            query = query.where(m.timestamp >= start)
+        if end:
+            query = query.where(m.timestamp < end)
+        if anomalies:
+            query = query.where(m.explanation.is_not(None))
+        keys = (m.timestamp, m.event_id)
+        query = query.order_by(*(k.desc() if order == "desc" else k.asc() for k in keys))
+        with self.engine.connect() as conn:
+            return [
+                row_to_reading(dict(row))
+                for row in conn.execute(query.limit(limit).offset(offset)).mappings()
+            ]
+
+    def count(self, org: str) -> int:
+        with self.engine.connect() as conn:
+            return int(
+                conn.scalar(
+                    select(func.count())
+                    .select_from(measurements)
+                    .where(measurements.c.org_id == org)
+                )
+                or 0
+            )
+
+    def close(self) -> None:
+        self.engine.dispose()

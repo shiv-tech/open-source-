@@ -1,0 +1,9 @@
+id: manufacturing
+name: Production line
+devices:
+  - {id: manufacturing-01, name: Conveyor, location: Line 2, simulated: true}
+signals:
+  - {id: manufacturing-1, device_id: manufacturing-01, name: Belt speed, sensor_type: rotational_speed, unit: "rpm", waveform: sine, base: 550, amplitude: 28, period: 15, noise: 8}
+  - {id: manufacturing-2, device_id: manufacturing-01, name: Drive power, sensor_type: power, unit: "kW", waveform: sine, base: 7.7, amplitude: 1.4, period: 20, noise: 0.35}
+  - {id: manufacturing-3, device_id: manufacturing-01, name: Part presence, sensor_type: proximity, unit: "state", waveform: square, base: 0.5, amplitude: 0.5, period: 25, noise: 0}
+  - {id: manufacturing-4, device_id: manufacturing-01, name: Guide position, sensor_type: position, unit: "mm", waveform: sine, base: 25, amplitude: 10, period: 30, noise: 0.08}
