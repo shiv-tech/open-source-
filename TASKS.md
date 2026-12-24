@@ -1,0 +1,24 @@
+# Implementation and verification ledger
+
+The source repository at `b667d677d7dcb7a5d78ca072988955b881c19062` contained only a two-line naming placeholder in README.md. There were no repository instructions, implementations, licenses, dependencies or workflows to migrate. Work is local on `sensorflow/initial-platform`.
+
+## Verification log
+
+| Phase | Status | Evidence and outstanding work |
+| --- | --- | --- |
+| 1 | Planned | Package, schema, ports, configuration and logging |
+| 2 | Planned | Live hardware-free path and restart test |
+| 3 | Planned | Adapter lifecycle and mock networks |
+| 4 | Planned | Persistence, replay, export, failure handling |
+| 5 | Planned | Calibration and signal correctness |
+| 6 | Planned | Alerts, analytics and synthetic model evaluation |
+| 7 | Planned | Security, operations, dashboard QA and benchmarks |
+| 8 | Planned | Optional service integrations and deployment templates |
+| 9 | Planned | Clean install, documentation, workflows and final assessment |
+
+## Decisions and constraints
+
+- See [implementation plan](ROADMAP.md) and [ADR 1](docs/decisions/0001-local-first.md).
+- A registry lookup on 2026-12-24 found a different project occupying `sensorflow` on PyPI (version 2.4). `sensorflow-industrial` returned 404. That is the local distribution name, without any reservation or publication. Use an isolated environment to avoid import collisions.
+- No permission to push, publish, create external issues, message recipients, connect to physical equipment or provision resources is assumed.
+- Ownership and licensing require maintainer confirmation before public distribution.
