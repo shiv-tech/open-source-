@@ -19,6 +19,7 @@ from sensorflow import __version__
 from sensorflow.api.context import same_origin
 from sensorflow.api.data import router as data_router
 from sensorflow.api.routes import router
+from sensorflow.api.signals import router as signal_router
 from sensorflow.core import Settings
 from sensorflow.core.runtime import Runtime
 
@@ -77,6 +78,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(router)
     app.include_router(data_router)
+    app.include_router(signal_router)
 
     @app.websocket("/ws/{topic}")
     async def websocket(socket: WebSocket, topic: str) -> None:

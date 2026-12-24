@@ -10,7 +10,7 @@ The source repository at `b667d677d7dcb7a5d78ca072988955b881c19062` contained on
 | 2 | Implemented and verified | 52 Python tests, Ruff, strict Mypy, TypeScript build, ESLint, 4 Vitest and 3 Chromium runs (1440, 820 and 390 px). Verified demo restart, SDK, SQLite, WebSockets, six scenarios and wheel asset inclusion. More pages follow after services. |
 | 3 | Implemented and verified | 78 pytest checks with infrastructure enabled, Ruff and strict Mypy. Mosquitto 2.0.22, asyncua server, HTTP, WebSocket, Modbus frames, POSIX RTU and serial pseudo-terminals, replay and reconnect tests. No field devices or equipment writes. OPC UA client targets anonymous lab nodes. |
 | 4 | Implemented and verified | 94 tests passed with infrastructure and 95.23% combined branch and statement coverage at this phase. Tested PostgreSQL 17, TimescaleDB 2.22.1, Alembic round trip, SQLite query plan, journal restart, exports, late policies and replays. Ruff and strict Mypy passed. Disk persistence depends on retaining the journal volume. |
-| 5 | Planned | Calibration and signal correctness |
+| 5 | Implemented and verified | 133 Python checks including both databases and numerical comparisons. Ruff and strict Mypy passed. Known-tone FFT, SciPy filter, anti-aliasing, Welford, invalid ranges, scaling and archive-preserving signal API exercised. Offline analysis assumes regularly sampled signals. |
 | 6 | Planned | Alerts, analytics and synthetic model evaluation |
 | 7 | Planned | Security, operations, dashboard QA and benchmarks |
 | 8 | Planned | Optional service integrations and deployment templates |
