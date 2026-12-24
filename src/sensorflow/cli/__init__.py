@@ -5,8 +5,9 @@ import platform
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import datetime
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 import typer
 import uvicorn
@@ -15,7 +16,7 @@ from pydantic import ValidationError
 from sensorflow import __version__
 from sensorflow.api import WEB, create_app
 from sensorflow.core import Settings
-from sensorflow.domain import Reading, utcnow
+from sensorflow.domain import utcnow
 from sensorflow.observability.logging import configure_logging
 from sensorflow.simulator import Simulation, load_scenario, scenario_names
 from sensorflow.storage import Database
@@ -94,9 +95,14 @@ def simulate(
     count = 0
     with database(demo) as db:
         db.register("local", config.devices, [s.definition() for s in config.signals])
+        config_settings = Settings(demo=demo)
         for second in range(seconds + 1):
-            rows = [Reading(raw=e, value=e.value, unit=e.unit) for e in sim.advance(second)]
-            count += len(db.store("local", rows))
+            events = sim.advance(second)
+            for index in range(0, len(events), config_settings.batch_size):
+                result = db.commit(
+                    "local", events[index : index + config_settings.batch_size], config_settings
+                )
+                count += len(result.readings)
     typer.echo(f"Stored {count} simulated measurements from {config.name}.")
 
 
@@ -174,3 +180,86 @@ def collect(
     configure_logging()
     saved = asyncio.run(run_source(load_source(file), count=count))
     typer.echo(f"Stored {saved} unique readings.")
+
+
+@cli.command("export")
+def export_data(
+    output: Annotated[Path, typer.Option("--output", "-o", dir_okay=False)],
+    format: Literal["csv", "json", "parquet"] = "csv",
+    sensor_id: str | None = None,
+    start: str | None = None,
+    end: str | None = None,
+    limit: Annotated[int, typer.Option(min=1)] = 100000,
+    compress: bool = False,
+    demo: DemoOption = False,
+) -> None:
+    """Export UTC history to a new file. Use ISO timestamps with timezone offsets."""
+    from sensorflow.storage.export import encode, selection
+
+    def parse(value: str | None) -> datetime | None:
+        if not value:
+            return None
+        parsed = datetime.fromisoformat(value)
+        if parsed.tzinfo is None:
+            raise typer.BadParameter("include a timezone, for example 2026-01-01T00:00:00Z")
+        return parsed
+
+    with database(demo) as db:
+        rows = selection(
+            db, "local", sensor_id=sensor_id, start=parse(start), end=parse(end), limit=limit
+        )
+        with output.open("xb") as stream:
+            try:
+                count = encode(rows, stream, format, compress)
+            except Exception:
+                stream.close()
+                output.unlink(missing_ok=True)
+                raise
+    typer.echo(f"Exported {count} readings to {output}.")
+
+
+@cli.command()
+def replay(
+    file: Annotated[Path, typer.Argument(exists=True, dir_okay=False)], demo: DemoOption = False
+) -> None:
+    """Replay a trusted local archive into an already registered sensor."""
+    from sensorflow.protocols.replay import read_events
+
+    settings = Settings(demo=demo)
+    events = list(read_events(file))
+    saved = 0
+    with database(demo) as db:
+        for i in range(0, len(events), settings.batch_size):
+            saved += len(db.commit("local", events[i : i + settings.batch_size], settings).readings)
+    typer.echo(f"Added {saved} readings from {len(events)} events.")
+
+
+@cli.command()
+def retention(
+    before: str,
+    confirm: Annotated[bool, typer.Option("--confirm")] = False,
+    demo: DemoOption = False,
+) -> None:
+    """Expire local event history and deduplication receipts before a UTC timestamp."""
+    from sensorflow.storage.pipeline import purge_history
+
+    if not confirm:
+        raise typer.BadParameter("back up the database, then supply --confirm to delete history")
+    with database(demo) as db:
+        deleted = purge_history(db, "local", datetime.fromisoformat(before))
+    typer.echo(f"Expired {deleted} readings.")
+
+
+@cli.command()
+def journal(
+    retry: Annotated[int | None, typer.Option(min=1)] = None, demo: DemoOption = False
+) -> None:
+    """Inspect buffered and failed batches. Requeue a failed batch by journal ID."""
+    from sensorflow.ingestion.journal import Journal
+
+    spool = Journal(Settings(demo=demo))
+    spool.initialize()
+    if retry and not spool.retry("local", retry):
+        raise typer.BadParameter("no failed local batch matches that ID")
+    pending, dead = spool.counts("local")
+    typer.echo(json.dumps({"pending": pending, "failed": dead, "batches": spool.failures("local")}))

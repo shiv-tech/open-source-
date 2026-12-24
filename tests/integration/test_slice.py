@@ -127,7 +127,7 @@ async def test_db_tenants_order_and_retries(db, event):
     assert db.list_devices("local")[0].name == "Mill"
 
 
-async def test_queue_and_subscriber_overflow(db, event):
+async def test_queue_and_subscriber_overflow(db, event, tmp_path):
     hub = Hub(1)
     with hub.subscribe("local", "measurements") as queue:
         hub.broadcast("other", "measurements", "0")
@@ -136,7 +136,7 @@ async def test_queue_and_subscriber_overflow(db, event):
         assert queue.get_nowait() == "2"
         assert hub.dropped == 1
     assert not hub.subscribers
-    ingestor = Ingestor(Settings(queue_size=1), db, hub)
+    ingestor = Ingestor(Settings(queue_size=1, home=tmp_path), db, hub)
     with pytest.raises(RuntimeError):
         await ingestor.submit("local", [event])
     ingestor.start()

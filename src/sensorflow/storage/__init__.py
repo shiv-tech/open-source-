@@ -9,11 +9,13 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sl_insert
 from sqlalchemy.pool import StaticPool
 
+from sensorflow.core import Settings
 from sensorflow.domain import Device, Reading, SensorDefinition, SensorEvent
+from sensorflow.processing.pipeline import Result
+from sensorflow.storage.migrate import upgrade
 from sensorflow.storage.schema import (
     devices,
     measurements,
-    metadata,
     organizations,
     receipts,
     sensors,
@@ -96,8 +98,8 @@ class Database:
         self.engine = make_engine(url)
 
     def initialize(self, org: str = "local") -> None:
-        metadata.create_all(self.engine)
         with self.engine.begin() as conn:
+            upgrade(conn)
             add_once(conn, organizations, [{"id": org, "name": org}], "id")
 
     def ping(self) -> bool:
@@ -219,3 +221,8 @@ class Database:
 
     def close(self) -> None:
         self.engine.dispose()
+
+    def commit(self, org: str, events: Sequence[SensorEvent], settings: Settings) -> Result:
+        from sensorflow.storage.pipeline import commit
+
+        return commit(self, org, events, settings)

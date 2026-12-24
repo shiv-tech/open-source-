@@ -19,6 +19,7 @@ from sensorflow.domain import (
     SensorEvent,
     utcnow,
 )
+from sensorflow.ingestion.journal import BufferFull
 
 router = APIRouter(prefix="/api/v1")
 type Limit = Annotated[int, Query(ge=1, le=5000)]
@@ -99,6 +100,9 @@ def history(
 class Receipt(Contract):
     stored: int
     duplicates: int
+    quarantined: int
+    dropped: int
+    buffered: int
 
 
 @router.post("/measurements/batch")
@@ -110,10 +114,16 @@ async def ingest_batch(
         e.model_copy(update={"received_at": received, "source_protocol": "http"}) for e in body
     ]
     try:
-        rows = await ctx.runtime.ingest.submit(ctx.org, events)
-    except asyncio.QueueFull as exc:
+        result = await ctx.runtime.ingest.report(ctx.org, events)
+    except (asyncio.QueueFull, BufferFull) as exc:
         raise HTTPException(503, "Ingestion queue full. Retry with the same event IDs.") from exc
-    return Receipt(stored=len(rows), duplicates=len(body) - len(rows))
+    return Receipt(
+        stored=len(result.readings),
+        duplicates=result.duplicates,
+        quarantined=result.quarantined,
+        dropped=result.dropped,
+        buffered=result.buffered,
+    )
 
 
 @router.post("/measurements")
