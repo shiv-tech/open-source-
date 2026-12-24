@@ -40,7 +40,7 @@ SQLite's `EXPLAIN QUERY PLAN` selected `ix_sensor_time` in the integration test.
 
 ## Migrations and retention
 
-The migration scripts ship in `src/sensorflow/storage/migrations`. Start in the checkout with a backup. Set `SENSORFLOW_DATABASE_URL` to a private `postgresql+psycopg://` connection through the environment or use local SQLite. Run `uv run alembic upgrade head`, `uv run alembic current` and `uv run alembic check`. Normal initialization also upgrades the schema. Review downgrade scripts first. Downgrading revision 0001 removes all project tables.
+The migration scripts ship in `src/sensorflow/storage/migrations`. Start in the checkout with a backup. Set `SENSORFLOW_DATABASE_URL` to a private `postgresql+psycopg://` connection through the environment or use local SQLite. Run `uv run alembic upgrade head`, `uv run alembic current` and `uv run alembic check`. Normal initialization also upgrades the schema. Review downgrade scripts first. Downgrading revision 0001 removes all project tables. A rollback to an earlier data state requires a [verified recovery copy](../deployment/backup.md). Preserve the original and use the matching application version.
 
 For a preconfigured TimescaleDB extension, use the explicit `enable_timescale(connection)` helper during a maintenance window. It converts measurements to day-sized chunks and migrates existing data. The automated test checks the resulting hypertable. Measure the resulting lock time, chunk count and query plans with the target workload. Time partitioning can reduce scanned data and make chunk expiration efficient. Keep receipt expiration synchronized. Raw and derived history share retention. Alert, calibration, model, state and audit records are retained separately.
 

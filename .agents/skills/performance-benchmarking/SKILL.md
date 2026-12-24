@@ -29,6 +29,7 @@ uv run --no-sync python benchmarks/profile_ingestion.py
 uv run --no-sync python benchmarks/run.py --quick
 uv run --no-sync python benchmarks/run.py
 uv run --no-sync python benchmarks/locust_load.py
+uv run --no-sync python benchmarks/paced.py
 make performance
 ```
 

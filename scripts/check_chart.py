@@ -1,6 +1,7 @@
 """Render and check deployment contracts without a cluster or credentials."""
 
 import argparse
+import hashlib
 import subprocess
 import tempfile
 from pathlib import Path
@@ -9,6 +10,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 CHART = ROOT / "infrastructure/kubernetes/sensorflow"
+MONITOR_CRD_DIGEST = "df0799848d7fcb2beb7c58fbb9443f532a472f55ea12935344c5af8737a3ca75"
 INGRESS = "ingress.enabled=true,ingress.host=lab.example.org,ingress.tlsSecret=lab-tls"
 FEATURES = INGRESS + ",caSecret=lab-ca,monitoring.serviceMonitor=true,worker.replicas=3"
 
@@ -38,7 +40,25 @@ def validate(documents: list[dict], *, features: bool) -> None:
         elif kind == "Ingress":
             assert spec["tls"] == [{"hosts": ["lab.example.org"], "secretName": "lab-tls"}]
         elif kind == "ServiceMonitor":
-            assert spec["endpoints"][0]["authorization"]["credentials"]["key"] == "metrics-token"
+            (endpoint,) = spec["endpoints"]
+            assert endpoint["path"] == "/metrics" and endpoint["port"] == "http"
+            assert endpoint["authorization"] == {
+                "type": "Bearer",
+                "credentials": {"name": "sensorflow-metrics", "key": "metrics-token"},
+            }
+            selector = spec["selector"]
+            (condition,) = selector["matchExpressions"]
+            assert condition["operator"] == "In"
+            selected = set()
+            for service in (d for d in documents if d["kind"] == "Service"):
+                labels = service["metadata"]["labels"]
+                if (
+                    selector["matchLabels"].items() <= labels.items()
+                    and labels.get(condition["key"]) in condition["values"]
+                ):
+                    assert endpoint["port"] in {p["name"] for p in service["spec"]["ports"]}
+                    selected.add(labels["app.kubernetes.io/component"])
+            assert selected == {"api", "worker"}
         elif kind in {"StatefulSet", "Deployment"}:
             component = doc["metadata"]["labels"]["app.kubernetes.io/component"]
             workloads[component] = spec
@@ -66,9 +86,34 @@ def validate(documents: list[dict], *, features: bool) -> None:
     assert workloads["worker"]["replicas"] == (3 if features else 2)
 
 
+def check_service_monitor(path: Path, documents: list[dict]) -> None:
+    """Check a reviewed upstream CRD without a Kubernetes API or a remote schema resolver."""
+    from jsonschema import Draft4Validator
+
+    content = path.read_bytes()
+    if hashlib.sha256(content).hexdigest() != MONITOR_CRD_DIGEST:
+        raise SystemExit("Expected the upstream Prometheus Operator v0.96.0 ServiceMonitor CRD.")
+    definition = yaml.safe_load(content)
+    (resource,) = (d for d in documents if d["kind"] == "ServiceMonitor")
+    group, version = resource["apiVersion"].split("/")
+    spec = definition["spec"]
+    assert spec["names"]["kind"] == resource["kind"] and spec["group"] == group
+    (selected,) = (v for v in spec["versions"] if v["name"] == version and v["served"])
+    schema = selected["schema"]["openAPIV3Schema"]
+    validator = Draft4Validator(schema)
+    validator.validate(resource)
+    assert not validator.is_valid({**resource, "spec": {"endpoints": "wrong type"}})
+    print("ServiceMonitor validated against the v0.96.0 CRD's v1 schema.")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--schema", action="store_true", help="Use the pinned schema tool via uvx")
+    parser.add_argument(
+        "--service-monitor-crd",
+        type=Path,
+        help="Validate against a local official v0.96.0 ServiceMonitor CRD with jsonschema",
+    )
     args = parser.parse_args()
     subprocess.run(["helm", "lint", "--strict", str(CHART)], check=True)
     base, full = render(), render(FEATURES)
@@ -78,6 +123,8 @@ def main() -> None:
     render("ingress.enabled=true", reject="TLS secret")
     render("ingress.host=bad/path", reject="DNS name")
     render("kafka.batchSize=513", reject="batchSize")
+    if args.service_monitor_crd:
+        check_service_monitor(args.service_monitor_crd, full)
     if args.schema:
         with tempfile.TemporaryDirectory() as folder:
             # ServiceMonitor is an operator CRD outside the built-in Kubernetes schema set.

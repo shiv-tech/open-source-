@@ -54,7 +54,13 @@ terraform -chdir=infrastructure/terraform init -backend=false -input=false
 terraform -chdir=infrastructure/terraform validate
 ```
 
-Tested tooling includes Helm 3.20.2, Kubernetes 1.35 built-in schemas, Terraform 1.14.7 and the signed HashiCorp Helm provider 3.3.0. ServiceMonitor selection and authentication are checked structurally. The CRD and live cluster behavior require an operator rehearsal. The Terraform example references an existing namespace and named context. It constrains image references to digests and leaves public ingress disabled. Review the provider lock and cluster context independently. Do not run apply as part of this check.
+Tested tooling includes Helm 3.20.2, Kubernetes 1.35 built-in schemas, Terraform 1.14.7 and the signed HashiCorp Helm provider 3.3.0. The validation script checks that the ServiceMonitor selects only API and worker ports and references the expected token. A separate check can validate its v1 document against the upstream Prometheus Operator 0.96.0 schema. Admission webhooks, operator reconciliation and cluster behavior still require an operator rehearsal. The Terraform example references an existing namespace and named context. It constrains image references to digests and leaves public ingress disabled. Review the provider lock and cluster context independently. Do not run apply as part of this check.
+
+For the optional schema check, save the [upstream v0.96.0 ServiceMonitor definition](https://raw.githubusercontent.com/prometheus-operator/prometheus-operator/v0.96.0/example/prometheus-operator-crd/monitoring.coreos.com_servicemonitors.yaml) as `servicemonitors.yaml` outside the checkout. The script checks the file's SHA-256 against a pinned digest before parsing. It validates the rendered resource against the CRD's OpenAPI schema with a JSON Schema validator. Kubernetes-specific extension rules still need the exact intended cluster version.
+
+```sh
+uv run --no-sync --with jsonschema==4.26.0 python scripts/check_chart.py --schema --service-monitor-crd ../servicemonitors.yaml
+```
 
 Before a separately authorized deployment, an operator should verify all of the following.
 

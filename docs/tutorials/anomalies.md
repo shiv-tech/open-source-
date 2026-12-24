@@ -9,6 +9,10 @@ curl 'http://127.0.0.1:8765/api/v1/alerts?status=open'
 
 The motor YAML includes illustrative advisory limits of 4.5 mm/s and 75 °C on the raw simulated channels. They are teaching values. They have no authority for any real asset. Expect a positive anomaly after the vibration limit is exceeded and an alert after two consecutive matches. The temperature channel follows later. The detector never issues equipment commands.
 
+Open **Anomalies** and select **Bearing vibration**. In this run the first two readings over the limit were 4.567 and 4.916 mm/s. The table rounds the displayed value, while the explanation preserves the raw comparison. The score of 1 means that the limit was crossed. It gives no estimate of failure probability.
+
+![A simulated motor crossing the vibration limit twice](../assets/anomalies.png)
+
 Other sources use a rolling modified z-score in automatic mode. To experiment with an alternative, read the current pipelines and submit a sensor-specific configuration with the latest revision. For example, a new configuration for `pump-flow` can use the following JSON.
 
 ```json

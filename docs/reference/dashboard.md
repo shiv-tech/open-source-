@@ -6,6 +6,8 @@ Run `uv run sensorflow demo` and open [the local workspace](http://127.0.0.1:876
 
 ![Overview with synthetic motor readings](../assets/overview.png)
 
+Choose **Switch to light theme** in the header for a higher-brightness workspace. The browser retains this choice between sessions. [Compare the light theme on the same virtual bench](../assets/overview-light.png).
+
 ## Views and actions
 
 | View | Try this |

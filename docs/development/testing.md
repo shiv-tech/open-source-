@@ -17,7 +17,7 @@ uv run --no-sync pytest -q tests/integration/test_security.py -x
 | --- | --- |
 | Domain, units, filters | Invalid times and dimensions are rejected, conversions round-trip, known tones peak at the right frequency, numerical results agree with reference calculations. See `tests/unit` and `tests/property`. |
 | Acquisition | Malformed messages do not corrupt subsequent events. Read fixtures disconnect and reconnect within configured limits. Run `tests/integration/test_adapters.py` with the protocols extra. |
-| Processing, archives, storage | Original readings survive transformations, receipts prevent duplicates, a retry or restart recovers pending data, late policy and time bounds hold. See `test_data_api.py`, `test_recovery.py`, `test_backup.py` and `test_databases.py`. |
+| Processing, archives, storage | Original readings survive transformations, receipts prevent duplicates, a retry or restart recovers pending data, late policy and time bounds hold. See `test_data_api.py`, `test_recovery.py`, `test_backup.py` and `test_databases.py`. Run the [restore exercise](../deployment/backup.md) after changes to schema, data retention or upgrade behavior. |
 | HTTP and streams | Roles, organization, session expiry, CSRF, request limits and replay constraints hold on the server. See `test_security.py`, `test_slice.py` and `test_observability.py`. |
 | Detection, ML, alerts | Calibration and model versions remain identifiable, later data cannot influence training features, activations and notifications obey episode state. See `test_models.py`, `test_alerts.py` and `tests/unit/test_anomalies.py`. |
 | Distributed delivery | A failed commit cannot advance a consumer beyond an unhandled record. Check receipts, dead letters, tenant separation and Redis relay with `test_kafka.py` and `test_relay.py`. |
@@ -34,7 +34,7 @@ make performance
 make full-test
 ```
 
-Run these on a trusted, isolated local Docker daemon. The integration marker starts disposable PostgreSQL, TimescaleDB, Redis, Mosquitto and Kafka containers. Ports bind to loopback. The serial and RTU tests use POSIX pseudo-terminals. The performance marker uses synthetic workloads. Do not point tests at an operator-managed service.
+Run these on a trusted, isolated local Docker daemon. The integration marker starts disposable PostgreSQL, TimescaleDB, Redis, Mosquitto and Kafka containers. Ports bind to loopback. The serial and RTU tests use POSIX pseudo-terminals. The performance marker uses synthetic workloads, including a five-tick rehearsal of the paced HTTP and WebSocket workload with 100 active mock rules. Do not point tests at an operator-managed service.
 
 `make full-test` combines the default, optional, infrastructure and performance cases and measures branch and statement coverage for all of `sensorflow`. Coverage below 85% fails the command. Inspect `coverage.xml` and missing paths in the terminal report. `make coverage` applies the same threshold without the infrastructure or load flags and may need optional libraries to reach it. A skipped integration test provides no evidence for that integration. Integration tests exercise CLI configuration failures and check that interrupted mock notification delivery leaves timed offline checks running.
 

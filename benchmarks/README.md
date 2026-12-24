@@ -1,6 +1,6 @@
 # Local performance measurements
 
-These are closed-loop measurements on one development machine. Use them to reproduce an engineering trade-off. They do not establish an industrial capacity, a service-level objective or field reliability.
+These measurements include closed-loop tests and a paced monitoring run on one development machine. Use them to reproduce an engineering trade-off. They do not establish an industrial capacity, a service-level objective or field reliability.
 
 ## Reproduce
 
@@ -12,6 +12,7 @@ uv run --no-sync python benchmarks/profile_ingestion.py
 uv run --no-sync python benchmarks/run.py --quick
 uv run --no-sync python benchmarks/run.py > local-repeat.json
 uv run --no-sync python benchmarks/locust_load.py > readers-repeat.json
+uv run --no-sync python benchmarks/paced.py > paced-repeat.json
 uv run --no-sync pytest -q tests/performance --performance
 ```
 
@@ -71,6 +72,43 @@ The [authenticated Locust run](results/locust.json) queried 100 registered senso
 | Latest 50 measurements | 365 | 0 | 71 | 160 | 220 |
 | Latest 10 alerts | 363 | 0 | 58 | 120 | 170 |
 | Aggregate | 1,097 | 0 | 63 | 160 | 200 |
+
+## Development preview repeat
+
+The [repeat](results/release-check.json) used the same machine, locks and harness on 2026-12-24 with the application at `ca59c99`. Only tests, the benchmark harness and documentation changed during the repeat. The main command took 85.94 s. The later code includes a registry check before admitting HTTP records. The original run predates that check. The table shows the 100-sensor comparison and the 32-subscriber case with 12 sensors. Batch latencies include waiting for all recipients in the fan-out row.
+
+| Path | Batch | Events | Events/s | p50 ms | p95 ms | p99 ms | Peak MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Transform | 128 | 32,768 | 32,176.87 | 3.48 | 6.44 | 6.89 | 133.04 |
+| Database | 256 | 32,768 | 11,346.02 | 17.52 | 41.86 | 72.11 | 158.35 |
+| Ingestion | 64 | 8,192 | 2,412.85 | 24.01 | 35.17 | 91.92 | 100.72 |
+| Ingestion | 256 | 32,768 | 3,864.69 | 65.90 | 89.18 | 106.07 | 144.61 |
+| HTTP + WS × 32 | 1 | 200 | 14.57 | 67.64 | 82.05 | 124.27 | 126.57 |
+
+The [Locust repeat](results/release-locust.json) completed 1,200 requests with zero failures. Its aggregate p50, p95 and p99 were 56, 120 and 210 ms. The [profile repeat](results/release-profile.json) still measured 257 SQL cursor calls with a median of 0.830 s. Batch ingestion varied from 3,475.67 to 3,864.69 events/s at 100 sensors and batch 256. The single-submission 32-client p95 varied from 76.60 to 82.05 ms. These are two observations on a shared host. They cannot attribute a performance change to any one code change.
+
+## Paced monitoring with active rules
+
+[Raw paced results](results/paced.json) measure a different question. Can four authenticated subscribers keep up with one HTTP batch of 100 synthetic measurements every second while 100 threshold rules run? The command below drives a temporary loopback application using SQLite, the disk journal and mock notifications. Add `--quick` to exercise five ticks. Quick mode is a correctness check.
+
+```sh
+uv run --no-sync python benchmarks/paced.py
+```
+
+Each of the 100 sensors has a high threshold of 28 °C, hysteresis of 1 °C and a debounce of two samples. The first signal rises to 30 °C for two consecutive readings every ten seconds. The harness checks each copy of every event ID in order, the stored count, an empty journal, zero dropped frames and the resolved sensor and episode count.
+
+| Measurement over 120 one-second intervals | Observed result |
+| --- | ---: |
+| SQL measurements / verified WebSocket copies | 12,000 / 48,000 |
+| Resolved mock episodes / dropped frames | 12 / 0 |
+| Elapsed time / delivered input rate | 120.001 s / 100.00 events/s |
+| HTTP through last subscriber, p50 / p95 / p99 | 119.03 / 180.95 / 203.47 ms |
+| Scheduled time through last subscriber, p95 / maximum | 182.45 / 259.76 ms |
+| Batches finishing after the next scheduled tick | 0 |
+| CPU utilization as a fraction of one core | 13.73% |
+| Initial / sampled peak process RSS | 113.02 / 134.58 MiB |
+
+The clock includes a final interval to measure the requested input rate. The producer waits for the HTTP receipt and all four subscribers before sending another batch. If it falls behind it catches up serially. Schedule lag is measured independently of submission latency. The fixed signal timestamps are synthetic, and the elapsed measurements use a monotonic clock. The driver, server and clients share a process. This run includes mock rule evaluation, periodic checks and socket reauthorization. Browser drawing, long-term memory growth, slow readers, network faults and multi-host scaling remain unmeasured here.
 
 ## Interpretation
 

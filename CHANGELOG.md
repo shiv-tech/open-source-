@@ -19,6 +19,7 @@ The first local development preview starts from the repository's naming placehol
 - Isolated timed rule checks from slow notification delivery and restricted simulated device rules to the mock provider.
 - Allowed repeated SDK runs across fresh event loops while rejecting concurrent collection and registration.
 - Preserved missing samples as gaps in sparklines and improved contrast in the light theme.
+- Verified recovery when PostgreSQL refused new connections and after restoring both PostgreSQL and TimescaleDB backups. Added a paced workload with mock rules and an optional check against the pinned ServiceMonitor definition.
 
 ### Limits
 

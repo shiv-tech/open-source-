@@ -130,7 +130,7 @@ See [certificate verification and sign-in](docs/tutorials/docker.md) before open
 
 ## Measured workloads
 
-In the original SQLite benchmark on a four-CPU quota, 100 sensors and batches of 256 yielded **3,475.67 events/s** through the journal and pipeline. A separate closed-loop run delivered 200 individually submitted events to 32 WebSocket clients with a **76.60 ms p95** including the HTTP receipt. These are local workload observations. See [commands, raw data and limitations](benchmarks/README.md) before selecting hardware.
+Two SQLite runs on a four-CPU quota measured **3,475.67 and 3,864.69 events/s** through the journal and pipeline with 100 sensors and batches of 256. In separate runs, 32 WebSocket clients received the same 200 individually submitted events. The p95 latency including the HTTP receipt and all 32 copies was **76.60 and 82.05 ms**. These are local workload observations. See [commands, raw data and limitations](benchmarks/README.md) before selecting hardware.
 
 ## Develop and contribute
 

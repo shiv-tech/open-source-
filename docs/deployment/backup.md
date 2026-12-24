@@ -25,3 +25,20 @@ pg_restore --exit-on-error --no-owner --no-privileges --dbname='service=sensorfl
 ```
 
 Capture roles, grants and extension versions separately. For a TimescaleDB hypertable install the same compatible extension and use the backup and restore procedure for that exact extension, including the documented pre-restore and post-restore functions. Avoid restoring directly over a running cluster. Use managed snapshots or physical base backups and archived WAL for point-in-time recovery where required. Periodically rehearse loss of the primary, restore to a separate network, verify schema head, row and receipt counts per organization, measurement range, an authenticated read and a sample export. Compare elapsed time and source offsets with your objectives. Retire stale backups securely under the site's approved policy.
+
+## Reproduce the isolated recovery check
+
+Use an isolated local Docker daemon with capacity for the test images. These tests create their own databases. They ignore operator configuration, use synthetic readings and never access an existing service.
+
+```sh
+make install-all
+uv run --no-sync pytest -q --infrastructure tests/integration/test_backup.py tests/integration/test_databases.py
+```
+
+The PostgreSQL 17 and TimescaleDB 2.22.1 checks exercise concurrent submission of the same 48 IDs, a rejected registration transaction, retention of 40 readings in one organization and reuse of one UUID in another. The test runs the container's own `pg_dump` in custom format. It creates an empty recovery database from `template0`, restores the archive using `pg_restore --exit-on-error --no-owner --no-privileges` and verifies revision `0001`.
+
+On TimescaleDB, the test creates the matching extension in the new database, calls `SELECT timescaledb_pre_restore()` before the restore and `SELECT timescaledb_post_restore()` after success. The recovery copy must retain the measurements hypertable. Keep a failed recovery destination isolated. Collect the failing statement, verify compatible tool and extension versions and start again with a fresh recovery database.
+
+The check compares all 19 application tables in primary key order, including the original event, processed unit, calibration history, receipt IDs, pipeline and rule states and pending mock notification. It then replays all 40 retained readings and expects only duplicates. A new 0 °C reading must be stored as 32 °F, resolve the restored alert and leave the source unchanged.
+
+This verifies logical recovery of a small fixture inside one lab container. It does not exercise point-in-time recovery, cluster roles and grants, provider snapshots, recovery on a replacement host, or a time objective. A large restore requires space for the source, archive, target, index builds, WAL and temporary files. Size those from measurements on representative data. Hold application writers and notification dispatchers until backups, pending journals, consumer offsets and restored history agree.
