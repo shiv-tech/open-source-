@@ -64,7 +64,24 @@ def test_compose_check_uses_private_snapshot_for_nonroot_mounts(
         path.chmod(0o600)
     extra = source / "infrastructure/monitoring/provisioning/private.env"
     extra.write_text("must not be copied")
+    monkeypatch.setenv("SENSORFLOW_AUTO_MIGRATE", "operator-setting")
+    monkeypatch.setenv("SF_WITH_ANALYTICS", "operator-setting")
     project = smoke.Project(lab)
+    assert not {"SENSORFLOW_AUTO_MIGRATE", "SF_WITH_ANALYTICS"}.intersection(project.env)
+    services = yaml.safe_load(manifest)["services"]
+    for name in ("api", "collector"):
+        flag = services[name]["environment"]["SENSORFLOW_AUTO_MIGRATE"]
+        assert flag == "${SENSORFLOW_AUTO_MIGRATE-true}"
+    maintenance = services["maintenance"]
+    assert maintenance["profiles"] == ["maintenance"] and maintenance["read_only"]
+    assert maintenance["user"] == services["api"]["user"] == services["collector"]["user"]
+    assert maintenance["volumes"] == ["journal:/var/lib/sensorflow", "collector:/var/lib/collector"]
+    env = maintenance["environment"]
+    assert (
+        env["SENSORFLOW_DATABASE_URL"] == services["api"]["environment"]["SENSORFLOW_DATABASE_URL"]
+    )
+    assert env["SENSORFLOW_AUTO_MIGRATE"] == env["SENSORFLOW_EXTERNAL_NOTIFICATIONS"] == "false"
+    assert not {"SENSORFLOW_REDIS_URL", "SENSORFLOW_BOOTSTRAP_PASSWORD"}.intersection(env)
     snapshot = Path(project.command[project.command.index("-f") + 1])
     assert snapshot.parent == lab and snapshot.read_bytes() == manifest
     assert (lab / "test.env").stat().st_mode & 0o077 == 0

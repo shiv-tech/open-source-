@@ -95,7 +95,11 @@ class Project:
         manifest = stage_project(folder)
         config = folder / "test.env"
         self.values = create(config) | ports()
-        base = {k: v for k, v in os.environ.items() if not k.startswith(("COMPOSE_", "SF_LOCAL_"))}
+        base = {
+            k: v
+            for k, v in os.environ.items()
+            if not k.startswith(("COMPOSE_", "SF_", "SENSORFLOW_"))
+        }
         self.env = base | self.values
         self.command = [
             "docker",
@@ -123,6 +127,26 @@ class Project:
             timeout=480,
         )
         return result.stdout or ""
+
+    def start_database(self) -> None:
+        self.run("up", "-d", "--no-build", "--wait", "--wait-timeout", "90", "db")
+
+    def start(self) -> None:
+        # This unique project has a fresh volume. Initialize it once before guarded startup.
+        self.start_database()
+        self.run("run", "--rm", "--no-deps", "-T", "api", "sensorflow", "init")
+        self.env["SENSORFLOW_AUTO_MIGRATE"] = "false"
+        self.run("up", "-d", "--no-build", "--wait", "--wait-timeout", "180")
+        for service in ("api", "collector"):
+            flag = self.run(
+                "exec", "-T", service, "printenv", "SENSORFLOW_AUTO_MIGRATE", capture=True
+            )
+            if flag.strip() != "false":
+                raise RuntimeError(f"Expected guarded startup for {service}")
+        plan = self.run("exec", "-T", "api", "sensorflow", "migrate", capture=True)
+        if json.loads(plan)["status"] != "current":
+            raise RuntimeError("Expected a current database after initial setup")
+        print("Verified explicit initialization and guarded API and collector startup.", flush=True)
 
     def stop_collector(self) -> None:
         # Compose stop itself succeeds even when Docker resorts to SIGKILL.
@@ -282,7 +306,7 @@ def main() -> None:
     with tempfile.TemporaryDirectory(prefix="sf-lab-") as folder:
         project = Project(Path(folder))
         try:
-            project.run("up", "-d", "--no-build", "--wait", "--wait-timeout", "180")
+            project.start()
             project.check()
             project.stop_collector()
         except Exception:

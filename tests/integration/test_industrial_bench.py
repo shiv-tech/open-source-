@@ -7,6 +7,9 @@ from pathlib import Path
 
 import pytest
 
+from sensorflow.alerts import Rule, service
+from sensorflow.storage import Database
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -63,3 +66,21 @@ async def test_fixture_declines_other_registers_units_and_counts(
         finally:
             writer.close()
             await writer.wait_closed()
+
+
+def test_pressure_transmitter_is_mock_only(db: Database, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.syspath_prepend(str(ROOT / "examples"))
+    from industrial_bench import transmitter
+
+    source = transmitter(15020)  # Construct the registry record only. No socket is opened.
+    db.register("local", [source.device], [source.sensor])
+    for provider in ("email", "webhook", "slack", "discord"):
+        rule = Rule(
+            name="Discharge high",
+            sensor_id=source.sensor.id,
+            kind="high",
+            threshold=8,
+            provider=provider,
+        )
+        with pytest.raises(ValueError, match="simulated devices require mock notifications"):
+            service.create_rule(db, "local", rule)

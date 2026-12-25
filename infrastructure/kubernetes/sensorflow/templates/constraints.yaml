@@ -1,3 +1,6 @@
+{{- if not (kindIs "bool" .Values.autoMigrate) -}}
+{{- fail "autoMigrate must be a boolean" -}}
+{{- end -}}
 {{- if or (lt (int .Values.worker.replicas) 1) (gt (int .Values.worker.replicas) (int .Values.kafka.partitions)) -}}
 {{- fail "worker.replicas must be between 1 and the pre-created partition count" -}}
 {{- end -}}

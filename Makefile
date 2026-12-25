@@ -155,6 +155,13 @@ terraform:
 	terraform -chdir=infrastructure/terraform init -backend=false -input=false -lockfile=readonly
 	terraform -chdir=infrastructure/terraform validate
 
+.PHONY: maintenance-image compose-upgrade-test
+maintenance-image:
+	docker build -t sensorflow-maintenance:local -f infrastructure/docker/maintenance.Dockerfile .
+
+compose-upgrade-test:
+	$(RUN) python scripts/compose_upgrade.py
+
 .PHONY: package verify-package inventory offline-kit index-lab
 package: dashboard
 	uv build --no-sources

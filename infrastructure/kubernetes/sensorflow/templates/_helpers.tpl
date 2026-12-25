@@ -32,6 +32,8 @@ securityContext:
 
 {{- define "sf.env" -}}
 {{- $secret := ternary .Values.runtimeSecret .Values.workerSecret (eq .component "api") -}}
+- name: SENSORFLOW_AUTO_MIGRATE
+  value: {{ .Values.autoMigrate | quote }}
 - name: SENSORFLOW_SIMULATOR_ENABLED
   value: "false"
 - name: SENSORFLOW_EXTERNAL_NOTIFICATIONS

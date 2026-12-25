@@ -15,7 +15,8 @@ MONITOR_CRD_DIGEST = "df0799848d7fcb2beb7c58fbb9443f532a472f55ea12935344c5af8737
 INGRESS = "ingress.enabled=true,ingress.host=lab.example.org,ingress.tlsSecret=lab-tls"
 FEATURES = (
     INGRESS
-    + ",caSecret=lab-ca,monitoring.serviceMonitor=true,worker.replicas=3,kafka.batchSize=512"
+    + ",autoMigrate=false,caSecret=lab-ca,monitoring.serviceMonitor=true"
+    + ",worker.replicas=3,kafka.batchSize=512"
 )
 
 
@@ -56,7 +57,9 @@ def check_endpoints(spec: Manifest, documents: list[Manifest]) -> None:
     assert selected == {"api", "worker"}
 
 
-def check_pod(component: str, spec: Manifest, features: bool, batch_size: int) -> None:
+def check_pod(
+    component: str, spec: Manifest, features: bool, batch_size: int, auto_migrate: bool
+) -> None:
     pod = spec["template"]["spec"]
     selector = spec["selector"]
     assert selector["matchLabels"] == spec["template"]["metadata"]["labels"]
@@ -79,6 +82,7 @@ def check_pod(component: str, spec: Manifest, features: bool, batch_size: int) -
     assert container["resources"]["limits"]["memory"]
     if component != "dashboard":
         env = {v["name"]: v for v in container["env"]}
+        assert env["SENSORFLOW_AUTO_MIGRATE"]["value"] == str(auto_migrate).lower()
         assert env["SENSORFLOW_SIMULATOR_ENABLED"]["value"] == "false"
         assert env["SENSORFLOW_KAFKA_SECURITY"]["value"] == "SASL_SSL"
         assert env["SENSORFLOW_BATCH_SIZE"]["value"] == str(batch_size)
@@ -90,7 +94,12 @@ def check_pod(component: str, spec: Manifest, features: bool, batch_size: int) -
 
 
 def validate(
-    documents: list[Manifest], *, features: bool, workers: int = 2, batch_size: int = 128
+    documents: list[Manifest],
+    *,
+    features: bool,
+    workers: int = 2,
+    batch_size: int = 128,
+    auto_migrate: bool = True,
 ) -> None:
     kinds = [doc["kind"] for doc in documents]
     assert kinds.count("NetworkPolicy") == 3 and kinds.count("Service") == 4
@@ -114,7 +123,7 @@ def validate(
         elif kind in {"StatefulSet", "Deployment"}:
             component = doc["metadata"]["labels"]["app.kubernetes.io/component"]
             workloads[component] = spec
-            check_pod(component, spec, features, batch_size)
+            check_pod(component, spec, features, batch_size, auto_migrate)
     assert len(workloads) == 3 and workloads["api"]["volumeClaimTemplates"]
     assert workloads["worker"]["replicas"] == workers
     assert budgets == {
@@ -154,11 +163,13 @@ def main() -> None:
     subprocess.run(["helm", "lint", "--strict", str(CHART)], check=True)
     base, full = render(), render(FEATURES)
     validate(base, features=False)
-    validate(full, features=True, workers=3, batch_size=512)
+    validate(full, features=True, workers=3, batch_size=512, auto_migrate=False)
     validate(
         render("api.replicas=1,worker.replicas=1,dashboard.replicas=1"), features=False, workers=1
     )
     validate(render("worker.replicas=1"), features=False, workers=1)
+    validate(render("autoMigrate=false"), features=False, auto_migrate=False)
+    render("autoMigrate=invalid", reject="autoMigrate must be a boolean")
     render("worker.replicas=7", reject="partition count")
     render("ingress.enabled=true", reject="TLS secret")
     render("ingress.host=bad/path", reject="DNS name")

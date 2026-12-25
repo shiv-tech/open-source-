@@ -10,6 +10,8 @@ from collections import defaultdict
 from datetime import timedelta
 from email import policy
 from email.parser import BytesParser
+from pathlib import Path
+from uuid import uuid4
 
 import httpx
 import pytest
@@ -17,7 +19,10 @@ from sqlalchemy import select
 
 from sensorflow.alerts import Rule, notifications, service
 from sensorflow.core import Settings
-from sensorflow.domain import utcnow
+from sensorflow.core.ports import NotificationProvider
+from sensorflow.core.runtime import Runtime
+from sensorflow.domain import SensorEvent, utcnow
+from sensorflow.storage import Database
 from sensorflow.storage.schema import notifications as outbox
 
 HOST = "127.0.0.1"
@@ -248,3 +253,65 @@ async def test_denied_login_and_redirect_exhaust_leases(receivers, db, event, mo
     assert set(receivers.posts) == {"/redirect"}
     assert len(receivers.posts["/redirect"]) == 5
     assert all(value not in caplog.text for value in (wrong, receivers.password, DETAIL, RECIPIENT))
+
+
+async def test_retry_after_restart_and_resolution(
+    receivers: Receivers,
+    db: Database,
+    event: SensorEvent,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Reopen a real outbox with one pending route. Exercise the service's periodic retry."""
+    names = ("email", "webhook", "slack", "discord")
+    settings = Settings(
+        home=tmp_path,
+        database_url=str(db.engine.url),
+        external_notifications=True,
+        auto_migrate=False,
+    )
+    routes = alert(db, event, *names)
+    assert await notifications.dispatch(db, routes) == 3
+    assert outcomes(db)["webhook"] == ("pending", 1)
+    db.close()
+
+    # Observe completions after the actual clients and the SQL transaction have finished.
+    completed: asyncio.Queue[int] = asyncio.Queue()
+
+    async def observe(storage: Database, configured: dict[str, NotificationProvider]) -> int:
+        count = await notifications.dispatch(storage, configured)
+        if count:
+            completed.put_nowait(count)
+        return count
+
+    monkeypatch.setattr("sensorflow.core.runtime.dispatch", observe)
+    runtime = Runtime(settings)
+    try:
+        async with asyncio.timeout(45):
+            await runtime.open()
+            assert await completed.get() == 1
+            assert outcomes(runtime.db)["webhook"] == ("sent", 2)
+            low = event.model_copy(
+                update={"event_id": uuid4(), "timestamp": utcnow(), "value": 1.0}
+            )
+            assert len(await runtime.ingest.submit("local", [low])) == 1
+            assert await completed.get() == 4
+            replay = await runtime.ingest.report("local", [event, low])
+            assert replay.duplicates == 2
+            with runtime.db.engine.connect() as conn:
+                rows = conn.execute(select(outbox)).all()
+                assert len(rows) == 8
+                assert all(row.status == "sent" for row in rows)
+                assert sum(row.attempts for row in rows) == 9
+    finally:
+        await runtime.close()
+
+    subjects = [SUBJECT, "SensorFlow resolved · tm1"]
+    assert [message["Subject"] for message in receivers.mail] == subjects
+    assert [message.get_content().strip() for message in receivers.mail] == [DETAIL, DETAIL]
+    texts = [f"{subject}\n{DETAIL}" for subject in subjects]
+    assert receivers.posts == {
+        "/webhook": [{"subject": key, "detail": DETAIL} for key in [SUBJECT, *subjects]],
+        "/slack": [{"text": text, "mrkdwn": False} for text in texts],
+        "/discord": [{"content": text, "allowed_mentions": {"parse": []}} for text in texts],
+    }

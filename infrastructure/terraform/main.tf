@@ -28,6 +28,7 @@ resource "helm_release" "sensorflow" {
 
   # Reference names only. User credentials and private keys stay out of state.
   values = [yamlencode({
+    autoMigrate   = var.auto_migrate
     api           = { image = var.api_image }
     dashboard     = { image = var.dashboard_image }
     runtimeSecret = var.runtime_secret

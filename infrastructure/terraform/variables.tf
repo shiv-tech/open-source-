@@ -86,6 +86,13 @@ variable "workers" {
   }
 }
 
+variable "auto_migrate" {
+  type        = bool
+  description = "Allow schema upgrades on startup. Set false for operator-managed migrations."
+  nullable    = false
+  default     = true
+}
+
 variable "service_monitor" {
   type        = bool
   description = "Enable only with the Prometheus Operator CRDs and scrape permissions."

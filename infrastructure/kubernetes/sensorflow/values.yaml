@@ -19,6 +19,8 @@ dashboard:
   resources:
     requests: {cpu: 50m, memory: 32Mi}
     limits: {cpu: 500m, memory: 128Mi}
+# Set false before starting any pod on an existing, operator-managed database.
+autoMigrate: true
 imagePullSecrets: []
 runtimeSecret: sensorflow-runtime
 workerSecret: sensorflow-worker

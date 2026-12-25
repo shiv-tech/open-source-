@@ -137,7 +137,7 @@ def test_postgres(image, event, monkeypatch, tmp_path, managed):
 
 
 def prepare_managed_archive(pg, db, tmp_path, monkeypatch, event):
-    """Use the lab server's matching client tools and its local test-only socket."""
+    """Use matching tools on the disposable server or opt into native loopback clients."""
     from pathlib import Path
 
     from alembic import command
@@ -170,12 +170,18 @@ def prepare_managed_archive(pg, db, tmp_path, monkeypatch, event):
 
     container = pg.get_wrapped_container().id
     docker = ["docker", "--host", os.environ.get("DOCKER_HOST", "unix:///var/run/docker.sock")]
-    for name in ("pg_dump", "pg_restore"):
-        path = tmp_path / name
-        cmd = [*docker, "exec", "-i", "-e", "PGUSER", "-e", "PGDATABASE", container, name]
-        path.write_text("#!/bin/sh\nexec " + shlex.join(cmd) + ' "$@"\n')
-        path.chmod(0o700)
-    monkeypatch.setenv("PATH", str(tmp_path) + os.pathsep + os.environ["PATH"])
+    if os.environ.get("SF_TEST_PG_CLIENTS") == "host":
+        assert db.engine.url.host in {"127.0.0.1", "localhost"}
+        for name in ("pg_dump", "pg_restore"):
+            version = subprocess.check_output([name, "--version"], text=True)
+            assert "(PostgreSQL) 17." in version
+    else:
+        for name in ("pg_dump", "pg_restore"):
+            path = tmp_path / name
+            cmd = [*docker, "exec", "-i", "-e", "PGUSER", "-e", "PGDATABASE", container, name]
+            path.write_text("#!/bin/sh\nexec " + shlex.join(cmd) + ' "$@"\n')
+            path.chmod(0o700)
+        monkeypatch.setenv("PATH", str(tmp_path) + os.pathsep + os.environ["PATH"])
     before = tmp_path / "before"
     report = maintenance.migrate(settings, backup_to=before)
     assert report["status"] == "upgraded" and report["journals"] == [True]

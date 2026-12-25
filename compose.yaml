@@ -22,11 +22,15 @@ x-service: &service
     driver: json-file
     options: {max-size: 10m, max-file: "3"}
 
-x-data: &data
+x-database: &database
   <<: *network
   SENSORFLOW_DATABASE_URL: postgresql+psycopg://sensorflow_app:${SF_LOCAL_DB_APP:?Run compose_setup.py}@db:5432/sensorflow
-  SENSORFLOW_REDIS_URL: redis://:${SF_LOCAL_REDIS:?Run compose_setup.py}@redis:6379/0
   SENSORFLOW_EXTERNAL_NOTIFICATIONS: "false"
+
+x-data: &data
+  <<: *database
+  SENSORFLOW_REDIS_URL: redis://:${SF_LOCAL_REDIS:?Run compose_setup.py}@redis:6379/0
+  SENSORFLOW_AUTO_MIGRATE: "${SENSORFLOW_AUTO_MIGRATE-true}"
 
 x-api: &api-image
   image: sensorflow-api:local
@@ -79,6 +83,23 @@ services:
       interval: 4s
       timeout: 3s
       retries: 10
+
+  # A manual, one-shot plan by default. Bind a private backup directory to /backups when applying.
+  maintenance:
+    <<: *service
+    profiles: ["maintenance"]
+    image: sensorflow-maintenance:local
+    build:
+      context: .
+      dockerfile: infrastructure/docker/maintenance.Dockerfile
+    user: "10001:10001"
+    read_only: true
+    environment:
+      <<: *database
+      SENSORFLOW_AUTO_MIGRATE: "false"
+    volumes:
+      - journal:/var/lib/sensorflow
+      - collector:/var/lib/collector
 
   api:
     <<: [*service, *api-image]
