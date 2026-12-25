@@ -4,6 +4,7 @@ import json
 import os
 import re
 import secrets
+import shutil
 import socket
 import ssl
 import subprocess
@@ -19,6 +20,17 @@ from websockets.sync.client import connect
 from websockets.typing import Origin
 
 ROOT = Path(__file__).resolve().parents[1]
+# Stage only the checked-in public inputs. Other files alongside them can be private.
+PUBLIC_INPUTS = (
+    "docker/role.sql",
+    "docker/mqtt-tls.sh",
+    "docker/broker.sh",
+    "docker/lab.yaml",
+    "monitoring/prometheus.yaml",
+    "monitoring/dashboards/sensorflow.json",
+    "monitoring/provisioning/dashboards/sensorflow.yaml",
+    "monitoring/provisioning/datasources/sensorflow.yaml",
+)
 PUBLISH = (
     "mosquitto_pub",
     "-h",
@@ -58,9 +70,29 @@ def eventually(check: Callable[[], bool], label: str, seconds: float = 45) -> No
     raise RuntimeError(f"Timed out waiting for {label}")
 
 
+def stage_project(folder: Path) -> Path:
+    """Give non-root services readable bind mounts under a private temporary parent."""
+    inputs = folder / "infrastructure"
+    inputs.mkdir(mode=0o700)
+    for name in PUBLIC_INPUTS:
+        source = ROOT / "infrastructure" / name
+        if source.resolve() != source or not source.is_file():
+            raise ValueError(f"Expected a regular file for the lab input {name}")
+        target = inputs / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
+        target.chmod(0o444)
+    # Grafana traverses subdirectories. Neither credentials nor the checkout change mode.
+    for path in inputs.rglob("*"):
+        if path.is_dir():
+            path.chmod(0o755)
+    return Path(shutil.copyfile(ROOT / "compose.yaml", folder / "compose.yaml"))
+
+
 class Project:
     def __init__(self, folder: Path) -> None:
         self.folder = folder
+        manifest = stage_project(folder)
         config = folder / "test.env"
         self.values = create(config) | ports()
         base = {k: v for k, v in os.environ.items() if not k.startswith(("COMPOSE_", "SF_LOCAL_"))}
@@ -69,7 +101,7 @@ class Project:
             "docker",
             "compose",
             "-f",
-            str(ROOT / "compose.yaml"),
+            str(manifest),
             "--env-file",
             str(config),
             "--project-name",
@@ -83,7 +115,7 @@ class Project:
     def run(self, *args: str, capture: bool = False) -> str:
         result = subprocess.run(
             [*self.command, *args],
-            cwd=ROOT,
+            cwd=self.folder,
             env=self.env,
             check=True,
             stdout=subprocess.PIPE if capture else None,
@@ -91,6 +123,19 @@ class Project:
             timeout=480,
         )
         return result.stdout or ""
+
+    def stop_collector(self) -> None:
+        # Compose stop itself succeeds even when Docker resorts to SIGKILL.
+        self.run("stop", "--timeout", "30", "collector")
+        state = self.run(
+            "ps", "--all", "--format", "{{.State}} {{.ExitCode}}", "collector", capture=True
+        ).strip()
+        if state != "exited 0":
+            raise RuntimeError(f"Unexpected collector shutdown state {state!r}")
+        logs = self.run("logs", "--tail", "10", "collector", capture=True)
+        if "Collection stopped." not in logs:
+            raise RuntimeError("Missing collector shutdown confirmation")
+        print("Verified collector shutdown after SIGTERM with exit code 0.", flush=True)
 
     def monitor(self) -> None:
         prom = f"http://127.0.0.1:{self.values['SF_PROM_PORT']}"
@@ -239,6 +284,7 @@ def main() -> None:
         try:
             project.run("up", "-d", "--no-build", "--wait", "--wait-timeout", "180")
             project.check()
+            project.stop_collector()
         except Exception:
             project.run("ps", "-a")
             raise

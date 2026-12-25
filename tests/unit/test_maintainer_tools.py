@@ -40,3 +40,68 @@ def test_architecture_comparison_identifies_the_damaged_run(tmp_path: Path) -> N
         timeout=15,
     )
     assert result.returncode and "Expected an object in arch-1.json" in result.stderr
+
+
+def test_compose_check_uses_private_snapshot_for_nonroot_mounts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import yaml
+
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    import compose_smoke as smoke
+
+    source = tmp_path / "checkout"
+    lab = tmp_path / "lab"
+    source.mkdir()
+    lab.mkdir(mode=0o700)
+    monkeypatch.setattr(smoke, "ROOT", source)
+    manifest = (ROOT / "compose.yaml").read_bytes()
+    (source / "compose.yaml").write_bytes(manifest)
+    for name in smoke.PUBLIC_INPUTS:
+        path = source / "infrastructure" / name
+        path.parent.mkdir(exist_ok=True, parents=True)
+        path.write_text(name)
+        path.chmod(0o600)
+    extra = source / "infrastructure/monitoring/provisioning/private.env"
+    extra.write_text("must not be copied")
+    project = smoke.Project(lab)
+    snapshot = Path(project.command[project.command.index("-f") + 1])
+    assert snapshot.parent == lab and snapshot.read_bytes() == manifest
+    assert (lab / "test.env").stat().st_mode & 0o077 == 0
+    assert not (lab / extra.relative_to(source)).exists()
+    for name in smoke.PUBLIC_INPUTS:
+        path = lab / "infrastructure" / name
+        assert path.read_text() == name
+        assert path.stat().st_mode & 0o777 == 0o444
+        assert (source / "infrastructure" / name).stat().st_mode & 0o777 == 0o600
+    for service in yaml.safe_load(manifest)["services"].values():
+        for mount in service.get("volumes", []):
+            relative, _, options = mount.partition(":")
+            if relative.startswith("./"):
+                target = lab / relative
+                assert options.endswith(":ro") and target.exists()
+                if target.is_dir():
+                    for child in [target, *target.rglob("*")]:
+                        if child.is_dir():
+                            assert child.stat().st_mode & 0o005 == 0o005
+
+
+def test_compose_snapshot_rejects_linked_inputs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    import compose_smoke as smoke
+
+    monkeypatch.setattr(smoke, "ROOT", tmp_path)
+    (tmp_path / "compose.yaml").touch()
+    first = tmp_path / "infrastructure" / smoke.PUBLIC_INPUTS[0]
+    first.parent.mkdir(parents=True)
+    private = tmp_path / "private"
+    private.write_text("not a lab input")
+    first.symlink_to(private)
+    lab = tmp_path / "lab"
+    lab.mkdir(mode=0o700)
+    with pytest.raises(ValueError, match="regular file"):
+        smoke.Project(lab)
+    assert not (lab / first.relative_to(tmp_path)).exists()
+    assert not (lab / "test.env").exists()

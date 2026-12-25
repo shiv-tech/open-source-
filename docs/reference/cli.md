@@ -22,6 +22,8 @@ In a checkout use `uv run --no-sync sensorflow --help` after a locked sync. In a
 | `plugins list` | List local entry-point metadata without importing plugins. |
 | `version` | Print the installed version. |
 
+On POSIX, a standalone `collect` process with the default `SIGTERM` disposition cancels its read, closes the adapter and waits for the runtime to shut down. A graceful termination prints `Collection stopped.` and exits with code zero. A completed `--count` run still reports the number of unique readings stored. Embedded callers with a custom handler retain control of the signal. Do not treat the stop message as confirmation of durable storage. Reconcile the [journal and database](../deployment/backup.md) if the database was unavailable or shutdown was interrupted.
+
 `simulate`, the three list commands for devices, sensors and alerts, `alerts faults`, `export`, `replay`, `retention`, `journal` and `status` accept `--demo` to select demonstration storage. Use the same current directory or absolute `SENSORFLOW_HOME` across commands. Most operations address `local`. An explicit organization on `init` does not switch other CLI commands.
 
 ## A bounded test

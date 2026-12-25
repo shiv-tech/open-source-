@@ -2,6 +2,20 @@
 
 This tutorial runs a private, single-host lab. You need Python 3.12 or newer for credential generation, Docker with BuildKit, Compose v2 with environment-backed secrets and free loopback ports. The tested Compose version was 2.40.3. The Python-only [local demo](first-sensor.md) is smaller.
 
+## Check file access
+
+Manual Compose runs bind-mount public SQL, shell and monitoring files. The containers read them as unprivileged users. On Linux a checkout made with `umask 077` can leave `role.sql` and `mqtt-tls.sh` at mode `0600`. A new database can then fail to initialize, or `mqtt-init` can exit with code 2.
+
+For the automated check, `make compose-test` stages the public inputs itself. For a **new manual lab** in this situation, use a private parent and a separate checkout of your committed revision. Run this from the repository root. Only the clone runs with a different umask.
+
+```sh
+lab=$(mktemp -d "$HOME/sensorflow-lab.XXXXXX") &&
+  (umask 022 && git clone --no-local . "$lab/source") &&
+  cd "$lab/source"
+```
+
+Keep that directory and its credentials for the lifetime of the lab. Leave private keys, `.sensorflow` and existing checkout permissions alone. If an existing project fails, preserve its matching credentials and volumes before troubleshooting. Do not initialize a replacement over existing data.
+
 ## Prepare the lab
 
 From a fresh repository root, run the setup utility once. It uses OS randomness and refuses to overwrite an existing file. Keep the file and the corresponding volumes together. Losing it does not reset existing database or Grafana credentials.
@@ -46,11 +60,13 @@ Open `http://127.0.0.1:19090/targets` to check the scrape. Grafana at `http://12
 docker compose --env-file .sensorflow/compose.env --profile mqtt-lab --profile monitoring down
 ```
 
-This leaves the named volumes in place. Repeat the appropriate `up` command to resume. Recreate services before certificate expiry and check the new fingerprint. The startup scripts renew certificates when less than one day remains. Check [backups](../deployment/backup.md) before deleting or moving data. Local volumes include key material, the journal and persisted broker data.
+The collector receives `SIGTERM` on shutdown. Give it time to disconnect, drain work already accepted by ingestion and close its journal. Allow for the configured adapter timeout and any pending database work when setting a stop deadline. Forced termination can leave uncommitted data. Inspect the journal and reconcile event IDs after an unclean stop.
+
+The `down` command above keeps named volumes. Repeat the appropriate `up` command to resume. Recreate services before certificate expiry and check the new fingerprint. The startup scripts renew certificates when less than one day remains. Check [backups](../deployment/backup.md) before deleting or moving data. Local volumes include key material, the journal and persisted broker data.
 
 ## Reproduce the integration check
 
-From a development checkout with built images and the development dependencies installed, use `uv run --no-sync python scripts/compose_smoke.py`. It creates a uniquely named project, independent random credentials and loopback ports. It verifies non-root process users, certificate validation, session and CSRF behavior, static assets, the live socket, synthetic MQTT acquisition, SQL history after API restart, Prometheus scraping and all Grafana panel queries. It removes only the test project and its volumes. This check needs Docker and sufficient disk for several service images.
+From a development checkout with built images and the development dependencies installed, use `uv run --no-sync python scripts/compose_smoke.py`. It creates a uniquely named project, independent random credentials and loopback ports. The test copies only the eight public bind-mount inputs listed in `scripts/compose_smoke.py` into its private temporary directory. It rejects linked inputs, preserves the originals and keeps credentials separate. When adding a bind mount, update `PUBLIC_INPUTS` and rerun `tests/unit/test_maintainer_tools.py`. It verifies non-root process users, certificate validation, session and CSRF behavior, static assets, the live socket, synthetic MQTT acquisition, SQL history after API restart, Prometheus scraping and all Grafana panel queries. The check stops the collector and requires exit code zero and the completion message. A successful `docker compose stop` alone can hide a forced kill. It removes only the test project and its volumes. This check needs Docker and sufficient disk for several service images.
 
 When an HTTPS-inspecting network supplies its own trusted CA, the Dockerfiles accept a temporary BuildKit secret containing an approved PEM trust bundle. Supply the same option to each manual build and then use `up --no-build`. Keep certificate verification on.
 

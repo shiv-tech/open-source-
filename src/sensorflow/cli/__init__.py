@@ -240,17 +240,15 @@ def collect(
     """Read an explicitly authorized source. Stop at COUNT messages or Ctrl-C."""
     import asyncio
 
-    from sensorflow.protocols.collect import collect as run_source
-    from sensorflow.protocols.collect import load_source
-
-    configure_logging()
+    from sensorflow.cli.collector import run_collector
     from sensorflow.protocols import DriverUnavailable
 
+    configure_logging()
     try:
-        saved = asyncio.run(run_source(load_source(file), count=count))
+        saved = asyncio.run(run_collector(file, count))
     except DriverUnavailable as exc:
         raise typer.BadParameter(str(exc)) from exc
-    typer.echo(f"Stored {saved} unique readings.")
+    typer.echo("Collection stopped." if saved is None else f"Stored {saved} unique readings.")
 
 
 @cli.command("export")

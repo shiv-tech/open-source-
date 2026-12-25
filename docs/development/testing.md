@@ -37,6 +37,8 @@ Run `uv run --no-sync pytest -q tests/unit/test_maintenance_evidence.py tests/in
 
 Run `uv run --no-sync pytest -q tests/integration/test_observability.py tests/integration/test_kafka.py -m 'not infrastructure'` after installing the optional libraries. The fixtures force database errors during registration, auditing and worker readiness. A failed registration returns a sanitized 409 or 503. A failed audit after a committed registration preserves that registration and logs the request ID. During a database outage, worker readiness returns 503 while liveness remains available. The tests also check recovery.
 
+On POSIX, `uv run --no-sync pytest -q tests/integration/test_collector_shutdown.py tests/unit/test_maintainer_tools.py` exercises a standalone collector against a loopback WebSocket, checks that a committed reading and receipt survive a stop request, and verifies the Compose check's private files. This subset runs without a Docker daemon. The [full stack check](../tutorials/docker.md#reproduce-the-integration-check) also checks the collector's exit status inside Docker.
+
 ## Optional services and coverage
 
 ```sh

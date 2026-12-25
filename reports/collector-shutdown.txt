@@ -1,0 +1,64 @@
+SensorFlow • local collector shutdown during the Compose lab
+
+The unmodified CLI from 504fd3929cbd274ebce039d9f76756a1f74cc69c was the
+container's PID 1. A check that only examined the Compose command's status
+had succeeded even though the collector exited with code 137. The next API
+image included the CLI changes in this commit. The dashboard was unchanged.
+The public bind-mount staging fix was in use for both runs. The lab has one
+synthetic MQTT fixture, a local broker, TLS and disposable PostgreSQL storage.
+Both runs checked stored data and the session after restarting the API.
+
+Before, the collector stopped during "docker compose down --timeout 30".
+After, it stopped during "docker compose stop --timeout 30 collector", before
+removing the project. Both sent SIGTERM. Compare each first signal 15 with
+the corresponding die timestamp. Docker names the signal event "kill" even
+when it sends a graceful stop request. All timestamps are Unix nanoseconds.
+
+Before
+TimeNano action container signal exitCode
+1798217844293546725 kill sf-test-d884753c999d9148-collector-1 15 <no value>
+1798217874328795315 kill sf-test-d884753c999d9148-collector-1 9 <no value>
+1798217874497231888 stop sf-test-d884753c999d9148-collector-1 <no value> <no value>
+1798217874500594087 die sf-test-d884753c999d9148-collector-1 <no value> 137
+
+After
+TimeNano action container signal exitCode
+1798218187947794766 start sf-test-e5175511a9f9be3c-collector-1 <no value> <no value>
+1798218219376039034 kill sf-test-e5175511a9f9be3c-collector-1 15 <no value>
+1798218219890799795 stop sf-test-e5175511a9f9be3c-collector-1 <no value> <no value>
+1798218219894515278 die sf-test-e5175511a9f9be3c-collector-1 <no value> 0
+
+Elapsed to die in these two runs
+Before 30.207047362 seconds, SIGKILL after the grace period, exit 137
+After   0.518476244 seconds, exit 0, "Collection stopped." seen in the logs
+
+This is one observation per image. It does not establish a latency bound.
+The regression requires exit 0 and the CLI confirmation, with no timing gate.
+The WebSocket subprocess test separately checks a normal close code and the
+reading and receipt in SQLite after a controlled stop.
+
+Reproduce with an isolated Docker host, from the repository root
+  make install-all
+  make docker-images compose-test
+
+Local adaptation on the test host
+  The API and dashboard used temporary image tags to preserve :local.
+  Builds supplied the trusted local CA as a BuildKit secret.
+  Docker Compose used a copy of compose.yaml with only image tags changed.
+  The host used umask 077. The test fixture source files were mode 0600.
+  The project was removed and the test volumes and network were absent.
+
+To collect only the lifecycle fields during a local test, start this first
+  docker events --filter type=container --filter label=com.docker.compose.service=collector \
+    --format '{{.TimeNano}} {{.Action}} {{.Actor.Attributes.name}} {{.Actor.Attributes.signal}} {{.Actor.Attributes.exitCode}}' \
+    | awk '$3~/collector-1$/&&($2=="kill"||$2=="die"||$2=="stop"||$2=="start"||$2=="oom"){print}'
+
+Restrict output to the unique test project name. The records above were
+queried after the run with its project filter. A bounded daemon event buffer
+can omit earlier events such as start. Streaming during the check avoids this.
+
+SHA-256 of the changed command and checks
+765e8eaa57ac8258d64ba9985b0853ac6d19af2831ce2370b274c92a9f822b12  src/sensorflow/cli/__init__.py
+aaf0854df6d1cc441f6d4f715b8ba6b218758e12bf8bea4743e2ecce7ef2f8b4  src/sensorflow/cli/collector.py
+98629f6d1deb5ea434c7c681088db5da86e658454ada9d26d002ac320f3fdd7d  scripts/compose_smoke.py
+09ebeb395d61342dd2acb7e53fc2ee27b52c31667de5572e3b6efeff743448ee  tests/integration/test_collector_shutdown.py
