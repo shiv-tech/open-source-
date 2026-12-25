@@ -1,10 +1,15 @@
 """Run packaged revisions under the caller's database connection."""
 
 from pathlib import Path
+from threading import Lock
 
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import Connection, text
+
+# Alembic exposes a process-global EnvironmentContext proxy. Protect it
+# even for concurrent SDK callers using different database files.
+_migrations = Lock()
 
 
 def upgrade(connection: Connection) -> None:
@@ -14,7 +19,8 @@ def upgrade(connection: Connection) -> None:
     config = Config()
     config.set_main_option("script_location", str(Path(__file__).with_name("migrations")))
     config.attributes["connection"] = connection
-    command.upgrade(config, "head")
+    with _migrations:
+        command.upgrade(config, "head")
 
 
 def enable_timescale(connection: Connection) -> None:

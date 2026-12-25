@@ -151,7 +151,7 @@ def verify_logical_restore(pg, source, timescale, retained):
     destination = Database(pg.get_connection_url().rsplit("/", 1)[0] + "/sf_recovery")
     try:
         with source.engine.connect() as original, destination.engine.connect() as restored:
-            assert restored.scalar(text("SELECT version_num FROM alembic_version")) == "0001"
+            assert restored.scalar(text("SELECT version_num FROM alembic_version")) == "0003"
             for table in metadata.sorted_tables:
                 query = select(table).order_by(*table.primary_key.columns)
                 assert restored.execute(query).all() == original.execute(query).all(), table.name
@@ -319,3 +319,273 @@ def test_registration_chunks_fit_driver_limits_and_rollback_together(db):
     db.register("local", [], batch)
     db.register("local", [], batch)
     assert len(db.list_sensors("local")) == len(batch) + 1
+
+
+def populated_migration(db, event):
+    """Round-trip an existing 0001 database, including active and disabled rules."""
+    from pathlib import Path
+
+    from alembic import command
+    from alembic.config import Config
+
+    import sensorflow.storage
+    from sensorflow.analytics.detectors import Detector
+    from sensorflow.storage.schema import notifications, rule_state
+
+    settings = Settings()
+    for org in ("local", "other"):
+        db.initialize(org)
+        db.register(
+            org,
+            [Device(id="mill", name="Mill")],
+            [
+                SensorDefinition(
+                    id="tm1",
+                    device_id="mill",
+                    name="Temperature",
+                    sensor_type="temperature",
+                    unit="C",
+                )
+            ],
+        )
+        service.create_rule(
+            db,
+            org,
+            Rule(
+                id="watch",
+                name="Offline",
+                sensor_id="tm1",
+                kind="offline",
+                threshold=5,
+                enabled=org == "local",
+            ),
+        )
+        service.create_rule(
+            db,
+            org,
+            Rule(
+                id="high",
+                name="High",
+                sensor_id="tm1",
+                kind="high",
+                threshold=5 if org == "local" else 50,
+                escalate_after=4,
+            ),
+        )
+        save_pipeline(
+            db, org, Pipeline(sensor_id="tm1", detector=Detector(method="static", upper=5))
+        )
+        db.commit(org, [event], settings)
+    with db.engine.begin() as conn:
+        cfg = Config()
+        cfg.attributes["connection"] = conn
+        cfg.set_main_option(
+            "script_location", str(Path(sensorflow.storage.__file__).parent / "migrations")
+        )
+        command.downgrade(cfg, "0001")
+        assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0001"
+        assert "next_check_at" not in {c["name"] for c in inspect(conn).get_columns("rule_state")}
+        assert "ix_anomaly_time" not in {
+            i["name"] for i in inspect(conn).get_indexes("measurements")
+        }
+        assert conn.scalar(text("SELECT count(*) FROM measurements")) == 2
+        assert conn.scalar(text("SELECT count(*) FROM notifications")) == 1
+    db.initialize()
+    with db.engine.connect() as conn:
+        assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0003"
+        pending = conn.execute(
+            select(rule_state.c.org_id, rule_state.c.rule_id).where(
+                rule_state.c.next_check_at.is_not(None)
+            )
+        ).all()
+        assert sorted(pending) == [("local", "high"), ("local", "watch")]
+        assert "ix_anomaly_time" in {i["name"] for i in inspect(conn).get_indexes("measurements")}
+        assert "ix_rule_due" in {i["name"] for i in inspect(conn).get_indexes("rule_state")}
+    when = event.received_at + timedelta(seconds=10)
+    if db.engine.dialect.name == "postgresql":
+        # Simulate a busy worker. A timer sweep skips the locked row and returns
+        # the remainder. The skipped deadline must still be eligible afterward.
+        with db.engine.begin() as holder:
+            holder.execute(
+                select(rule_state)
+                .where(rule_state.c.org_id == "local", rule_state.c.rule_id == "high")
+                .with_for_update()
+            ).one()
+            with ThreadPoolExecutor(max_workers=1) as executor:
+                partial = executor.submit(service.tick, db, "local", when).result(timeout=8)
+            assert len(partial) == 1
+        assert len(service.tick(db, "local", when)) == 1
+    else:
+        assert len(service.tick(db, "local", when)) == 2
+    assert not service.tick(db, "other", when)
+    assert not service.tick(db, "local", when)
+    assert {a.rule_id: a.severity for a in service.list_alerts(db, "local")} == {
+        "watch": "warning",
+        "high": "critical",
+    }
+    assert not service.list_alerts(db, "other")
+    with db.engine.connect() as conn:
+        assert set(conn.scalars(select(notifications.c.kind))) == {"opened", "escalated"}
+    for org in ("local", "other"):
+        assert db.history(org, anomalies=True)[0].raw == event
+        assert db.commit(org, [event], settings).duplicates == 1
+
+
+def test_existing_sqlite_deadlines_and_anomaly_index(tmp_path, event):
+    db = Database(f"sqlite:///{tmp_path}/upgrade.db")
+    try:
+        populated_migration(db, event)
+        with db.engine.connect() as conn:
+            plan = conn.execute(
+                text(
+                    "EXPLAIN QUERY PLAN SELECT * FROM measurements WHERE org_id=:tenant "
+                    "AND explanation IS NOT NULL ORDER BY timestamp DESC,event_id DESC LIMIT 100"
+                ),
+                {"tenant": "local"},
+            ).all()
+        assert "ix_anomaly_time" in str(plan) and "USE TEMP" not in str(plan)
+    finally:
+        db.close()
+
+
+@pytest.mark.infrastructure
+@pytest.mark.parametrize("image", ["postgres:17-alpine", "timescale/timescaledb:2.22.1-pg17"])
+def test_existing_postgres_deadlines_and_anomaly_index(image, event, monkeypatch):
+    with postgres_lab(image, monkeypatch) as pg:
+        db = Database(pg.get_connection_url())
+        try:
+            db.initialize()
+            if "timescale" in image:
+                with db.engine.begin() as conn:
+                    conn.execute(text("CREATE EXTENSION IF NOT EXISTS timescaledb"))
+                    enable_timescale(conn)
+            populated_migration(db, event)
+            check_sensor_availability(db, monkeypatch)
+        finally:
+            db.close()
+
+
+def check_sensor_availability(db, monkeypatch):
+    from datetime import UTC, datetime
+    from types import SimpleNamespace
+
+    from sensorflow.api import metrics
+    from sensorflow.storage.schema import sensor_state
+
+    now = datetime(2026, 2, 2, 0, 0, 0, 900999, tzinfo=UTC)
+    monkeypatch.setattr(metrics, "utcnow", lambda: now)
+    runtime = SimpleNamespace(db=db)
+    previous_live, previous_total = metrics.availability(runtime, None)
+    assert metrics.availability(runtime, "empty") == (0, 0)
+    # Straddle midnight. The SQL expression must keep fractional precision at
+    # both the ten-second floor and four times the configured interval.
+    cases = [
+        (5.25, -1),
+        (1, 0),
+        (1, 10_000_000),
+        (1, 10_000_001),
+        (5.25, 21_000_000),
+        (5.25, 21_000_001),
+        (5.25, None),
+        (2.5, 10_000_001),
+    ]
+    for org, entries in [("factory", cases), ("another", cases[:2])]:
+        db.initialize(org)
+        db.register(
+            org,
+            [Device(id="mill", name="Mill")],
+            [
+                SensorDefinition(
+                    id=f"tm{i}",
+                    device_id="mill",
+                    name="Temp",
+                    sensor_type="temperature",
+                    unit="C",
+                    interval=rate,
+                )
+                for i, (rate, _) in enumerate(entries)
+            ],
+        )
+        with db.engine.begin() as conn:
+            conn.execute(
+                sensor_state.insert(),
+                [
+                    {
+                        "org_id": org,
+                        "sensor_id": f"tm{i}",
+                        "last_seen": now - timedelta(microseconds=age),
+                        "state": {},
+                    }
+                    for i, (_, age) in enumerate(entries)
+                    if age is not None
+                ],
+            )
+    assert metrics.availability(runtime, "factory") == (3, 8)
+    assert metrics.availability(runtime, "another") == (1, 2)
+    assert metrics.availability(runtime, None) == (previous_live + 4, previous_total + 10)
+
+
+def test_availability_boundaries_and_scope(db, monkeypatch):
+    check_sensor_availability(db, monkeypatch)
+
+
+def test_failed_sqlite_upgrade_leaves_no_partially_applied_ddl(db):
+    """A crash between ADD COLUMN and the version update must allow a retry."""
+    from pathlib import Path
+
+    from alembic import command
+    from alembic.config import Config
+    from sqlalchemy import event as sql_events
+
+    import sensorflow.storage
+
+    config = Config()
+    config.set_main_option(
+        "script_location", str(Path(sensorflow.storage.__file__).with_name("migrations"))
+    )
+    with db.engine.begin() as conn:
+        config.attributes["connection"] = conn
+        command.downgrade(config, "0001")
+
+    def fail_index(_conn, _cursor, statement, *_):
+        if "CREATE INDEX ix_anomaly_time" in statement:
+            raise RuntimeError("simulated index failure")
+
+    sql_events.listen(db.engine, "before_cursor_execute", fail_index)
+    try:
+        with pytest.raises(RuntimeError, match="index failure"):
+            db.initialize()
+    finally:
+        sql_events.remove(db.engine, "before_cursor_execute", fail_index)
+    with db.engine.connect() as conn:
+        assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0001"
+        assert "next_check_at" not in {c["name"] for c in inspect(conn).get_columns("rule_state")}
+    db.initialize()
+    with db.engine.connect() as conn:
+        assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0003"
+        assert not compare_metadata(MigrationContext.configure(conn), metadata)
+    assert db.sensor("local", "tm1") is not None
+
+
+def test_concurrent_sdk_initialization_preserves_all_organizations(db, tmp_path):
+    from threading import Barrier
+
+    from sensorflow.storage.schema import organizations
+
+    barrier = Barrier(4)
+
+    def initialize(i):
+        target = db if i % 2 == 0 else Database(f"sqlite:///{tmp_path}/sdk{i}.db")
+        try:
+            barrier.wait(timeout=10)
+            target.initialize(f"org{i}")
+            with target.engine.connect() as conn:
+                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0003"
+        finally:
+            if target is not db:
+                target.close()
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(initialize, range(4)))
+    with db.engine.connect() as conn:
+        assert set(conn.scalars(select(organizations.c.id))) == {"local", "org0", "org2"}

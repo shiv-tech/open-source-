@@ -185,7 +185,7 @@ class Worker:
             return
         self.runtime.metrics.received.inc(len(records))
         recent = self.runtime.metrics.recent[self.settings.kafka_org]
-        recent.throughput.append((monotonic(), len(records)))
+        recent.received(len(records))
         entries: list[tuple[Any, SensorEvent]] = []
         for record in records:
             try:

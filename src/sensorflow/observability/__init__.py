@@ -16,7 +16,7 @@ from sensorflow.core import Settings
 @dataclass
 class Recent:
     start: float = field(default_factory=time.monotonic)
-    throughput: deque[tuple[float, int]] = field(default_factory=lambda: deque(maxlen=8192))
+    throughput: deque[tuple[int, int]] = field(default_factory=lambda: deque(maxlen=100))
     latency: deque[float] = field(default_factory=lambda: deque(maxlen=512))
     inserted: int = 0
     duplicates: int = 0
@@ -25,10 +25,18 @@ class Recent:
     recovered: int = 0
     reconnects: int = 0
 
+    def received(self, count: int) -> None:
+        """Aggregate into 100 ms bins instead of evicting samples during bursts."""
+        tick = int(time.monotonic() * 10)
+        if self.throughput and self.throughput[-1][0] == tick:
+            count += self.throughput.pop()[1]
+        self.throughput.append((tick, count))
+
     def rate(self) -> float:
         now = time.monotonic()
         age = max(1.0, min(now - self.start, 10.0))
-        return round(sum(n for stamp, n in tuple(self.throughput) if now - stamp <= 10) / age, 2)
+        cutoff = int(now * 10) - 100
+        return round(sum(n for tick, n in self.throughput if tick > cutoff) / age, 2)
 
 
 class Telemetry:

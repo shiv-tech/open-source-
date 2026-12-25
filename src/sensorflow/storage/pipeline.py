@@ -36,7 +36,7 @@ def list_pipelines(db: Database, org: str) -> list[Pipeline]:
 
 
 def save_pipeline(db: Database, org: str, config: Pipeline) -> Pipeline:
-    with db.engine.begin() as conn:
+    with db.mutation() as conn:
         unit = conn.scalar(
             select(sensors.c.unit)
             .where(sensors.c.org_id == org, sensors.c.id == config.sensor_id)

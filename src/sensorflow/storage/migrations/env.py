@@ -9,6 +9,15 @@ from sensorflow.storage.schema import metadata
 
 
 def migrate(conn: Connection) -> None:
+    # sqlite3 legacy transaction control does not begin on DDL. Reserve the
+    # writer before Alembic reads its version or a failed ALTER can survive
+    # while the corresponding version update rolls back.
+    if conn.dialect.name == "sqlite":
+        driver = conn.connection.driver_connection
+        if driver is None:
+            raise RuntimeError("SQLite connection closed during migration")
+        if not driver.in_transaction:
+            conn.exec_driver_sql("BEGIN IMMEDIATE")
     context.configure(
         connection=conn,
         target_metadata=metadata,

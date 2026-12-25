@@ -123,6 +123,14 @@ Index(
     measurements.c.event_id,
 )
 Index("ix_org_time", measurements.c.org_id, measurements.c.timestamp, measurements.c.event_id)
+Index(
+    "ix_anomaly_time",
+    measurements.c.org_id,
+    measurements.c.timestamp,
+    measurements.c.event_id,
+    sqlite_where=measurements.c.explanation.is_not(None),
+    postgresql_where=measurements.c.explanation.is_not(None),
+)
 
 
 def key() -> Column[str]:
@@ -253,7 +261,16 @@ rule_state = Table(
     tenant(),
     Column("rule_id", String(64), primary_key=True),
     Column("state", JSON, nullable=False),
+    Column("next_check_at", UtcTime),
     ForeignKeyConstraint(["org_id", "rule_id"], ["alert_rules.org_id", "alert_rules.id"]),
+)
+Index(
+    "ix_rule_due",
+    rule_state.c.org_id,
+    rule_state.c.next_check_at,
+    rule_state.c.rule_id,
+    sqlite_where=rule_state.c.next_check_at.is_not(None),
+    postgresql_where=rule_state.c.next_check_at.is_not(None),
 )
 alerts = Table(
     "alert_history",

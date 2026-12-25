@@ -1,6 +1,7 @@
 """Synchronous database adapter. The runtime calls it on a worker thread."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from datetime import datetime
 from itertools import batched
 from typing import Any, Literal
@@ -102,6 +103,17 @@ class Database:
         with self.engine.begin() as conn:
             upgrade(conn)
             add_once(conn, organizations, [{"id": org, "name": org}], "id")
+
+    @contextmanager
+    def mutation(self) -> Iterator[Connection]:
+        """Serialize read-modify-write transitions before the first SQLite SELECT.
+
+        PostgreSQL callers use explicit row locks instead. SQLite ignores FOR UPDATE.
+        """
+        with self.engine.begin() as conn:
+            if conn.dialect.name == "sqlite":
+                conn.exec_driver_sql("BEGIN IMMEDIATE")
+            yield conn
 
     def ping(self) -> bool:
         with self.engine.connect() as conn:

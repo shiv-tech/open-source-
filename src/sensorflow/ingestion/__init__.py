@@ -102,7 +102,7 @@ class Ingestor:
     async def report(self, org: str, events: Sequence[SensorEvent]) -> Result:
         result = Result()
         self.metrics.received.inc(len(events))
-        self.metrics.recent[org].throughput.append((time.monotonic(), len(events)))
+        self.metrics.recent[org].received(len(events))
         if events and not self.ready.is_set():
             await self.wait_ready()
         chunk_size = min(self.settings.batch_size, self.settings.buffer_limit)

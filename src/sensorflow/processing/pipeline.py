@@ -98,7 +98,9 @@ def transform(
         steps.append(f"sequence_gap={raw.sequence_number - state.last_sequence - 1}")
     if late:
         steps.append("out_of_order")
-    window = state.window
+    # Only mean and median consume a sample window. EMA uses last_filtered.
+    smooth_window = config.smoothing in {"mean", "median"}
+    window = state.window if smooth_window else ()
     valid = not late and raw.quality == Quality.GOOD
     assessment: Assessment | None = None
     for stage in STAGES:
@@ -120,7 +122,8 @@ def transform(
         if stage == "smooth" and value is not None and valid:
             if not math.isfinite(value):
                 raise ValueError("non-finite pipeline output")
-            window = (*window, value)[-config.window :]
+            if smooth_window:
+                window = (*window, value)[-config.window :]
             if config.smoothing == "mean":
                 value = fmean(window)
             elif config.smoothing == "median":
@@ -158,6 +161,12 @@ def transform(
     )
     if late:
         return row, original
+    # Assessment only consults the configured prior window. Trim snapshots from
+    # older installations on the next ordered commit, even for a missing sample.
+    history = state.values
+    if valid and value is not None:
+        history = (*history, value)
+    history = () if config.detector.method == "static" else history[-config.detector.window :]
     new = StreamState(
         revision=config.revision,
         watermark=raw.timestamp,
@@ -165,7 +174,7 @@ def transform(
         last_sequence=raw.sequence_number,
         last_run=run,
         window=window,
-        values=(*state.values, value)[-256:] if valid and value is not None else state.values,
+        values=history,
         last_filtered=value if valid else state.last_filtered,
     )
     return row, new

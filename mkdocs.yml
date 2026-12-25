@@ -63,6 +63,7 @@ nav:
           - Durability: decisions/0003-durable-acceptance.md
           - Kafka: decisions/0004-separate-stream-acceptance.md
           - Replay and leases: decisions/0005-replay-and-leases.md
+          - Indexed advisory work: decisions/0006-indexed-advisory-work.md
   - Operations:
       - Backup and restore: deployment/backup.md
       - Distributed monitoring: deployment/distributed.md

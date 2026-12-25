@@ -2,25 +2,47 @@
 
 import secrets
 import statistics
+from datetime import UTC, datetime, timedelta
 from importlib.util import find_spec
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
 from prometheus_client import CONTENT_TYPE_LATEST
-from sqlalchemy import and_, select
+from sqlalchemy import BigInteger, and_, case, cast, extract, func, literal, select
 
 from sensorflow.api.context import Current, identify
 from sensorflow.core.runtime import Runtime
 from sensorflow.domain import utcnow
-from sensorflow.storage.schema import sensor_state, sensors
+from sensorflow.storage.schema import UtcTime, sensor_state, sensors
 
 router = APIRouter()
 
 
 def availability(runtime: Runtime, org: str | None) -> tuple[int, int]:
+    # Count in the destination. Returning every joined row to Python made a
+    # scrape allocate an object and a datetime for each sensor on every worker.
     now = utcnow()
-    query = select(sensors.c.interval, sensor_state.c.last_seen).select_from(
+    seen = sensor_state.c.last_seen
+    interval = sensors.c.interval
+    if runtime.db.engine.dialect.name == "sqlite":
+        # SQLite UtcTime uses YYYY-MM-DD HH:MM:SS.ffffff. Julian days round at
+        # submillisecond boundaries. Extract integer seconds and micros separately.
+        epoch = (now - datetime(1970, 1, 1, tzinfo=UTC)) // timedelta(microseconds=1)
+        secs = cast(func.strftime("%s", func.substr(seen, 1, 19)), BigInteger)
+        micros = cast(func.substr(seen, 21, 6), BigInteger)
+        within_interval = (epoch - secs * 1_000_000 - micros) / 1_000_000.0 <= interval * 4
+    else:
+        within_interval = extract("epoch", literal(now, type_=UtcTime()) - seen) <= interval * 4
+    # The ten-second floor avoids date arithmetic in the common fast-sensor case.
+    alive = case(
+        (seen.is_(None), None),
+        (seen > now, None),
+        (seen >= now - timedelta(seconds=10), 1),
+        (and_(interval > 2.5, within_interval), 1),
+        else_=None,
+    )
+    query = select(func.count(alive), func.count()).select_from(
         sensors.outerjoin(
             sensor_state,
             and_(
@@ -31,12 +53,8 @@ def availability(runtime: Runtime, org: str | None) -> tuple[int, int]:
     if org:
         query = query.where(sensors.c.org_id == org)
     with runtime.db.engine.connect() as conn:
-        rows = list(conn.execute(query))
-    return sum(
-        1
-        for interval, seen in rows
-        if seen and 0 <= (now - seen).total_seconds() <= max(10, 4 * interval)
-    ), len(rows)
+        online, total = conn.execute(query).one()
+    return online, total
 
 
 @router.get("/api/v1/system/metrics")

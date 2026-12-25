@@ -58,6 +58,8 @@ def inspect_archives(folder: Path) -> Path:
         for file in (
             "py.typed",
             "storage/migrations/versions/0001_baseline.py",
+            "storage/migrations/versions/0002_rule_deadlines.py",
+            "storage/migrations/versions/0003_anomaly_history.py",
             "api/monitor.html",
             "api/reference.html",
             "web/index.html",
