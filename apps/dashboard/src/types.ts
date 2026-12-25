@@ -68,6 +68,14 @@ export interface Metrics {
   total_sensors: number;
   buffered: number;
   failed_batches_events: number;
+  undated_buffered_events: number;
+  oldest_buffered_seconds: number | null;
+  rules_due: number;
+  rule_lateness_seconds: number | null;
+  timer_faults: number;
+  notifications_pending: number;
+  oldest_notification_seconds: number | null;
+  notifications_failed: number;
   batch_latency_ms: number | null;
   queue_depth: number;
   queue_limit: number;

@@ -24,9 +24,17 @@ Choose **Switch to light theme** in the header for a higher-brightness workspace
 | Pipelines | Calibrate, convert, handle gaps, smooth and choose a detector. Save a new revision for future events. Recheck thresholds after changing units. |
 | Simulator | Choose and start a seeded scenario. Pause, resume, stop or reset only the generator. Stored history persists. |
 | Reports & exports | Download CSV or JSON and optionally Parquet. Replay an uncompressed CSV, JSON or JSONL event archive. Duplicate IDs are skipped while receipts exist. |
-| System health | Check ingestion rate, memory, CPU, queue usage, availability and failed events. |
+| System health | Check throughput, memory, CPU, availability, journal age, delayed rules and notification delivery. |
 | User management | Add and manage organization users and review recent mutation audit entries. Available to administrators. |
 | Settings | Set theme and update cadence in the current browser. Authenticated engineers and administrators can issue and revoke keys. |
+
+## Investigate a backlog
+
+Open **System health**. The local journal and rule counts refer to your organization. CPU and memory refer to the serving process. A five-second refresh samples each source separately. Never add the counts to estimate unique events.
+
+- **Empty** means there is no active batch or pending delivery. **Unknown** alongside buffered events means an age cannot be established. Undated entries from older journal versions keep the age unknown until they drain.
+- **Longest delay** measures the oldest due rule deadline. A rule awaiting repair may have a future retry even when no checks are due. Follow the [repair procedure](operations.md#repair-a-deferred-check).
+- **Oldest pending** measures time since notification creation. It includes retries and leased work. Check failed notifications separately. Before a resend, reconcile the original delivery ID with the operator.
 
 ## Live display and reconnects
 

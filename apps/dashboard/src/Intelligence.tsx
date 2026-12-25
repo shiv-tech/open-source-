@@ -1,14 +1,21 @@
 import { useState } from "react";
 import { Activity, ArrowRight, Info, Play, RefreshCw } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
-import { format } from "./format";
+import { format, stamp } from "./format";
 import { request, useResource } from "./api";
 import { type Plant } from "./plant";
-import { type Sensor, type Reading } from "./types";
-import type { Projection, Version, Prediction } from "./types";
-import { NoSensor, useSensor } from "./Analysis";
-import { Heading, Loading, Empty, Failure, Select, Status } from "./components";
-import { Metric } from "./Operations";
+import type { Sensor, Reading, Projection, Version, Prediction } from "./types";
+import { NoSensor, useSensor } from "./Sensors";
+import {
+  RegistryOptions,
+  Heading,
+  Loading,
+  Empty,
+  Failure,
+  Select,
+  Status,
+  Metric,
+} from "./components";
 import { field, Form, usePost } from "./Forms";
 
 export function AnomaliesPage({ plant }: { plant: Plant }) {
@@ -26,11 +33,7 @@ export function AnomaliesPage({ plant }: { plant: Plant }) {
       >
         <Select label="Filter anomalies" value={id} onChange={choose}>
           <option value="">All sensors</option>
-          {plant.sensors.map((s) => (
-            <option value={s.id} key={s.id}>
-              {s.name}
-            </option>
-          ))}
+          <RegistryOptions items={plant.sensors} />
         </Select>
         <button onClick={() => void events.refetch()}>
           <RefreshCw size={15} />
@@ -96,9 +99,7 @@ export function AnomaliesPage({ plant }: { plant: Plant }) {
                 <tbody>
                   {items.map((r) => (
                     <tr key={r.raw.event_id}>
-                      <td className="mono">
-                        {r.raw.timestamp.slice(0, 19).replace("T", " ")}
-                      </td>
+                      <td className="mono">{stamp(r.raw.timestamp)}</td>
                       <td>
                         <a href={"#sensors/" + r.raw.sensor_id}>
                           {r.raw.sensor_id}
@@ -255,8 +256,7 @@ function Inference({ version, sensor }: { version: Version; sensor: Sensor }) {
         </span>
       </div>
       <p>
-        {version.created_at.slice(0, 19).replace("T", " ")} UTC · Version{" "}
-        {version.id.slice(0, 8)}
+        {stamp(version.created_at)} UTC · Version {version.id.slice(0, 8)}
       </p>
       <dl>
         <dt>Train / calibration / test</dt>
@@ -320,143 +320,153 @@ function Inference({ version, sensor }: { version: Version; sensor: Sensor }) {
     </section>
   );
 }
-function Experiments({ plant, sensor }: { plant: Plant; sensor: Sensor }) {
-  const models = useResource<Version[]>("models?limit=100");
+function Training({
+  sensor,
+  plant,
+  pick,
+}: {
+  sensor: Sensor;
+  plant: Plant;
+  pick: (id: string) => void;
+}) {
   const [source, choose] = useState("synthetic");
   const [algorithm, setAlgorithm] = useState("linear_regression");
+
+  const train = usePost<Version>((data) => pick(data.id));
+  const recent = plant.series.get(sensor.id)?.at(-1)?.raw.value;
+
+  return (
+    <section className="panel padded">
+      <h2>Model experiment</h2>
+      <p>
+        Compare one-step forecasts or outlier scores on a chronological holdout.
+        Synthetic results cannot establish industrial reliability.
+      </p>
+      <Form
+        label="Train version"
+        busy={train.isPending}
+        error={train.error}
+        onSubmit={(f) =>
+          train.mutate({
+            path: "models/train",
+            body: {
+              sensor_id: sensor.id,
+              source,
+              algorithm,
+              seed: Number(field(f, "seed")),
+              samples: Number(field(f, "samples")),
+              ...(f.has("confidence")
+                ? { confidence: Number(field(f, "confidence")) }
+                : {}),
+              ...(source === "synthetic"
+                ? {
+                    center: Number(field(f, "center")),
+                    spread: Number(field(f, "spread")),
+                  }
+                : {}),
+            },
+          })
+        }
+      >
+        <label>
+          Source
+          <Select value={source} onChange={choose} label="Training source">
+            <option value="synthetic">Seeded synthetic series</option>
+            <option value="history">Recent raw history</option>
+          </Select>
+        </label>
+        <label>
+          Algorithm
+          <Select value={algorithm} onChange={setAlgorithm} label="Algorithm">
+            {[
+              "linear_regression",
+              "random_forest",
+              "persistence",
+              "isolation_forest",
+              "local_outlier_factor",
+            ].map((a) => (
+              <option key={a} value={a}>
+                {a.replaceAll("_", " ")}
+              </option>
+            ))}
+          </Select>
+        </label>
+        <label>
+          Samples
+          <input
+            type="number"
+            required
+            name="samples"
+            defaultValue={source === "synthetic" ? 600 : 100}
+            key={source}
+            min={100}
+            max={5000}
+          />
+        </label>
+        <label>
+          Seed
+          <input
+            type="number"
+            required
+            name="seed"
+            min={0}
+            max={4294967295}
+            defaultValue={42}
+          />
+        </label>
+        {source === "synthetic" && (
+          <>
+            <label>
+              Center ({sensor.unit})
+              <input
+                type="number"
+                step="any"
+                name="center"
+                defaultValue={Number((recent ?? 25).toFixed(2))}
+                required
+              />
+            </label>
+            <label>
+              Spread ({sensor.unit})
+              <input
+                type="number"
+                step="any"
+                name="spread"
+                min={0.000001}
+                defaultValue={1}
+                required
+              />
+            </label>
+          </>
+        )}
+        {["local_outlier_factor", "isolation_forest"].includes(algorithm) && (
+          <label>
+            Confidence
+            <input
+              type="number"
+              name="confidence"
+              step="any"
+              min=".8"
+              max=".9999"
+              defaultValue=".975"
+              required
+            />
+          </label>
+        )}
+      </Form>
+    </section>
+  );
+}
+function Experiments({ plant, sensor }: { plant: Plant; sensor: Sensor }) {
+  const models = useResource<Version[]>("models?limit=100");
   const [modelId, pick] = useState("");
   const available = models.data?.filter((m) => m.sensor_id === sensor.id) ?? [];
   const selected = available.find((m) => m.id === modelId) ?? available[0];
-  const train = usePost<Version>((data) => pick(data.id));
-  const recent = plant.series.get(sensor.id)?.at(-1)?.raw.value;
+
   return (
     <>
       {plant.configure && (
-        <section className="panel padded">
-          <h2>Model experiment</h2>
-          <p>
-            Compare one-step forecasts or outlier scores on a chronological
-            holdout. Synthetic results cannot establish industrial reliability.
-          </p>
-          <Form
-            label="Train version"
-            busy={train.isPending}
-            error={train.error}
-            onSubmit={(f) =>
-              train.mutate({
-                path: "models/train",
-                body: {
-                  sensor_id: sensor.id,
-                  source,
-                  algorithm,
-                  seed: Number(field(f, "seed")),
-                  samples: Number(field(f, "samples")),
-                  ...(f.has("confidence")
-                    ? { confidence: Number(field(f, "confidence")) }
-                    : {}),
-                  ...(source === "synthetic"
-                    ? {
-                        center: Number(field(f, "center")),
-                        spread: Number(field(f, "spread")),
-                      }
-                    : {}),
-                },
-              })
-            }
-          >
-            <label>
-              Source
-              <Select value={source} onChange={choose} label="Training source">
-                <option value="synthetic">Seeded synthetic series</option>
-                <option value="history">Recent raw history</option>
-              </Select>
-            </label>
-            <label>
-              Algorithm
-              <Select
-                value={algorithm}
-                onChange={setAlgorithm}
-                label="Algorithm"
-              >
-                {[
-                  "linear_regression",
-                  "random_forest",
-                  "persistence",
-                  "isolation_forest",
-                  "local_outlier_factor",
-                ].map((a) => (
-                  <option key={a} value={a}>
-                    {a.replaceAll("_", " ")}
-                  </option>
-                ))}
-              </Select>
-            </label>
-            <label>
-              Samples
-              <input
-                type="number"
-                required
-                name="samples"
-                defaultValue={source === "synthetic" ? 600 : 100}
-                key={source}
-                min={100}
-                max={5000}
-              />
-            </label>
-            <label>
-              Seed
-              <input
-                type="number"
-                required
-                name="seed"
-                min={0}
-                max={4294967295}
-                defaultValue={42}
-              />
-            </label>
-            {source === "synthetic" && (
-              <>
-                <label>
-                  Center ({sensor.unit})
-                  <input
-                    type="number"
-                    step="any"
-                    name="center"
-                    defaultValue={Number((recent ?? 25).toFixed(2))}
-                    required
-                  />
-                </label>
-                <label>
-                  Spread ({sensor.unit})
-                  <input
-                    type="number"
-                    step="any"
-                    name="spread"
-                    min={0.000001}
-                    defaultValue={1}
-                    required
-                  />
-                </label>
-              </>
-            )}
-            {["local_outlier_factor", "isolation_forest"].includes(
-              algorithm,
-            ) && (
-              <label>
-                Confidence
-                <input
-                  type="number"
-                  name="confidence"
-                  step="any"
-                  min=".8"
-                  max=".9999"
-                  defaultValue=".975"
-                  required
-                />
-              </label>
-            )}
-          </Form>
-        </section>
+        <Training sensor={sensor} plant={plant} pick={pick} />
       )}
       <section className="panel padded">
         <h2>Model registry</h2>

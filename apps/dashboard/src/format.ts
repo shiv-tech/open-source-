@@ -7,3 +7,5 @@ export const format = (n: number | null | undefined, digits = 2) =>
         minimumFractionDigits: digits,
         maximumFractionDigits: digits,
       });
+
+export const stamp = (time: string) => time.slice(0, 19).replace("T", " ");

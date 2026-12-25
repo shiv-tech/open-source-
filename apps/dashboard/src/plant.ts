@@ -15,6 +15,36 @@ import { bySensor } from "./readings";
 
 export const registryLimit = 5000;
 
+function indexRegistry(devices: Device[], sensors: Sensor[]) {
+  const deviceById = new Map(devices.map((device) => [device.id, device]));
+  const sensorById = new Map(sensors.map((sensor) => [sensor.id, sensor]));
+  const inputsByDevice = new Map<string, Sensor[]>();
+  for (const sensor of sensors) {
+    const inputs = inputsByDevice.get(sensor.device_id) ?? [];
+    inputs.push(sensor);
+    inputsByDevice.set(sensor.device_id, inputs);
+  }
+  return { devices, sensors, deviceById, sensorById, inputsByDevice };
+}
+
+function useRegistry(
+  devices: Device[] | undefined,
+  sensors: Sensor[] | undefined,
+  selected: string[] | undefined,
+) {
+  const registry = useMemo(
+    () => indexRegistry(devices ?? [], sensors ?? []),
+    [devices, sensors],
+  );
+  const preferredSensors = useMemo(() => {
+    const configured = (selected ?? [])
+      .map((id) => registry.sensorById.get(id))
+      .filter((sensor) => sensor !== undefined);
+    return configured.length ? configured : registry.sensors;
+  }, [registry, selected]);
+  return { ...registry, preferredSensors };
+}
+
 export function usePlant(refresh: number, user: User) {
   const client = useQueryClient();
   const { connected, recent } = useLiveFeed(refresh);
@@ -29,6 +59,11 @@ export function usePlant(refresh: number, user: User) {
   const metrics = useResource<Metrics>("system/metrics", 5000);
   const alerts = useResource<Episode[]>("alerts?status=open&limit=100", 5000);
   const simulator = useResource<Simulator>("simulator", 5000);
+  const registry = useRegistry(
+    devices.data,
+    sensors.data,
+    simulator.data?.sensor_ids,
+  );
   const control = useMutation({
     mutationFn: ({ action, scenario }: { action: Action; scenario?: string }) =>
       request<Simulator>(
@@ -53,8 +88,7 @@ export function usePlant(refresh: number, user: User) {
     metricsError: metrics.error,
     openAlerts: alerts.data ?? [],
     refresh,
-    devices: devices.data ?? [],
-    sensors: sensors.data ?? [],
+    ...registry,
     sim: simulator.data,
     control,
     series,

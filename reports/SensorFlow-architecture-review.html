@@ -1099,7 +1099,7 @@
 </tr>
 <tr>
 <td>Read path</td>
-<td><code>api/metrics.py</code>, <code>observability/__init__.py</code> and repository <code>apps/dashboard/src/api.ts</code> expose current rates, durable history and read-only live views. Counts and event-time queries have different freshness from sockets and cache hits.</td>
+<td><code>api/metrics.py</code>, <code>observability/__init__.py</code> and the dashboard's <code>api.ts</code>, <code>plant.ts</code> and <code>live.ts</code> expose current rates, durable history and read-only live views. Counts and event-time queries have different freshness from sockets and cache hits.</td>
 </tr>
 <tr>
 <td>Deployment</td>
@@ -1204,7 +1204,7 @@
 </tr>
 <tr>
 <td>Browser</td>
-<td>The initial dashboard searched up to 5,000 entries and 1,200 shared readings. The <a href="#registry">updated directory</a> pages 50 rows at a time and fetches sensor-specific history. Open episodes use pages of 100.</td>
+<td>The initial dashboard searched up to 5,000 entries and 1,200 shared readings. The <a href="#registry">updated directory</a> pages 50 rows at a time and fetches sensor-specific history. Open episodes use pages of 100. A per-session cache holds indexed registry summaries. In-flight history reads preserve newer live frames.</td>
 <td>Overview and selectors remain capped and labeled. Substring searches can scan the tenant. The browser can miss live frames. Reconcile by ID before relying on an inventory or alert history.</td>
 </tr>
 <tr>

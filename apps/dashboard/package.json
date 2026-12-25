@@ -13,8 +13,8 @@
     "test": "vitest run",
     "lint": "eslint .",
     "e2e": "playwright test",
-    "format": "prettier --write src tests scripts *.ts *.html *.json --ignore-path .prettierignore",
-    "format:check": "prettier --check src tests scripts *.ts *.html *.json --ignore-path .prettierignore"
+    "format": "prettier --write src tests scripts *.js *.ts *.html *.json --ignore-path .prettierignore",
+    "format:check": "prettier --check src tests scripts *.js *.ts *.html *.json --ignore-path .prettierignore"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.5",

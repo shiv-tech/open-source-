@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import {
   AlertCircle,
   ChevronDown,
@@ -87,6 +87,23 @@ export function Select({
     </div>
   );
 }
+// Registry lists change far less often than the live measurement feed.
+export const RegistryOptions = memo(function RegistryOptions({
+  items,
+  exclude,
+}: {
+  items: readonly { id: string; name: string }[];
+  exclude?: string;
+}) {
+  return items.map((item) =>
+    item.id === exclude ? null : (
+      <option value={item.id} key={item.id}>
+        {item.name}
+      </option>
+    ),
+  );
+});
+
 export function SensorSelect({
   items,
   id,
@@ -100,11 +117,7 @@ export function SensorSelect({
 }) {
   return (
     <Select label={label} value={id} onChange={choose}>
-      {items.map((s) => (
-        <option value={s.id} key={s.id}>
-          {s.name}
-        </option>
-      ))}
+      <RegistryOptions items={items} />
     </Select>
   );
 }
@@ -166,5 +179,28 @@ export function Status({ text }: { text: string }) {
       <i />
       {text}
     </span>
+  );
+}
+
+export function Metric({
+  label,
+  value,
+  note,
+  icon,
+}: {
+  label: string;
+  value: ReactNode;
+  note?: ReactNode;
+  icon?: ReactNode;
+}) {
+  return (
+    <section className="panel metric">
+      <span>
+        {icon}
+        {label}
+      </span>
+      <strong>{value}</strong>
+      {note && <small>{note}</small>}
+    </section>
   );
 }

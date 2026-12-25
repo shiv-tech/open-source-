@@ -14,6 +14,7 @@ import {
   TooltipComponent,
   DataZoomComponent,
 } from "echarts/components";
+import { eventTime } from "./readings";
 import { clock } from "./format";
 import { type Reading } from "./types";
 
@@ -63,6 +64,29 @@ export function Chart({
     />
   );
 }
+export const chartDefaults = {
+  animation: false,
+  useUTC: true,
+  aria: { enabled: true },
+  grid: { left: 15, right: 15, top: 12, bottom: 10, containLabel: true },
+  tooltip: {
+    trigger: "axis",
+    renderMode: "richText",
+    confine: true,
+    backgroundColor: "#132232",
+    borderColor: "#304559",
+    textStyle: { color: "#e7ecf1", fontSize: 12 },
+  },
+  dataZoom: [
+    {
+      type: "inside",
+      filterMode: "none",
+      zoomOnMouseWheel: "ctrl",
+      moveOnMouseMove: true,
+    },
+  ],
+};
+
 export type Trace = {
   name: string;
   unit: string;
@@ -79,17 +103,10 @@ export function Trend({
   const { label } = usePalette();
   const option = useMemo(
     () => ({
-      animation: false,
-      useUTC: true,
-      aria: { enabled: true },
+      ...chartDefaults,
       grid: { left: 12, right: 10, top: 18, bottom: 4, containLabel: true },
       tooltip: {
-        trigger: "axis",
-        renderMode: "richText",
-        confine: true,
-        backgroundColor: "#132232",
-        borderColor: "#304559",
-        textStyle: { color: "#e7ecf1", fontSize: 12 },
+        ...chartDefaults.tooltip,
         axisPointer: {
           type: "line",
           lineStyle: { color: "#718194", type: "dashed" },
@@ -125,14 +142,6 @@ export function Trend({
           lineStyle: { color: "rgba(136,159,185,.17)", type: "dashed" },
         },
       })),
-      dataZoom: [
-        {
-          type: "inside",
-          filterMode: "none",
-          zoomOnMouseWheel: "ctrl",
-          moveOnMouseMove: true,
-        },
-      ],
       series: traces.map(({ name, color, rows, unit }, i) => ({
         id: name + String(i),
         name,
@@ -156,10 +165,7 @@ export function Trend({
             ],
           },
         },
-        data: rows.map((r) => [
-          Date.parse(r.raw.timestamp),
-          r.unit === unit ? r.value : null,
-        ]),
+        data: rows.map((r) => [eventTime(r), r.unit === unit ? r.value : null]),
       })),
     }),
     [traces, label],

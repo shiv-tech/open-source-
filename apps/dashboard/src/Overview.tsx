@@ -4,50 +4,46 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   ArrowRight,
-  Activity,
   Factory,
   Fan,
-  Gauge,
-  Thermometer,
-  Zap,
   Waves,
   Cog,
-  Wind,
   Maximize2,
   Minimize2,
   SlidersHorizontal,
-  Radio,
 } from "lucide-react";
 import { type Plant } from "./plant";
 import { type Sensor } from "./types";
-import { format, clock } from "./format";
+import { format } from "./format";
 import { Empty, Heading, PauseButton, Status, health } from "./components";
 import { Sparkline, Trend } from "./Charts";
 
-export function signalIcon(type: string) {
-  return (
-    (
-      {
-        temperature: Thermometer,
-        pressure: Gauge,
-        vibration: Activity,
-        rotational_speed: Gauge,
-        current: Zap,
-        power: Zap,
-        voltage: Zap,
-        flow_rate: Waves,
-        humidity: Wind,
-      } as Record<string, typeof Activity>
-    )[type] ?? Radio
-  );
+import { Measurements, signalIcon } from "./Sensors";
+import { eventTime } from "./readings";
+
+function change(
+  now: number | null | undefined,
+  previous: number | null | undefined,
+) {
+  if (now == null || previous == null || previous === 0) return null;
+  return (100 * (now - previous)) / Math.abs(previous);
 }
 
-export function activeSensors(plant: Plant) {
-  const selected = plant.sim?.sensor_ids ?? [];
-  const configured = selected
-    .map((id) => plant.sensors.find((s) => s.id === id))
-    .filter((s): s is Sensor => !!s);
-  return configured.length ? configured : plant.sensors;
+function Difference({ diff, accent }: { diff: number | null; accent: string }) {
+  if (diff === null) return null;
+  const Icon = diff >= 0 ? ArrowUpRight : ArrowDownRight;
+  const direction = diff < 0 ? "Down " : diff > 0 ? "Up " : "Unchanged ";
+  return (
+    <span
+      className="difference"
+      title="Change over 15 observations"
+      style={{ color: accent }}
+    >
+      <Icon size={14} />
+      <span className="sr-only">{direction}</span>
+      {format(Math.abs(diff), 1)}%
+    </span>
+  );
 }
 
 function Card({
@@ -65,10 +61,7 @@ function Card({
   const latest = data.at(-1),
     now = latest?.value,
     prev = data.at(-16)?.value;
-  const diff =
-    now != null && prev != null && prev !== 0
-      ? (100 * (now - prev)) / Math.abs(prev)
-      : null;
+  const diff = change(now, prev);
   const Icon = signalIcon(sensor.sensor_type),
     accent = color(index);
   return (
@@ -85,31 +78,15 @@ function Card({
       <div className="value-line">
         <strong>{format(now, sensor.unit === "rpm" ? 0 : 2)}</strong>
         <span className="unit">{latest?.unit ?? sensor.unit}</span>
-        {diff !== null && (
-          <span
-            className="difference"
-            title="Change over 15 observations"
-            style={{ color: accent }}
-          >
-            {diff >= 0 ? (
-              <ArrowUpRight size={14} />
-            ) : (
-              <ArrowDownRight size={14} />
-            )}
-            <span className="sr-only">
-              {diff < 0 ? "Down " : diff > 0 ? "Up " : "Unchanged "}
-            </span>
-            {format(Math.abs(diff), 1)}%
-          </span>
-        )}
+        <Difference diff={diff} accent={accent} />
       </div>
       <Sparkline rows={data} color={accent} id={sensor.id} />
     </a>
   );
 }
-export function Equipment({ plant }: { plant: Plant }) {
-  const { devices, sensors, series } = plant;
-  const active = new Set(activeSensors(plant).map((s) => s.device_id));
+function Equipment({ plant }: { plant: Plant }) {
+  const { devices, inputsByDevice, series } = plant;
+  const active = new Set(plant.preferredSensors.map((s) => s.device_id));
   const displayed = devices.filter((d) => active.has(d.id));
   return (
     <section className="panel equipment">
@@ -121,7 +98,7 @@ export function Equipment({ plant }: { plant: Plant }) {
       </div>
       {!displayed.length && <Empty>No equipment registered</Empty>}
       {displayed.slice(0, 5).map((d) => {
-        const inputs = sensors.filter((s) => s.device_id === d.id);
+        const inputs = inputsByDevice.get(d.id) ?? [];
         const states = inputs.map((s) =>
           health(s, series.get(s.id)?.at(-1), plant),
         );
@@ -149,66 +126,7 @@ export function Equipment({ plant }: { plant: Plant }) {
     </section>
   );
 }
-export function Measurements({
-  plant,
-  limit = 8,
-  sensorId,
-}: {
-  plant: Plant;
-  limit?: number;
-  sensorId?: string;
-}) {
-  const items = plant.rows
-    .filter((r) => !sensorId || r.raw.sensor_id === sensorId)
-    .slice(-limit)
-    .reverse();
-  if (!items.length) return <Empty>Waiting for a reading</Empty>;
-  return (
-    <div className="table-wrap">
-      <table className="measurements">
-        <thead>
-          <tr>
-            <th>Time (UTC)</th>
-            <th>Sensor</th>
-            <th>Device</th>
-            <th>Value</th>
-            <th>Quality</th>
-            <th>Source</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map(({ raw, value, unit }) => (
-            <tr key={raw.event_id}>
-              <td className="mono">{clock(raw.timestamp)}</td>
-              <td>
-                <a href={"#sensors/" + raw.sensor_id}>
-                  {plant.sensors.find((s) => s.id === raw.sensor_id)?.name ??
-                    raw.sensor_id}
-                </a>
-              </td>
-              <td>
-                {plant.devices.find((d) => d.id === raw.device_id)?.name ??
-                  raw.device_id}
-              </td>
-              <td className="mono bright">
-                {format(value)} {unit}
-              </td>
-              <td>
-                <Status text={raw.quality} />
-              </td>
-              <td className="capitalize">
-                {raw.source_protocol === "simulator"
-                  ? "Simulated"
-                  : raw.source_protocol}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-export function Trends({ plant, items }: { plant: Plant; items: Sensor[] }) {
+function Trends({ plant, items }: { plant: Plant; items: Sensor[] }) {
   const { color } = usePalette();
   const [seconds, range] = useState(60);
   const [visible, show] = useState([0, 1]);
@@ -224,7 +142,7 @@ export function Trends({ plant, items }: { plant: Plant; items: Sensor[] }) {
     .map((index) => {
       const sensor = items[index];
       const rows = (plant.series.get(sensor.id) ?? []).filter(
-        (r) => Date.parse(r.raw.timestamp) >= end - seconds * 1000,
+        (r) => eventTime(r) >= end - seconds * 1000,
       );
       return {
         name: sensor.name,
@@ -295,24 +213,23 @@ export function Trends({ plant, items }: { plant: Plant; items: Sensor[] }) {
   );
 }
 
+function overviewSubtitle(plant: Plant, items: Sensor[], simulated: boolean) {
+  return simulated &&
+    plant.sim?.sensor_ids.some((id) => items.some((s) => s.id === id))
+    ? plant.sim.name + " · " + plant.sim.sensor_ids.length + " virtual sensors"
+    : "Registered sensors";
+}
+
 export default function Overview({ plant }: { plant: Plant }) {
-  const items = activeSensors(plant).slice(0, 4);
+  const items = plant.preferredSensors.slice(0, 4);
   const simulated = items.some(
-    (s) => plant.devices.find((d) => d.id === s.device_id)?.simulated,
+    (s) => plant.deviceById.get(s.device_id)?.simulated,
   );
   return (
     <>
       <Heading
         title="Overview"
-        subtitle={
-          simulated &&
-          plant.sim?.sensor_ids.some((id) => items.some((s) => s.id === id))
-            ? plant.sim.name +
-              " · " +
-              plant.sim.sensor_ids.length +
-              " virtual sensors"
-            : "Registered sensors"
-        }
+        subtitle={overviewSubtitle(plant, items, simulated)}
       >
         {plant.sim?.enabled && (
           <>

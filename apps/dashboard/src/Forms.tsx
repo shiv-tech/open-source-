@@ -9,7 +9,7 @@ import { Plus, X } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { request } from "./api";
 import { type Plant } from "./plant";
-import { Failure, Empty } from "./components";
+import { RegistryOptions, Failure, Empty } from "./components";
 
 export function usePost<T>(done?: (response: T) => void) {
   const client = useQueryClient();
@@ -17,9 +17,7 @@ export function usePost<T>(done?: (response: T) => void) {
     mutationFn: ({ path, body }: { path: string; body?: unknown }) =>
       request<T>(path, body ?? {}),
     onSuccess: (data) => {
-      void client.invalidateQueries({
-        predicate: (q) => q.queryKey[0] !== "auth/me",
-      });
+      void client.invalidateQueries();
       done?.(data);
     },
   });
@@ -168,15 +166,10 @@ export function RegistryForm({
                   <label>
                     Device
                     <select name="device" defaultValue={device}>
-                      {device &&
-                        !plant.devices.some((d) => d.id === device) && (
-                          <option value={device}>{device}</option>
-                        )}
-                      {plant.devices.map((d) => (
-                        <option key={d.id} value={d.id}>
-                          {d.name}
-                        </option>
-                      ))}
+                      {device && !plant.deviceById.has(device) && (
+                        <option value={device}>{device}</option>
+                      )}
+                      <RegistryOptions items={plant.devices} />
                     </select>
                   </label>
                   <label>
@@ -318,5 +311,28 @@ export function Login() {
         </Form>
       </section>
     </div>
+  );
+}
+
+export function timeRange(f: FormData) {
+  const params = new URLSearchParams();
+  for (const k of ["start", "end"]) {
+    const date = field(f, k);
+    if (date) params.set(k, new Date(date + "Z").toISOString());
+  }
+  return params;
+}
+export function TimeFields() {
+  return (
+    <>
+      <label>
+        From (UTC)
+        <input type="datetime-local" step="1" name="start" />
+      </label>
+      <label>
+        Until, exclusive (UTC)
+        <input type="datetime-local" step="1" name="end" />
+      </label>
+    </>
   );
 }

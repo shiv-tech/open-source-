@@ -1,5 +1,5 @@
 import { usePalette } from "./palette";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { RegistryForm } from "./Forms";
 import {
@@ -24,7 +24,7 @@ import {
   Status,
   health,
 } from "./components";
-import { signalIcon, Measurements } from "./Overview";
+import { signalIcon, Measurements } from "./Sensors";
 import { Trend } from "./Charts";
 
 export function Directory({
@@ -42,8 +42,7 @@ export function Directory({
 }
 
 function SensorPage({ plant, id }: { plant: Plant; id: string }) {
-  const { color } = usePalette();
-  const current = plant.sensors.find((s) => s.id === id);
+  const current = plant.sensorById.get(id);
   const detail = useResource<Sensor>(
     "sensors/" + encodeURIComponent(id),
     false,
@@ -61,12 +60,23 @@ function SensorPage({ plant, id }: { plant: Plant; id: string }) {
     ) : (
       <Loading />
     );
-  const rows = mergeReadings(
-    history.data ?? [],
-    plant.series.get(id) ?? [],
-    1200,
-  );
+  return <SensorDetail plant={plant} sensor={sensor} history={history} />;
+}
+
+function SensorDetail({
+  plant,
+  sensor,
+  history,
+}: {
+  plant: Plant;
+  sensor: Sensor;
+  history: ReturnType<typeof useResource<Reading[]>>;
+}) {
+  const { color } = usePalette();
+  const { id } = sensor;
+  const rows = mergeReadings(history.data ?? [], plant.series.get(id) ?? []);
   const last = rows.at(-1);
+  const unit = last?.unit ?? sensor.unit;
   return (
     <>
       <a className="link" href="#sensors">
@@ -91,7 +101,7 @@ function SensorPage({ plant, id }: { plant: Plant; id: string }) {
       <section className="panel plot">
         <div className="panel-head">
           <h2>
-            {format(last?.value)} {last?.unit ?? sensor.unit}
+            {format(last?.value)} {unit}
           </h2>
           <span>{last ? clock(last.raw.timestamp) + " UTC" : ""}</span>
         </div>
@@ -100,7 +110,7 @@ function SensorPage({ plant, id }: { plant: Plant; id: string }) {
             traces={[
               {
                 name: sensor.name,
-                unit: last?.unit ?? sensor.unit,
+                unit,
                 rows,
                 color: color(0),
               },
@@ -116,17 +126,14 @@ function SensorPage({ plant, id }: { plant: Plant; id: string }) {
         <div className="panel-head">
           <h2>Recent measurements</h2>
         </div>
-        <Measurements
-          plant={{ ...plant, rows, sensors: [sensor] }}
-          sensorId={id}
-        />
+        <Measurements plant={plant} rows={rows} sensor={sensor} />
       </section>
     </>
   );
 }
 
 function DevicePage({ plant, id }: { plant: Plant; id: string }) {
-  const current = plant.devices.find((d) => d.id === id);
+  const current = plant.deviceById.get(id);
   const detail = useResource<Device[]>(
     "devices?device_id=" + encodeURIComponent(id) + "&limit=1",
     false,
@@ -158,8 +165,7 @@ type RegistryProps = {
 };
 const PAGE_SIZE = 50;
 
-function Registry(props: RegistryProps) {
-  const { plant, mode, device } = props;
+function useRegistrySearch() {
   const [input, setInput] = useState("");
   const [search, setSearch] = useState("");
   const text = input.trim();
@@ -168,18 +174,26 @@ function Registry(props: RegistryProps) {
     const timer = window.setTimeout(() => setSearch(text), 250);
     return () => window.clearTimeout(timer);
   }, [search, text]);
+
+  return { input, setInput, search, pending: search !== text };
+}
+
+function registrySubtitle({ mode, plant, device }: RegistryProps) {
+  if (device) return device.location;
+  if (mode === "devices") return "Search the full device registry";
+  if (!plant.metrics) return "Search the full sensor registry";
+  return format(plant.metrics.total_sensors, 0) + " registered sensors";
+}
+
+function Registry(props: RegistryProps) {
+  const { plant, mode, device } = props;
+  const { input, setInput, search, pending } = useRegistrySearch();
   const sensors = mode === "sensors";
-  const total = sensors ? plant.metrics?.total_sensors : undefined;
-  const subtitle =
-    device?.location ??
-    (total != null
-      ? total.toLocaleString("en-US") + " registered sensors"
-      : "Search the full " + (sensors ? "sensor" : "device") + " registry");
   return (
     <>
       <Heading
         title={device?.name ?? (sensors ? "Sensor explorer" : "Devices")}
-        subtitle={subtitle}
+        subtitle={registrySubtitle(props)}
       >
         <label className="search">
           <Search size={16} />
@@ -193,7 +207,7 @@ function Registry(props: RegistryProps) {
         </label>
         <RegistryForm plant={plant} sensor={sensors} device={device?.id} />
       </Heading>
-      {search === text ? (
+      {!pending ? (
         <RegistryRows key={search} {...props} search={search} />
       ) : (
         <Loading />
@@ -202,12 +216,11 @@ function Registry(props: RegistryProps) {
   );
 }
 
-function RegistryRows({
-  plant,
-  device,
+function usePage({
   mode,
+  device,
   search,
-}: RegistryProps & { search: string }) {
+}: Omit<RegistryProps, "plant"> & { search: string }) {
   // Fetch one look-ahead row. Previous pages retain only a cursor, never a fleet-sized list.
   const [cursors, setCursors] = useState<string[]>([]);
   const params = new URLSearchParams({ limit: String(PAGE_SIZE + 1) });
@@ -226,16 +239,78 @@ function RegistryRows({
   const entries = page.data?.slice(0, PAGE_SIZE) ?? [];
   const last = entries.at(-1);
   const more = (page.data?.length ?? 0) > PAGE_SIZE;
-  const counts = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const sensor of plant.sensors)
-      map.set(sensor.device_id, (map.get(sensor.device_id) ?? 0) + 1);
-    return map;
-  }, [plant.sensors]);
-  const simulated = useMemo(
-    () => new Set(plant.devices.filter((d) => d.simulated).map((d) => d.id)),
-    [plant.devices],
+
+  return { page, entries, last, more, after, cursors, setCursors };
+}
+
+function SensorValue({ plant, sensor }: { plant: Plant; sensor: Sensor }) {
+  const row = plant.series.get(sensor.id)?.at(-1);
+  return (
+    <>
+      <span className="mono">
+        {format(row?.value)} {row?.unit ?? sensor.unit}
+      </span>
+      <Status text={row ? health(sensor, row, plant) : "No recent sample"} />
+    </>
   );
+}
+
+function DeviceCount({ plant, device }: { plant: Plant; device: Device }) {
+  const count = plant.inputsByDevice.get(device.id)?.length ?? 0;
+  return (
+    <span>
+      {plant.sensors.length >= registryLimit
+        ? "View sensors"
+        : count + " sensors"}
+    </span>
+  );
+}
+
+function RegistryEntry({
+  plant,
+  mode,
+  device,
+  item,
+}: RegistryProps & { item: Device | Sensor }) {
+  const Icon = signalIcon("sensor_type" in item ? item.sensor_type : "");
+  const virtual =
+    "simulated" in item
+      ? item.simulated
+      : (device ?? plant.deviceById.get(item.device_id))?.simulated;
+  return (
+    <a className="device" href={"#" + mode + "/" + item.id}>
+      <span className="device-icon">
+        <Icon size={19} />
+      </span>
+      <span className="device-info">
+        <b>{item.name}</b>
+        <small>
+          {item.id} · {"location" in item ? item.location : item.device_id}
+          {virtual ? " · Simulated" : ""}
+        </small>
+      </span>
+
+      {"device_id" in item ? (
+        <SensorValue plant={plant} sensor={item} />
+      ) : (
+        <DeviceCount plant={plant} device={item} />
+      )}
+      <ChevronRight size={16} />
+    </a>
+  );
+}
+
+function RegistryRows({
+  plant,
+  device,
+  mode,
+  search,
+}: RegistryProps & { search: string }) {
+  const { page, entries, last, more, after, cursors, setCursors } = usePage({
+    mode,
+    device,
+    search,
+  });
   return (
     <section className="panel registry">
       {(after || more) && (
@@ -263,47 +338,16 @@ function RegistryRows({
         <Failure error={page.error} retry={() => void page.refetch()} />
       )}
       {page.isPending && <Loading />}
-      {entries.map((item) => {
-        const s = "device_id" in item ? item : null;
-        const Icon = signalIcon(s?.sensor_type ?? "");
-        const row = s ? plant.series.get(item.id)?.at(-1) : undefined;
-        const virtual =
-          "simulated" in item
-            ? item.simulated
-            : (device?.simulated ?? simulated.has(item.device_id));
-        return (
-          <a key={item.id} className="device" href={"#" + mode + "/" + item.id}>
-            <span className="device-icon">
-              <Icon size={19} />
-            </span>
-            <span className="device-info">
-              <b>{item.name}</b>
-              <small>
-                {item.id} ·{" "}
-                {"location" in item ? item.location : item.device_id}
-                {virtual ? " · Simulated" : ""}
-              </small>
-            </span>
-            {s ? (
-              <>
-                <span className="mono">
-                  {format(row?.value)} {row?.unit ?? s.unit}
-                </span>
-                <Status
-                  text={row ? health(s, row, plant) : "No recent sample"}
-                />
-              </>
-            ) : (
-              <span>
-                {plant.sensors.length >= registryLimit
-                  ? "View sensors"
-                  : (counts.get(item.id) ?? 0) + " sensors"}
-              </span>
-            )}
-            <ChevronRight size={16} />
-          </a>
-        );
-      })}
+
+      {entries.map((item) => (
+        <RegistryEntry
+          key={item.id}
+          item={item}
+          plant={plant}
+          device={device}
+          mode={mode}
+        />
+      ))}
       {!entries.length && page.isSuccess && (
         <Empty>
           {search || after ? "No matching entries" : "No registrations yet"}

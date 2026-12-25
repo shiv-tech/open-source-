@@ -82,7 +82,7 @@ test("same-origin request forwards CSRF only on changes and expires stale sessio
   }
 });
 test("UTC date boundaries are independent of browser timezone", async () => {
-  const { timeRange } = await import("./Analysis");
+  const { timeRange } = await import("./Forms");
   const form = new FormData();
   form.set("start", "2025-01-15T13:30");
   expect(timeRange(form).get("start")).toBe("2025-01-15T13:30:00.000Z");

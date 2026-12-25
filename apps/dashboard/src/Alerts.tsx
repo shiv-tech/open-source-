@@ -1,21 +1,34 @@
 import { useState } from "react";
 import { Bell, Plus, Check, ClipboardCheck } from "lucide-react";
-import { format } from "./format";
+import { format, stamp } from "./format";
 import { useResource } from "./api";
 import { type Plant } from "./plant";
 import type { Episode, Rule, Pipeline } from "./types";
-import { Heading, Loading, Empty, Failure, Select, Status } from "./components";
+import {
+  RegistryOptions,
+  Heading,
+  Loading,
+  Empty,
+  Failure,
+  Select,
+  Status,
+} from "./components";
 import { field, Form, Modal, usePost } from "./Forms";
-import { NoSensor } from "./Analysis";
-import { activeSensors } from "./Overview";
+import { NoSensor } from "./Sensors";
+
+function thresholdUnit(kind: string, unit: string | undefined) {
+  if (kind === "offline") return "seconds";
+  if (kind === "rate") return unit + "/s";
+  return unit;
+}
 
 function NewRule({ plant, close }: { plant: Plant; close: () => void }) {
   const [kind, setKind] = useState("high");
-  const [sensorId, setSensor] = useState(activeSensors(plant)[0]?.id);
+  const [sensorId, setSensor] = useState(plant.preferredSensors[0]?.id);
   const configs = useResource<Pipeline[]>("pipelines");
   const unit =
     configs.data?.find((p) => p.sensor_id === sensorId)?.target_unit ??
-    plant.sensors.find((s) => s.id === sensorId)?.unit;
+    plant.sensorById.get(sensorId)?.unit;
   const save = usePost<Rule>(close);
   const hasThreshold = ["high", "low", "rate", "offline"].includes(kind);
   return (
@@ -56,11 +69,7 @@ function NewRule({ plant, close }: { plant: Plant; close: () => void }) {
               value={sensorId}
               onChange={(e) => setSensor(e.target.value)}
             >
-              {plant.sensors.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
+              <RegistryOptions items={plant.sensors} />
             </select>
           </label>
           <label>
@@ -83,12 +92,7 @@ function NewRule({ plant, close }: { plant: Plant; close: () => void }) {
           </label>
           {hasThreshold && (
             <label>
-              Threshold (
-              {kind === "offline"
-                ? "seconds"
-                : kind === "rate"
-                  ? unit + "/s"
-                  : unit}
+              Threshold ({thresholdUnit(kind, unit)}
               )<input name="threshold" type="number" step="any" required />
             </label>
           )}
@@ -155,13 +159,16 @@ function NewRule({ plant, close }: { plant: Plant; close: () => void }) {
     </Modal>
   );
 }
-const stamp = (t: string) => t.slice(0, 19).replace("T", " ");
-export function AlertsPage({ plant }: { plant: Plant }) {
-  const [filter, choose] = useState("");
-  const [sensor, pick] = useState("");
-  const [open, show] = useState(false);
-  const [disable, confirm] = useState<Rule | null>(null);
-  const rules = useResource<Rule[]>("alert-rules", 15000);
+
+function Timeline({
+  filter,
+  sensor,
+  operate,
+}: {
+  filter: string;
+  sensor: string;
+  operate: boolean;
+}) {
   const history = useResource<Episode[]>(
     "alerts?limit=100" +
       (filter ? "&status=" + filter : "") +
@@ -169,40 +176,9 @@ export function AlertsPage({ plant }: { plant: Plant }) {
     5000,
   );
   const transition = usePost<Episode>();
-  const toggle = usePost<Rule>(() => confirm(null));
-  const visible = rules.data?.filter((r) => !sensor || r.sensor_id === sensor);
+
   return (
     <>
-      <Heading
-        title="Alert center"
-        subtitle="Review episodes and configure advisory limits"
-      >
-        {plant.configure && (
-          <button className="primary" onClick={() => show(true)}>
-            <Plus size={15} />
-            New rule
-          </button>
-        )}
-      </Heading>
-      {open && <NewRule plant={plant} close={() => show(false)} />}
-      <div className="actions">
-        <Select label="Alert sensor" value={sensor} onChange={pick}>
-          <option value="">All sensors</option>
-          {plant.sensors.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </Select>
-        <Select label="Alert status" value={filter} onChange={choose}>
-          <option value="">All statuses</option>
-          {["Open", "Acknowledged", "Resolved"].map((v) => (
-            <option key={v} value={v.toLowerCase()}>
-              {v}
-            </option>
-          ))}
-        </Select>
-      </div>
       {transition.error && <Failure error={transition.error} />}
       <section className="panel">
         <div className="panel-head">
@@ -246,7 +222,7 @@ export function AlertsPage({ plant }: { plant: Plant }) {
                     <small>Resolved at {stamp(item.resolved_at)}</small>
                   )}
                 </div>
-                {plant.operate && item.status !== "resolved" && (
+                {operate && item.status !== "resolved" && (
                   <div className="actions">
                     {item.status === "open" && (
                       <button
@@ -279,72 +255,104 @@ export function AlertsPage({ plant }: { plant: Plant }) {
           </ol>
         )}
       </section>
+    </>
+  );
+}
+
+function RulesTable({
+  rules,
+  configure,
+  busy,
+  onToggle,
+}: {
+  rules: Rule[];
+  configure: boolean;
+  busy: boolean;
+  onToggle: (rule: Rule) => void;
+}) {
+  return (
+    <div className="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Rule</th>
+            <th>Sensor</th>
+            <th>Condition</th>
+            <th>Limit</th>
+            <th>Severity</th>
+            <th>Status</th>
+            <th>Cooldown</th>
+            {configure && <th>Action</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {rules.map((rule) => (
+            <tr key={rule.id}>
+              <td className="bright">{rule.name}</td>
+              <td>{rule.sensor_id}</td>
+              <td className="capitalize">{rule.kind}</td>
+              <td>{rule.threshold ?? "—"}</td>
+              <td>
+                <Status text={rule.severity} />
+              </td>
+              <td>
+                <Status text={rule.enabled ? "Enabled" : "Disabled"} />
+              </td>
+              <td>{rule.cooldown}s</td>
+              {configure && (
+                <td>
+                  <button disabled={busy} onClick={() => onToggle(rule)}>
+                    {rule.enabled ? "Disable" : "Enable"}
+                  </button>
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Rules({ sensor, configure }: { sensor: string; configure: boolean }) {
+  const [disable, confirm] = useState<Rule | null>(null);
+  const rules = useResource<Rule[]>("alert-rules", 15000);
+
+  const toggle = usePost<Rule>(() => confirm(null));
+  const visible = (rules.data ?? []).filter(
+    (r) => !sensor || r.sensor_id === sensor,
+  );
+
+  const setEnabled = (id: string, enabled: boolean) =>
+    toggle.mutate({
+      path: "alert-rules/" + id + "/enabled?enabled=" + enabled,
+    });
+  function change(rule: Rule) {
+    toggle.reset();
+    if (rule.enabled) confirm(rule);
+    else setEnabled(rule.id, true);
+  }
+  return (
+    <>
       <section className="panel">
         <div className="panel-head">
           <h2>Alert rules</h2>
-          <small>{visible?.length ?? 0} configured</small>
+          <small>{visible.length} configured</small>
         </div>
         {toggle.error && !disable && <Failure error={toggle.error} />}
         {rules.error ? (
           <Failure error={rules.error} retry={rules.refetch} />
         ) : rules.isPending ? (
           <Loading />
-        ) : !visible?.length ? (
+        ) : !visible.length ? (
           <Empty>No matching rules</Empty>
         ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Rule</th>
-                  <th>Sensor</th>
-                  <th>Condition</th>
-                  <th>Limit</th>
-                  <th>Severity</th>
-                  <th>Status</th>
-                  <th>Cooldown</th>
-                  {plant.configure && <th>Action</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map((rule) => (
-                  <tr key={rule.id}>
-                    <td className="bright">{rule.name}</td>
-                    <td>{rule.sensor_id}</td>
-                    <td className="capitalize">{rule.kind}</td>
-                    <td>{rule.threshold ?? "—"}</td>
-                    <td>
-                      <Status text={rule.severity} />
-                    </td>
-                    <td>
-                      <Status text={rule.enabled ? "Enabled" : "Disabled"} />
-                    </td>
-                    <td>{rule.cooldown}s</td>
-                    {plant.configure && (
-                      <td>
-                        <button
-                          disabled={toggle.isPending}
-                          onClick={() => {
-                            toggle.reset();
-                            if (rule.enabled) confirm(rule);
-                            else
-                              toggle.mutate({
-                                path:
-                                  "alert-rules/" +
-                                  rule.id +
-                                  "/enabled?enabled=true",
-                              });
-                          }}
-                        >
-                          {rule.enabled ? "Disable" : "Enable"}
-                        </button>
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <RulesTable
+            rules={visible}
+            configure={configure}
+            busy={toggle.isPending}
+            onToggle={change}
+          />
         )}
       </section>
       {disable && (
@@ -352,17 +360,52 @@ export function AlertsPage({ plant }: { plant: Plant }) {
           <p>Disabling “{disable.name}” also resolves its active episode.</p>
           <button
             disabled={toggle.isPending}
-            onClick={() =>
-              toggle.mutate({
-                path: "alert-rules/" + disable.id + "/enabled?enabled=false",
-              })
-            }
+            onClick={() => setEnabled(disable.id, false)}
           >
             Disable rule
           </button>
           {toggle.error && <Failure error={toggle.error} />}
         </Modal>
       )}
+    </>
+  );
+}
+
+export function AlertsPage({ plant }: { plant: Plant }) {
+  const [filter, choose] = useState("");
+  const [sensor, pick] = useState("");
+  const [open, show] = useState(false);
+  return (
+    <>
+      <Heading
+        title="Alert center"
+        subtitle="Review episodes and configure advisory limits"
+      >
+        {plant.configure && (
+          <button className="primary" onClick={() => show(true)}>
+            <Plus size={15} />
+            New rule
+          </button>
+        )}
+      </Heading>
+      {open && <NewRule plant={plant} close={() => show(false)} />}
+      <div className="actions">
+        <Select label="Alert sensor" value={sensor} onChange={pick}>
+          <option value="">All sensors</option>
+          <RegistryOptions items={plant.sensors} />
+        </Select>
+        <Select label="Alert status" value={filter} onChange={choose}>
+          <option value="">All statuses</option>
+          {["Open", "Acknowledged", "Resolved"].map((v) => (
+            <option key={v} value={v.toLowerCase()}>
+              {v}
+            </option>
+          ))}
+        </Select>
+      </div>
+
+      <Timeline filter={filter} sensor={sensor} operate={plant.operate} />
+      <Rules sensor={sensor} configure={plant.configure} />
     </>
   );
 }
