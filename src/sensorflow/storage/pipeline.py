@@ -192,6 +192,11 @@ def purge_history(db: Database, org: str, before: datetime) -> int:
     if before.tzinfo is None or before > utcnow():
         raise ValueError("choose an aware retention boundary in the past")
     with db.engine.begin() as conn:
+        # At READ COMMITTED a late arrival could commit between the two DELETEs.
+        # Its history would survive while its new receipt was silently removed.
+        # SQLite already holds its writer lock through the second DELETE.
+        if conn.dialect.name == "postgresql":
+            conn.exec_driver_sql("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
         deleted = conn.execute(
             delete(measurements).where(
                 measurements.c.org_id == org, measurements.c.timestamp < before

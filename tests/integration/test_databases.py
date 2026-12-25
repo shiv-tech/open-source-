@@ -246,3 +246,76 @@ async def test_journal_during_postgres_connection_outage(event, tmp_path, monkey
         finally:
             await recovery.stop()
             replacement.close()
+
+
+@pytest.mark.infrastructure
+def test_expiration_and_late_admission_share_a_cutoff_snapshot(event, monkeypatch):
+    # PostgreSQL READ COMMITTED can see a different snapshot on each DELETE.
+    # Inject a late write after history deletion and before receipt deletion.
+    from sqlalchemy import event as sql_event
+
+    with postgres_lab("postgres:17-alpine", monkeypatch) as pg:
+        db = Database(pg.get_connection_url())
+        try:
+            db.initialize()
+            db.register(
+                "local",
+                [Device(id="mill", name="Factory")],
+                [
+                    SensorDefinition(
+                        id="tm1",
+                        device_id="mill",
+                        sensor_type="temperature",
+                        name="Temperature",
+                        unit="C",
+                    )
+                ],
+            )
+            settings = Settings()
+            cutoff = utcnow() - timedelta(hours=1)
+            old = event.model_copy(update={"timestamp": cutoff - timedelta(days=1)})
+            arriving = old.model_copy(
+                update={"timestamp": cutoff - timedelta(minutes=30), "event_id": uuid4()}
+            )
+            db.commit("local", [old], settings)
+            inserted = False
+
+            @sql_event.listens_for(db.engine, "after_cursor_execute")
+            def insert_between_statements(connection, cursor, statement, *args):
+                nonlocal inserted
+                if not inserted and statement.startswith("DELETE FROM measurements"):
+                    inserted = True
+                    result = db.commit("local", [arriving], settings)
+                    assert len(result.readings) == 1
+
+            assert purge_history(db, "local", cutoff) == 1
+            assert inserted and db.count("local") == 1
+            assert db.commit("local", [arriving], settings).duplicates == 1
+            assert purge_history(db, "local", cutoff) == 1
+            assert db.count("local") == 0
+        finally:
+            db.close()
+
+
+def test_registration_chunks_fit_driver_limits_and_rollback_together(db):
+    import sqlite3
+
+    batch = [
+        SensorDefinition(
+            id=f"input-{i}",
+            device_id="mill",
+            name="Temperature",
+            sensor_type="temperature",
+            unit="C",
+        )
+        for i in range(4300)
+    ]
+    with db.engine.connect() as conn:
+        raw = conn.connection.driver_connection
+        raw.setlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER, 4000)
+    with pytest.raises(ValueError, match="conflicting sensors"):
+        db.register("local", [], [*batch, batch[0].model_copy(update={"unit": "F"})])
+    assert db.sensor("local", batch[0].id) is None
+    db.register("local", [], batch)
+    db.register("local", [], batch)
+    assert len(db.list_sensors("local")) == len(batch) + 1

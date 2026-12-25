@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping, Sequence
 from datetime import datetime
+from itertools import batched
 from typing import Any, Literal
 
 from sqlalchemy import Connection, Engine, Table, create_engine, event, func, insert, select, text
@@ -111,9 +112,11 @@ class Database:
     ) -> None:
         with self.engine.begin() as conn:
             for table, records in ((devices, device_list), (sensors, sensor_list)):
-                entries = [{"org_id": org, **entry.model_dump()} for entry in records]
-                add_once(conn, table, entries, "id")
-                if entries:
+                # Bound both the INSERT and its verification query. One transaction
+                # still rolls back every chunk on conflicts, including repeated IDs.
+                for group in batched(records, 500):
+                    entries = [{"org_id": org, **entry.model_dump()} for entry in group]
+                    add_once(conn, table, entries, "id")
                     saved = {
                         row["id"]: dict(row)
                         for row in conn.execute(
@@ -174,7 +177,7 @@ class Database:
     @staticmethod
     def validate(conn: Connection, org: str, events: Sequence[SensorEvent]) -> None:
         rows = conn.execute(
-            select(sensors).where(
+            select(sensors.c.id, sensors.c.device_id, sensors.c.sensor_type, sensors.c.unit).where(
                 sensors.c.org_id == org, sensors.c.id.in_({e.sensor_id for e in events})
             )
         ).mappings()
