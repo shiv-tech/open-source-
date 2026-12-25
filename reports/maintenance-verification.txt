@@ -1,0 +1,170 @@
+SensorFlow maintenance review
+Selected output from the local Python and Chromium runs
+
+These product IDs name the code exercised. The maintained run also
+includes the additional test_maintenance_evidence.py cases in this change.
+Both full runs used OPENBLAS_NUM_THREADS=1 and OMP_NUM_THREADS=1.
+The XML hashes identify the full reports in the local review kit.
+
+BEFORE
+------------------------------------------------------------
+revision 2443be11d0e16d9ca5d8da27c34d2deb16b63562
+src 20bcc7336cee90ec04117c4e8dea9b15ad6c5b00
+dashboard d2615e7ba0bfa37595a9c382ede220315d6c41b1
+
+make full-test
+uv run --no-sync pytest --infrastructure --performance --cov=sensorflow --cov-report=term-missing --cov-report=xml --cov-fail-under=85
+platform linux -- Python 3.12.14, pytest-9.2.0, pluggy-1.7.0
+plugins: platformdirs-4.16.0, anyio-4.16.0, cov-7.1.0, asyncio-1.5.0, locust-2.48.0, hypothesis-6.178.0
+collected 300 items
+tests/integration/test_adapters.py .......                               [  2%]
+tests/integration/test_alerts.py ........                                [  5%]
+tests/integration/test_architecture_recovery.py .................        [ 10%]
+tests/integration/test_backup.py .                                       [ 11%]
+tests/integration/test_cli_workflows.py ........                         [ 13%]
+tests/integration/test_data_api.py .......                               [ 16%]
+tests/integration/test_databases.py ............                         [ 20%]
+tests/integration/test_kafka.py .......                                  [ 22%]
+tests/integration/test_live_batches.py .......                           [ 24%]
+tests/integration/test_models.py ........                                [ 27%]
+tests/integration/test_observability.py ...                              [ 28%]
+tests/integration/test_plugins.py ....                                   [ 29%]
+tests/integration/test_process_recovery.py ..                            [ 30%]
+tests/integration/test_recovery.py ........                              [ 33%]
+tests/integration/test_registry_pages.py ...                             [ 34%]
+tests/integration/test_relay.py ..                                       [ 34%]
+tests/integration/test_resource_limits.py ........                       [ 37%]
+tests/integration/test_rule_scheduling.py ......                         [ 39%]
+tests/integration/test_security.py .........                             [ 42%]
+tests/integration/test_slice.py ..........                               [ 45%]
+tests/performance/test_workloads.py ..........                           [ 49%]
+tests/property/test_events.py .                                          [ 49%]
+tests/property/test_stream.py ..                                         [ 50%]
+tests/unit/test_anomalies.py .......                                     [ 52%]
+tests/unit/test_architecture_evidence.py .........                       [ 55%]
+tests/unit/test_bounded_state.py ..................                      [ 61%]
+tests/unit/test_capacity.py ...........                                  [ 65%]
+tests/unit/test_cli.py .                                                 [ 65%]
+tests/unit/test_domain.py ......................................         [ 78%]
+tests/unit/test_instrumentation.py ..................................... [ 90%]
+tests/unit/test_protocols.py ...................                         [ 96%]
+tests/unit/test_simulator.py ..........                                  [100%]
+TOTAL                                       4439    112   1110     70  96.61%
+Required test coverage of 85% reached. Total coverage: 96.61%
+======================= 300 passed in 400.60s (0:06:40) ========================
+<coverage version="7.18.0" timestamp="1798210109933" lines-valid="4439" lines-covered="4327" line-rate="0.9748" branches-valid="1110" branches-covered="1034" branch-rate="0.9315" complexity="0" />
+SHA256  8776061b9cce881cdbfb66c6bf14ac51bdaa573c98a28cd9ac98c5b2314a1bc7  before-coverage.xml
+
+make frontend-test e2e
+npm --prefix apps/dashboard run format:check
+npm --prefix apps/dashboard run lint
+npm --prefix apps/dashboard run typecheck
+npm --prefix apps/dashboard test
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+npm --prefix apps/dashboard run e2e
+  ✓   1 tests/accessibility.spec.ts:18:3 › accessible page structure and contrast in dark (25.9s)
+  ✓   2 tests/accessibility.spec.ts:18:3 › accessible page structure and contrast in light (35.8s)
+  ✓   3 tests/accessibility.spec.ts:45:1 › accessible sign-in (2.6s)
+  ✓   4 tests/accessibility.spec.ts:51:1 › mobile drawer handles keyboard focus, dismissal and resize (5.9s)
+  ✓   5 tests/demo.spec.ts:8:3 › monitor 1440 (7.6s)
+  ✓   6 tests/demo.spec.ts:8:3 › monitor 820 (12.8s)
+  ✓   7 tests/demo.spec.ts:8:3 › monitor 390 (12.7s)
+  ✓   8 tests/pages.spec.ts:11:3 › dashboard pages 1440 (14.6s)
+  ✓   9 tests/pages.spec.ts:11:3 › dashboard pages 820 (12.1s)
+  ✓  10 tests/pages.spec.ts:11:3 › dashboard pages 390 (13.1s)
+  ✓  11 tests/pages.spec.ts:45:1 › open a rule, acknowledge, resolve and disable it (15.7s)
+  ✓  12 tests/pages.spec.ts:67:1 › download event archives and replay them idempotently (5.7s)
+  ✓  13 tests/pages.spec.ts:92:1 › register a sensor, revise a pipeline and observe a simulated crossing (4.2s)
+  ✓  14 tests/pages.spec.ts:127:1 › inspect raw data, compare, filter, project and run a model (8.9s)
+  ✓  15 tests/pages.spec.ts:167:1 › offline API documentation, stalled stream and retry (4.3s)
+  ✓  16 tests/registry.spec.ts:6:1 › browse, search and inspect an entry beyond both summary windows (8.7s)
+  ✓  17 tests/auth.spec.ts:11:1 › administrator creates a viewer, revokes a key and signs out (5.7s)
+  17 passed (3.5m)
+
+AFTER
+------------------------------------------------------------
+revision 67c85d06805194f872b904d8284e784423d8ba2a
+src 73a9d558e3afa90cede8f2489eab5f22b9ae034f
+dashboard 7133d0ebc67a879147212df19e42995b057f8fab
+
+make full-test
+uv run --no-sync pytest --infrastructure --performance --cov=sensorflow --cov-report=term-missing --cov-report=xml --cov-fail-under=85
+platform linux -- Python 3.12.14, pytest-9.2.0, pluggy-1.7.0
+plugins: platformdirs-4.16.0, anyio-4.16.0, cov-7.1.0, asyncio-1.5.0, locust-2.48.0, hypothesis-6.178.0
+collected 414 items
+tests/integration/test_adapters.py .......                               [  1%]
+tests/integration/test_alerts.py ..........                              [  4%]
+tests/integration/test_architecture_recovery.py .................        [  8%]
+tests/integration/test_backlogs.py .....                                 [  9%]
+tests/integration/test_backup.py .                                       [  9%]
+tests/integration/test_cli_workflows.py ...........                      [ 12%]
+tests/integration/test_data_api.py ............                          [ 15%]
+tests/integration/test_databases.py .............                        [ 18%]
+tests/integration/test_dispatch.py .....                                 [ 19%]
+tests/integration/test_installed_help.py .                               [ 19%]
+tests/integration/test_kafka.py ...........                              [ 22%]
+tests/integration/test_lifecycle.py ................                     [ 26%]
+tests/integration/test_live_batches.py .............                     [ 29%]
+tests/integration/test_models.py ........                                [ 31%]
+tests/integration/test_observability.py ...                              [ 32%]
+tests/integration/test_plugins.py ....                                   [ 33%]
+tests/integration/test_process_recovery.py ..                            [ 33%]
+tests/integration/test_recovery.py ........                              [ 35%]
+tests/integration/test_registry_pages.py ...                             [ 36%]
+tests/integration/test_relay.py ...                                      [ 36%]
+tests/integration/test_resource_limits.py ..........                     [ 39%]
+tests/integration/test_rule_scheduling.py ......                         [ 40%]
+tests/integration/test_security.py .........                             [ 42%]
+tests/integration/test_slice.py ..........                               [ 45%]
+tests/integration/test_timer_faults.py ................                  [ 49%]
+tests/performance/test_workloads.py ..........                           [ 51%]
+tests/property/test_events.py .                                          [ 51%]
+tests/property/test_stream.py ...                                        [ 52%]
+tests/unit/test_anomalies.py .......                                     [ 54%]
+tests/unit/test_architecture_evidence.py .........                       [ 56%]
+tests/unit/test_bounded_state.py ....................                    [ 61%]
+tests/unit/test_capacity.py ...........                                  [ 64%]
+tests/unit/test_cli.py .                                                 [ 64%]
+tests/unit/test_domain.py .............................................. [ 75%]
+tests/unit/test_instrumentation.py ..................................... [ 84%]
+tests/unit/test_maintainer_tools.py ...                                  [ 85%]
+tests/unit/test_maintenance_evidence.py ............                     [ 87%]
+tests/unit/test_protocols.py ........................................    [ 97%]
+tests/unit/test_simulator.py ..........                                  [100%]
+TOTAL                                       5014    105   1228     75  97.05%
+Required test coverage of 85% reached. Total coverage: 97.05%
+======================= 414 passed in 374.53s (0:06:14) ========================
+<coverage version="7.18.0" timestamp="1798215723898" lines-valid="5014" lines-covered="4909" line-rate="0.9791" branches-valid="1228" branches-covered="1149" branch-rate="0.9357" complexity="0" />
+SHA256  3206c709771a0e84802b318925991ec7ca9d5cc658e75bf8a01b736db336c020  after-coverage.xml
+
+make dashboard frontend-test e2e
+npm --prefix apps/dashboard ci --ignore-scripts
+npm --prefix apps/dashboard run build
+npm --prefix apps/dashboard run format:check
+npm --prefix apps/dashboard run lint
+npm --prefix apps/dashboard run typecheck
+npm --prefix apps/dashboard test
+ Test Files  4 passed (4)
+      Tests  16 passed (16)
+npm --prefix apps/dashboard run e2e
+  ✓   1 tests/accessibility.spec.ts:18:3 › accessible page structure and contrast in dark (28.9s)
+  ✓   2 tests/accessibility.spec.ts:18:3 › accessible page structure and contrast in light (36.0s)
+  ✓   3 tests/accessibility.spec.ts:45:1 › accessible sign-in (2.6s)
+  ✓   4 tests/accessibility.spec.ts:51:1 › mobile drawer handles keyboard focus, dismissal and resize (5.2s)
+  ✓   5 tests/demo.spec.ts:8:3 › monitor 1440 (6.2s)
+  ✓   6 tests/demo.spec.ts:8:3 › monitor 820 (6.0s)
+  ✓   7 tests/demo.spec.ts:8:3 › monitor 390 (6.5s)
+  ✓   8 tests/health.spec.ts:4:1 › health distinguishes an undated journal, overdue rules, and an empty backlog (2.6s)
+  ✓   9 tests/pages.spec.ts:11:3 › dashboard pages 1440 (5.7s)
+  ✓  10 tests/pages.spec.ts:11:3 › dashboard pages 820 (5.4s)
+  ✓  11 tests/pages.spec.ts:11:3 › dashboard pages 390 (5.2s)
+  ✓  12 tests/pages.spec.ts:45:1 › open a rule, acknowledge, resolve and disable it (9.1s)
+  ✓  13 tests/pages.spec.ts:67:1 › download event archives and replay them idempotently (4.2s)
+  ✓  14 tests/pages.spec.ts:92:1 › register a sensor, revise a pipeline and observe a simulated crossing (9.7s)
+  ✓  15 tests/pages.spec.ts:127:1 › inspect raw data, compare, filter, project and run a model (7.3s)
+  ✓  16 tests/pages.spec.ts:167:1 › offline API documentation, stalled stream and retry (4.1s)
+  ✓  17 tests/pages.spec.ts:200:1 › switching filters sends only the active parameter and remembers earlier choices (7.5s)
+  ✓  18 tests/registry.spec.ts:6:1 › browse, search and inspect an entry beyond both summary windows (8.8s)
+  ✓  19 tests/auth.spec.ts:11:1 › administrator creates a viewer, revokes a key and signs out (4.9s)
+  19 passed (3.0m)

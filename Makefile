@@ -80,7 +80,7 @@ e2e:
 demo:
 	$(RUN) sensorflow demo
 
-.PHONY: diagrams docs manual-test review-evidence review-upgrade architecture-report review-test review-pdf contract audit docker-images compose-test chart terraform
+.PHONY: diagrams docs manual-test maintenance-evidence review-evidence review-upgrade architecture-report review-test review-pdf contract audit docker-images compose-test chart terraform
 diagrams:
 	$(DIAGRAMS) ci --ignore-scripts
 	$(DIAGRAMS) run render -- --check
@@ -96,7 +96,10 @@ docs:
 manual-test: docs
 	node apps/dashboard/scripts/manual.mjs
 
-review-evidence:
+maintenance-evidence:
+	$(RUN) python benchmarks/compare_maintenance.py --check
+
+review-evidence: maintenance-evidence
 	$(RUN) python benchmarks/compare_architecture.py --check
 	$(RUN) python benchmarks/compare_architecture.py benchmarks/results/checkpoints --sqlite-only --check
 	$(RUN) python benchmarks/compare_readers.py --check

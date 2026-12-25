@@ -1,0 +1,59 @@
+{
+  "mode": "dispatch",
+  "driver_sha256": "65dfc58948757ddfd00ac8107b6b2b0b3a22bebbed8ffdbd49ab5f61ac169b0e",
+  "fixture_sha256": "63a4a3889486c1dfc0d4897471a6a09ee0df2463929156a011fce5304f3427eb",
+  "environment": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "os": "Debian GNU/Linux 13 (trixie)",
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "packages": {
+      "sensorflow-industrial": "0.1.0.dev0",
+      "sqlalchemy": "2.1.10",
+      "pydantic": "2.14.4",
+      "fastapi": "0.168.4",
+      "uvicorn": "0.58.0",
+      "websockets": "15.0.1",
+      "psutil": "7.2.2"
+    },
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "logical_processors": 5,
+    "cgroup_cpu_max": "400000 100000",
+    "cgroup_memory_max": "17179869184",
+    "visible_memory_bytes": 18882637824
+  },
+  "delayed_sends": 8,
+  "delay_ms": 25,
+  "samples": [
+    {
+      "first_fast_ms": 237.995,
+      "last_fast_ms": 249.627,
+      "last_slow_ms": 236.152,
+      "all_finished_ms": 251.305
+    },
+    {
+      "first_fast_ms": 227.983,
+      "last_fast_ms": 238.009,
+      "last_slow_ms": 226.71,
+      "all_finished_ms": 239.018
+    },
+    {
+      "first_fast_ms": 228.625,
+      "last_fast_ms": 241.295,
+      "last_slow_ms": 224.885,
+      "all_finished_ms": 244.365
+    },
+    {
+      "first_fast_ms": 254.142,
+      "last_fast_ms": 268.747,
+      "last_slow_ms": 253.013,
+      "all_finished_ms": 269.933
+    },
+    {
+      "first_fast_ms": 224.239,
+      "last_fast_ms": 239.278,
+      "last_slow_ms": 222.926,
+      "all_finished_ms": 240.423
+    }
+  ]
+}

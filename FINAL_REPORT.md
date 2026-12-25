@@ -4,7 +4,9 @@
 
 The `sensorflow/initial-platform` branch started from `b667d677d7dcb7a5d78ca072988955b881c19062` in [shiv-tech/open-source-](https://github.com/shiv-tech/open-source-). That revision contained a naming placeholder. The history also includes the later `main` title update `ce59ae5`. The product name is SensorFlow. The [implementation plan](ROADMAP.md), [verification ledger](TASKS.md) and [design decisions](docs/decisions/0001-local-first.md) precede the application changes in the local Git history. The initial release rehearsal used application revision `2ec536e`. Its measurements and counts remain below for traceability.
 
-**Architecture review update.** The [engineering review and priorities](docs/architecture/review.md) cover changes since `7190ef7`, including the [schema upgrade](docs/architecture/database-design.md#upgrade-from-0001), replay safety, scheduling and the registry. Read the [current verification ledger](docs/architecture/verification.md) and [measured comparisons](docs/architecture/measurements.md) for the updated code through `01127de`. This includes the [commit group profile](docs/architecture/measurements.md#postgresql-commit-groups) and bounded measurement queues. Download the [interactive review](reports/SensorFlow-architecture-review.html) or [print edition](reports/SensorFlow-architecture-review.pdf) to inspect the results offline.
+**Maintenance on main.** All 34 feature-branch commits and 440 files were merged by fast-forward to `2443be1`. The [maintainer review](reports/maintenance-review.md) compares that source with the updated runtime at `67c85d0`. It records regression cases, developer checks, throughput changes in both directions, extra replay time, lower peak allocations and remaining risks. See [the measured inputs and summary](benchmarks/results/maintenance/summary.md) and [reproduction instructions](benchmarks/README.md#maintenance-review).
+
+**Architecture review update.** The [engineering review and priorities](docs/architecture/review.md) cover changes since `7190ef7`, including the [schema upgrade](docs/architecture/database-design.md#upgrade-from-0001), replay safety, scheduling and the registry. Read the [architecture verification ledger](docs/architecture/verification.md) and [measured comparisons](docs/architecture/measurements.md) for the updated code through `01127de`. This includes the [commit group profile](docs/architecture/measurements.md#postgresql-commit-groups) and bounded measurement queues. Download the [interactive review](reports/SensorFlow-architecture-review.html) or [print edition](reports/SensorFlow-architecture-review.pdf) to inspect the results offline.
 
 ## 1. Executive summary
 
@@ -12,7 +14,7 @@ SensorFlow can collect a virtual industrial signal, store its original and proce
 
 All ten local acceptance workflows were exercised. The strongest evidence is the fresh-checkout walkthrough, separate wheel installation, real local database and broker integrations, browser checks and raw measurements kept in the local repository. A two-minute workload with 100 signals at 1 Hz produced 12,000 stored readings and 48,000 verified live updates. The system remains a development preview for isolated evaluation. Field compatibility, long-term reliability and production safety have no validation here.
 
-**Monitoring only.** SensorFlow has no device discovery, PLC commands, actuator control, interlock logic or automatic shutdown. It is not a certified industrial safety system. Verification used isolated workstations and disposable containers. The repository branch is for code review. This assessment covers no public release, external notifications, package publication, hosted workflow dispatch or infrastructure deployment.
+**Monitoring only.** SensorFlow has no device discovery, PLC commands, actuator control, interlock logic or automatic shutdown. It is not a certified industrial safety system. Verification used isolated workstations and disposable containers. The pushes to `main` ran automated verification. External notifications, infrastructure deployment and package publication remained disabled.
 
 ## 2. Features and verification status
 
@@ -46,7 +48,8 @@ Each status covers only the scope described in its row. A successful lab test su
 | Helm and Terraform examples | Implemented and verified | Render, schema, negative cases, provider initialization and configuration validation only. No apply |
 | Kubernetes runtime | Implemented but unverified | Chart and existing-cluster example available. Admission, ingress, storage classes, network policies and failover require an authorized cluster |
 | Documentation and maintenance | Implemented and verified | Strict offline manual, tutorials, diagrams, issue forms, governance, 16 repository-local skills, local pre-commit hooks and release rehearsal. Skill checks cover structure and referenced commands |
-| GitHub Actions execution | Implemented but unverified | Four workflows linted, action revisions pinned, read-only defaults checked and local equivalents exercised. Hosted jobs, dependency review and CodeQL have no run result |
+| Push workflows on GitHub | Implemented and verified | All ten [verification jobs](https://github.com/shiv-tech/open-source-/actions/runs/51811747748), [dependency checks](https://github.com/shiv-tech/open-source-/actions/runs/51811747717) and [CodeQL](https://github.com/shiv-tech/open-source-/actions/runs/51811747758) passed on `67c85d0`. |
+| Manual release candidate and pull-request-only checks | Implemented but unverified | No manual publication workflow or pull request was triggered by this maintenance pass. |
 | Optional native, gRPC and PyTorch work | Planned | Conditional on profiling or a justified service or model requirement. No current build dependency |
 | Public package release | Blocked | Owner confirmation of rights, dependency compatibility, naming and separate authorization are required. The local development preview remains usable |
 
@@ -113,11 +116,15 @@ Stop with Ctrl-C, keep `.sensorflow/demo.db` and launch again in the same direct
 
 ## 7. Tests, coverage and release checks
 
-**Architecture review** · With the current application code, `make full-test` passed **300 tests with no skips and 96.61% combined coverage** on CPython 3.12.14. The separate core runs on 3.12.14, 3.13.5 and 3.14.10 each passed 263 tests with 30 skips. With all extras, each passed 279 with 21 skips. The [verification ledger](docs/architecture/verification.md#verification-after-queue-tuning) explains the opt-in tests and differences in collection. These runs include the live measurement queue change.
+**Local comparison** · `make full-test` grew from 300 to 414 passing cases with no skips. Combined statement and branch coverage rose from 96.61% to 97.05% on CPython 3.12.14. The dashboard passed 16 component and 19 Playwright cases, up from seven and 17. See [the local comparison output](reports/maintenance-verification.txt).
+
+**Runtime on main** · [GitHub's integration run](https://github.com/shiv-tech/open-source-/actions/runs/51811747748/job/160178123352) passed 402 Python tests with 97.08% combined coverage at `67c85d0`. The [maintainer review](reports/maintenance-review.md) separates later local checks, including the new comparison tests, from that workflow result.
+
+**Architecture review baseline** · At the merged snapshot, `make full-test` passed **300 tests with no skips and 96.61% combined coverage** on CPython 3.12.14. The separate core runs on 3.12.14, 3.13.5 and 3.14.10 each passed 263 tests with 30 skips. With all extras, each passed 279 with 21 skips. The [verification ledger](docs/architecture/verification.md#verification-after-queue-tuning) explains the opt-in tests and differences in collection. These runs include the live measurement queue change.
 
 A [separate SQLite rehearsal](docs/architecture/verification.md#upgrade-rollback-and-journal-recovery) verified upgrade, SQL rollback, paired restore and replay from `7190ef7`. It reconciled 100,129 final measurements and receipts, including a manually retried event. Operators still need a timed site-specific recovery drill.
 
-The [latest verification output](reports/validation-cc9cd82.txt) includes the 7 component and 17 dashboard browser tests, the 49-page manual check, package checks and the disconnected installation on CPython 3.12.16. Replay and restart preserved 984 rows in that container. Its root filesystem was read-only with temporary writable storage.
+The [historical verification output for cc9cd82](reports/validation-cc9cd82.txt) includes the 7 component and 17 dashboard browser tests, the 49-page manual check, package checks and the disconnected installation on CPython 3.12.16. Replay and restart preserved 984 rows in that container. Its root filesystem was read-only with temporary writable storage.
 
 The following table records the **initial rehearsal**. The [architecture verification ledger](docs/architecture/verification.md) tracks the new tests and later repetitions separately.
 
@@ -143,6 +150,8 @@ The first development runs exposed issues with socket cancellation, theme contra
 See [test instructions](docs/development/testing.md), [software versions](docs/development/compatibility.md) and the [release procedure](docs/development/release.md). The offline architecture kit includes the updated coverage XML, measurements, core and dashboard inventories and local review artifacts.
 
 ## 8. Measured performance
+
+The [maintenance report](reports/maintenance-review.md#where-performance-changed) includes a later comparison of 16 workloads and isolated measurements of processing, data replay, display updates and notification delays. Its results use the baseline after the architecture work. The historical observations below use their original controls.
 
 The [benchmark report](benchmarks/README.md) includes hardware, exact commands, versions, workload definitions and all measurements. The reference machine ran Debian 13 on x86-64, CPython 3.12.14 and SQLite 3.53.1 in WAL mode with a four-CPU quota and a 16 GiB memory limit. The two runs in this table predate the architecture review. The initial and repeat runs took 84.67 and 85.94 seconds including setup and teardown.
 
@@ -191,7 +200,7 @@ The [trade-offs](docs/architecture/trade-offs.md) explain why optional C++ exten
 | Priority | Next work | Evidence required |
 | --- | --- | --- |
 | Before distribution | Confirm owner rights, MIT scope, package name, third-party obligations, private reporting route and responsible maintainers | Recorded owner review, package identity check, reviewed notices and an artifact-specific supply-chain review |
-| Before a public alpha | Run hosted verification after authorization and repeat the local artifact rehearsal | Actual workflow results including dependency review and CodeQL, clean installs, approved hashes and rollback notes |
+| Before a public alpha | Repeat verification and the clean artifact rehearsal on the exact proposed tag, including any pull-request-only checks | Actual workflow results including dependency review and CodeQL, clean installs, approved hashes and rollback notes |
 | Before a site trial | Review clock quality, tag mapping, units, read-only credentials, network policy, encrypted paths and alert thresholds with domain experts | Signed-off site test plan using an isolated replica and independently reviewed mappings |
 | Before sizing | Test a representative continuous stream, slow consumers, realistic rule density, database saturation, loss budgets and broker rebalancing | Measured tail latency, memory, disk growth, lag and recovery on the intended hardware |
 | Before using advisory models with field data | Collect independent labels, separate assets and time periods, quantify uncertainty and compare against simple baselines | False alarm and missed-fault rates with sample sizes and out-of-time results |

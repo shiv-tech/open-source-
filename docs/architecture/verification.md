@@ -1,6 +1,6 @@
 # Verification ledger
 
-This page records checks for the [architecture review](review.md) of the 0.1.0.dev0 development branch. The original development report and earlier benchmark JSON are separate historical observations. The [paired comparison](measurements.md) identifies its own source commits. All tests here are local.
+This page records checks for the [architecture review](review.md) of the 0.1.0.dev0 development branch. The original development report and earlier benchmark JSON are separate historical observations. The [paired comparison](measurements.md) identifies its own source commits. The performance experiments on this page are local. Hosted workflow checks are identified separately.
 
 ## Regressions reproduced
 
@@ -146,6 +146,12 @@ The [`cc9cd82` checkout](https://github.com/shiv-tech/open-source-/commit/cc9cd8
 
 The managed Chromium environment rejected direct `file://` navigation. For a separate check, a loopback server returned only the generated HTML. With the browser switched offline after loading, the mixed scenario, chapter links and back navigation worked. Print mode exposed all 11 chapters and six diagrams. The [browser guide](../development/testing.md#browser-and-component-tests) includes the local HTTP method. Direct file opening on that managed browser remains unverified.
 
+## Maintenance after merging to main
+
+The [maintenance review](https://github.com/shiv-tech/open-source-/blob/main/reports/maintenance-review.md) compares the merged snapshot `2443be1` with the product trees at `67c85d0`. The [archived experiments](https://github.com/shiv-tech/open-source-/tree/main/benchmarks/results/maintenance) include two series, each with three runs per revision. Run `make maintenance-evidence` to check the samples, output digests, rates, independent trials and generated summary offline.
+
+The local full suite grew from 300 to 414 passing tests. Combined coverage rose from 96.61% to 97.05%. In three recovery drills, one tenant submitted batches to a hot sensor as the worker replayed a journal and checked timers for both tenants. Each drill reconciled 3,072 IDs. One damaged timer remained visible for repair. The 1,025 healthy openings generated 1,025 mock notifications.
+
 ## External evidence still required
 
-The test database and message brokers run on one local host. The cluster templates have no observed production drain, zone failure, storage reattachment, high-availability failover, field-hardware or provider-delivery evidence. No public package was released, deployment triggered or notification sent. These checks do not stand in for a hosted CI run or site acceptance. Follow the [engineering gates](review.md#prioritized-engineering-plan).
+The test database and message brokers run on one local host. The cluster templates have no observed production drain, zone failure, storage reattachment, high-availability failover, field-hardware or provider-delivery evidence. No public package was released, deployment triggered or notification sent. Site acceptance and an owner-approved release rehearsal are separate checks. Follow the [engineering gates](review.md#prioritized-engineering-plan).

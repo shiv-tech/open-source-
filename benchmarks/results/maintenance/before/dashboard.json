@@ -1,0 +1,31 @@
+{
+  "node": "v24.22.3",
+  "driver_sha256": "f1616bacb1d1bd2eef93f05d99e3dfdec6f94d4039566d1fa21239a6b9a2063c",
+  "module_sha256": "dade8138c7ac46f387a86967afa1ee3296779723b33592435bdf34fe03b46816",
+  "window_limit": 1200,
+  "updates": 160,
+  "trials": [
+    {
+      "batch_size": 12,
+      "windows_sha256": "7824e89b2de830028c4be1d1a849acdaab9715e531116b3c966904bfcc5c4cb9",
+      "elapsed_ms": [
+        176.318,
+        123.626,
+        129.14,
+        121.993,
+        128.008
+      ]
+    },
+    {
+      "batch_size": 256,
+      "windows_sha256": "8e6bb7dbee79e29a87ecfd1989a4da750eb2053d30d4efbeb629d709aa027c4b",
+      "elapsed_ms": [
+        269.525,
+        241.283,
+        211.574,
+        217.833,
+        319.937
+      ]
+    }
+  ]
+}

@@ -17,33 +17,35 @@ from docs_diagrams import BLOCK
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 DATA = ROOT / "benchmarks/results/architecture"
-REPO = "https://github.com/shiv-tech/open-source-/blob/main/docs/"
+REPO = "https://github.com/shiv-tech/open-source-/blob/main/"
 PAGES = {
-    "architecture/review.md": ("review", "Review"),
-    "architecture/measurements.md": ("tests", "Measurements"),
-    "architecture/capacity-planning.md": ("sizing", "Capacity"),
-    "architecture/data-flow.md": ("flow", "Data flow"),
-    "architecture/database-design.md": ("storage", "Storage"),
-    "architecture/failure-handling.md": ("recovery", "Recovery"),
-    "architecture/verification.md": ("evidence", "Verification"),
-    "decisions/0005-replay-and-leases.md": ("replay", "Replay"),
-    "decisions/0006-indexed-advisory-work.md": ("timers", "Scheduling"),
-    "decisions/0007-admission-and-deployment.md": ("admission", "Admission"),
-    "decisions/0008-registry-pagination.md": ("registry", "Registry"),
-    "decisions/0009-timer-repair.md": ("repair", "Timer repair"),
-    "decisions/0010-backlog-age.md": ("queue-age", "Backlog"),
-    "decisions/0011-provider-dispatch.md": ("dispatch", "Senders"),
+    "docs/architecture/review.md": ("review", "Review"),
+    "reports/maintenance-review.md": ("maintenance", "Maintenance"),
+    "docs/architecture/measurements.md": ("tests", "Measurements"),
+    "docs/architecture/capacity-planning.md": ("sizing", "Capacity"),
+    "docs/architecture/data-flow.md": ("flow", "Data flow"),
+    "docs/architecture/database-design.md": ("storage", "Storage"),
+    "docs/architecture/failure-handling.md": ("recovery", "Recovery"),
+    "docs/architecture/verification.md": ("evidence", "Verification"),
+    "docs/decisions/0005-replay-and-leases.md": ("replay", "Replay"),
+    "docs/decisions/0006-indexed-advisory-work.md": ("timers", "Scheduling"),
+    "docs/decisions/0007-admission-and-deployment.md": ("admission", "Admission"),
+    "docs/decisions/0008-registry-pagination.md": ("registry", "Registry"),
+    "docs/decisions/0009-timer-repair.md": ("repair", "Timer repair"),
+    "docs/decisions/0010-backlog-age.md": ("queue-age", "Backlog"),
+    "docs/decisions/0011-provider-dispatch.md": ("dispatch", "Senders"),
 }
 
 
 def page(path: str, key: str) -> str:
-    source = (DOCS / path).read_text(encoding="utf-8")
+    source = (ROOT / path).read_text(encoding="utf-8")
     number = 0
 
     def diagram(block: re.Match[str]) -> str:
         nonlocal number
         number += 1
-        name = f"{path[:-3].replace('/', '-')}-{number}.svg"
+        diagram_path = path.removeprefix("docs/")
+        name = f"{diagram_path[:-3].replace('/', '-')}-{number}.svg"
         content = (DOCS / "assets/diagrams" / name).read_bytes()
         digest = hashlib.sha256(block[1].encode()).hexdigest()
         if not content.startswith(f"<!-- sensorflow-source {digest} -->".encode()):

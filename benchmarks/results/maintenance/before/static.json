@@ -1,0 +1,223 @@
+{
+  "dashboard": {
+    "content_sha256": "3416de1b338d472eeb9ddefd7f7214a739ed787b42c0f5f6405ee24ce2a54954",
+    "direct_dependencies": 7,
+    "direct_development_dependencies": 20,
+    "eslint": "v10.17.0",
+    "files": 15,
+    "functions_above_10": 17,
+    "hotspots": [
+      {
+        "file": "apps/dashboard/src/Alerts.tsx",
+        "function": "Function 'NewRule'",
+        "line": 10,
+        "score": 12
+      },
+      {
+        "file": "apps/dashboard/src/Alerts.tsx",
+        "function": "Function 'AlertsPage'",
+        "line": 157,
+        "score": 22
+      },
+      {
+        "file": "apps/dashboard/src/Analysis.tsx",
+        "function": "Function 'LivePage'",
+        "line": 43,
+        "score": 13
+      },
+      {
+        "file": "apps/dashboard/src/Analysis.tsx",
+        "function": "Function 'HistoryPage'",
+        "line": 294,
+        "score": 20
+      },
+      {
+        "file": "apps/dashboard/src/Analysis.tsx",
+        "function": "Function 'SignalView'",
+        "line": 504,
+        "score": 14
+      },
+      {
+        "file": "apps/dashboard/src/App.tsx",
+        "function": "Function 'Page'",
+        "line": 110,
+        "score": 15
+      },
+      {
+        "file": "apps/dashboard/src/App.tsx",
+        "function": "Function 'Workspace'",
+        "line": 149,
+        "score": 29
+      },
+      {
+        "file": "apps/dashboard/src/Data.tsx",
+        "function": "Function 'PipelinesPage'",
+        "line": 209,
+        "score": 14
+      },
+      {
+        "file": "apps/dashboard/src/Directory.tsx",
+        "function": "Function 'SensorPage'",
+        "line": 51,
+        "score": 15
+      },
+      {
+        "file": "apps/dashboard/src/Directory.tsx",
+        "function": "Function 'Registry'",
+        "line": 168,
+        "score": 12
+      },
+      {
+        "file": "apps/dashboard/src/Directory.tsx",
+        "function": "Function 'RegistryRows'",
+        "line": 212,
+        "score": 16
+      },
+      {
+        "file": "apps/dashboard/src/Directory.tsx",
+        "function": "Arrow function",
+        "line": 273,
+        "score": 18
+      },
+      {
+        "file": "apps/dashboard/src/Intelligence.tsx",
+        "function": "Function 'Experiments'",
+        "line": 327,
+        "score": 15
+      },
+      {
+        "file": "apps/dashboard/src/Operations.tsx",
+        "function": "Function 'SystemPage'",
+        "line": 94,
+        "score": 11
+      },
+      {
+        "file": "apps/dashboard/src/Operations.tsx",
+        "function": "Function 'UsersPage'",
+        "line": 223,
+        "score": 14
+      },
+      {
+        "file": "apps/dashboard/src/Overview.tsx",
+        "function": "Function 'Card'",
+        "line": 51,
+        "score": 14
+      },
+      {
+        "file": "apps/dashboard/src/Overview.tsx",
+        "function": "Function 'Overview'",
+        "line": 296,
+        "score": 11
+      }
+    ],
+    "lines": 5041,
+    "lock_entries_excluding_root": 299,
+    "maximum_complexity": 29,
+    "repeated_seven_line_windows": 7
+  },
+  "python": {
+    "broad_exception_findings": 11,
+    "content_sha256": "d830a031c6437f93c4267c1a51bae619ab59d45bbcfb861c0141e8f4bda44cdf",
+    "direct_core_dependencies": 12,
+    "explicit_any_in_signatures": 9,
+    "files": 58,
+    "functions_above_10": 11,
+    "hotspots": [
+      {
+        "file": "src/sensorflow/alerts/__init__.py",
+        "function": "evaluate",
+        "score": 11
+      },
+      {
+        "file": "src/sensorflow/api/__init__.py",
+        "function": "create_app",
+        "score": 36
+      },
+      {
+        "file": "src/sensorflow/api/__init__.py",
+        "function": "websocket",
+        "score": 13
+      },
+      {
+        "file": "src/sensorflow/api/contract.py",
+        "function": "document",
+        "score": 13
+      },
+      {
+        "file": "src/sensorflow/core/__init__.py",
+        "function": "local_demo",
+        "score": 14
+      },
+      {
+        "file": "src/sensorflow/ingestion/__init__.py",
+        "function": "_drain",
+        "score": 11
+      },
+      {
+        "file": "src/sensorflow/processing/pipeline.py",
+        "function": "transform",
+        "score": 20
+      },
+      {
+        "file": "src/sensorflow/protocols/__init__.py",
+        "function": "check_target",
+        "score": 13
+      },
+      {
+        "file": "src/sensorflow/protocols/replay.py",
+        "function": "_records",
+        "score": 15
+      },
+      {
+        "file": "src/sensorflow/sdk/stream.py",
+        "function": "run_stream",
+        "score": 13
+      },
+      {
+        "file": "src/sensorflow/storage/export.py",
+        "function": "encode",
+        "score": 11
+      }
+    ],
+    "lines": 8383,
+    "maximum_complexity": 36,
+    "missing_annotations": 0,
+    "over_12_branches": 6,
+    "over_50_statements": 2,
+    "overwritten_loop_targets": 2,
+    "repeated_seven_line_windows": 3,
+    "ruff": "ruff 0.17.8"
+  },
+  "tools": {
+    "broad_exception_findings": 0,
+    "content_sha256": "137e9f55b0b4c1f305a6851c902f9d9d57dcf7ba342027afb659fd42bc8ed83c",
+    "explicit_any_in_signatures": 0,
+    "files": 39,
+    "functions_above_10": 3,
+    "hotspots": [
+      {
+        "file": "benchmarks/compare_architecture.py",
+        "function": "report",
+        "score": 11
+      },
+      {
+        "file": "benchmarks/compare_readers.py",
+        "function": "report",
+        "score": 14
+      },
+      {
+        "file": "scripts/check_chart.py",
+        "function": "validate",
+        "score": 11
+      }
+    ],
+    "lines": 5135,
+    "maximum_complexity": 14,
+    "missing_annotations": 180,
+    "over_12_branches": 1,
+    "over_50_statements": 8,
+    "overwritten_loop_targets": 0,
+    "repeated_seven_line_windows": 11,
+    "ruff": "ruff 0.17.8"
+  }
+}

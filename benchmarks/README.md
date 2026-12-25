@@ -2,6 +2,48 @@
 
 These measurements include closed-loop tests and a paced monitoring run on one development machine. Use them to reproduce an engineering trade-off. They do not establish an industrial capacity, a service-level objective or field reliability.
 
+## Maintenance review
+
+[Raw observations and generated comparisons](results/maintenance/summary.md) · [Maintenance findings](../reports/maintenance-review.md)
+
+The comparison starts at `2443be1`, the merged feature branch. The final product trees match `67c85d0`. These are different controls from the [architecture study](#architecture-review). Each `source.json` records its revision and Git tree IDs for `src` and `apps/dashboard/src`. The `drivers.json` file records the scripts used for the comparison. `SHA256SUMS` covers all archived JSON, JSON Lines and text inputs. The hashes detect unintentional changes. Git history establishes the origin of the records.
+
+### Check without running the workloads
+
+```sh
+make maintenance-evidence
+(cd benchmarks/results/maintenance && sha256sum --check SHA256SUMS)
+uv run --no-sync pytest -q tests/unit/test_maintenance_evidence.py
+```
+
+The offline check rebuilds the Markdown in memory. It compares configuration counts, transformation and display digests, normalized replay output, timer transitions, backlog progress, notification completion, upgrade receipts, clocks, replication and workload sizes. It never applies a speed threshold. The smoke checks in `make performance` have a separate purpose.
+
+### Repeat the measurements
+
+Use a full checkout containing `7190ef7` for the migration rehearsal. Use a trusted comparison checkout for the older code. The following commands create a separate checkout and fresh result directory. They require Python 3.12, Node 24, npm, Git, Bash and uv. Reserve space for two installations and disposable local databases. Run from a quiet host with both Python environments using the same interpreter. Run only one benchmark process at a time.
+
+```sh
+git worktree add --detach ../sensorflow-before 2443be11d0e16d9ca5d8da27c34d2deb16b63562
+(cd ../sensorflow-before && make install-all dashboard)
+make install-all dashboard
+bash benchmarks/reproduce_maintenance.sh ../sensorflow-before ../sensorflow-repeat
+uv run --no-sync python benchmarks/compare_maintenance.py ../sensorflow-repeat --check
+```
+
+The script compares the baseline with the current checkout and rejects changes to measured sources. Run it on the revision containing the archived samples to reproduce that comparison. If running a future version, review changed contracts first. The setup downloads locked packages. Measurements use synthetic data, loopback clients, temporary local databases and in-memory notification senders. The report folder contains derived evidence, including Mypy output. Review it for local paths before sharing. To remove the extra checkout, inspect `git -C ../sensorflow-before status` and use `git worktree remove ../sensorflow-before` when clean.
+
+### What each measurement means
+
+- **Static review.** `maintenance.py` counts physical lines, including blanks and comments. Python includes the package and migrations. The separate tools row includes `scripts`, `examples` and top-level and nested Python benchmarks. The dashboard includes non-test TypeScript in `apps/dashboard/src`. Ruff McCabe and ESLint complexity scores are specific to their languages. The duplicate scan counts every extra occurrence of an exact seven-line window after stripping outer whitespace, blank lines and full-line `#` or `//` comments. Overlaps count separately, including imports and closing tags. It cannot establish duplicated behavior. Mypy uses the same executable, optional stubs and common file list on both trees. `make typecheck-tools` covers additional new files.
+- **Processing.** `maintenance_processing.py` compares ordered rows and state across 112 configurations. It checks a 31-point moving mean against a reference for 65,536 synthetic samples. The output digest includes every sample. Time and Python allocation tracing run separately.
+- **Replay.** `maintenance_replay.py` feeds 12,288 identical events through each file format. It consumes them asynchronously into the same ordered digest without retaining output objects. Timings include validation, staging, decoding and output hashing. Each peak comes from a separate `tracemalloc` run. Temporary files, OS caching and other native allocations are outside that number.
+- **Browser data preparation.** `measure-readings.mjs` runs the real merge function under Node on fresh objects, including timestamp ties, replacements and late rows. It checks a digest of all 160 windows separately from timing. Those timings exclude rendering and network work.
+- **Notification isolation.** `maintenance_recovery.py dispatch` creates actual outbox records for two tenants. It orders eight sends using a delayed test object before eight immediate sends using another object, all within one page. Each delayed callback waits 25 ms. Times start before the lease transaction. Acceptance is when the callback records the send. Completion includes the final SQL update.
+- **Concurrent recovery.** `maintenance_recovery.py drill` reopens the SQLite pool without flushing OS caches. It makes existing journal entries due and advances an explicit timer clock. It concurrently services three primary-tenant timer pages, one second-tenant timer and a single closed-loop submitter on one hot sensor. Batches contain 32 readings. The replay completion observation is taken at submission boundaries. A separate phase drains the outbox with two local senders, eight delayed sends and no periodic sleeps. The run exercises contention and ID reconciliation. It cannot establish a steady-state arrival limit or production response time.
+- **Full suite.** Run the same `run.py` in both environments in the order before, after, after, before, before, after. `OPENBLAS_NUM_THREADS` and `OMP_NUM_THREADS` are both 1. The primary table uses three complete runs per side and the final typed driver. The earlier table preserves another six runs with the older driver from `31f699b` and its matching Python product tree. The fixture in `workload.py` has the same hash across both series. Different series are never pooled. Each row reports medians of run metrics, including the per-run nearest-rank p95. An isolated slow batch can change a tail or rate. Use the raw percentiles, CPU, RSS and timestamps alongside the table.
+- **Isolated single-row follow-up.** The full-suite direct-write case lasts about half a second and excludes journaling. Repeat its 12-sensor, 240-reading workload in 24 new Python processes with fresh SQLite files. Each of six blocks uses the order before, after, after, before. This comparison isolates run order and surrounding workload effects. The shared host can still vary.
+- **Upgrade.** A separate single `upgrade.py` run starts at schema `0001` with 10,000 sensors and 100,000 measurements. It exercises backups, migration, downgrade and restore before restarting journal processing and reconciling IDs. This older database is intentionally distinct from the maintenance baseline.
+
 ## Architecture review
 
 [Paired results with p50, p95, p99, CPU and RSS](results/architecture/summary.md) · [Interpretation and limits](../docs/architecture/measurements.md) · [Decision and engineering plan](../docs/architecture/review.md) · [Capacity assumptions](../docs/architecture/capacity-planning.md)

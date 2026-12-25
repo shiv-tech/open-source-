@@ -4,6 +4,11 @@ The source repository at `b667d677d7dcb7a5d78ca072988955b881c19062` contained on
 
 ## Maintenance on main
 
+- [Local comparison](reports/maintenance-verification.txt) on the same Linux workspace and Python 3.12.14. `make full-test` passed 300 then 414 cases with no skips, with 96.61% then 97.05% combined coverage. The built dashboard passed 16 component and 19 Playwright cases. API validation, 13 rendered diagrams, Helm defaults and configuration, the ServiceMonitor schema, Terraform, actionlint and all three dependency audits passed. The architecture exporter now includes the [maintainer review](reports/maintenance-review.md) directly in the combined print and offline editions.
+
+- [All ten GitHub jobs](https://github.com/shiv-tech/open-source-/actions/runs/51811747748) passed on `67c85d0` including 402 Python cases and 97.08% coverage. Dependency checks and CodeQL passed separately. The offline browser checks passed with 14 chapters, six diagrams and a 52-page manual. The full upgrade and recovery drill reconciled 100,129 event and receipt IDs.
+- The [maintenance evidence](benchmarks/results/maintenance/summary.md) separates two complete benchmark series and 24 independent single-row trials. The [reproduction instructions](benchmarks/README.md#maintenance-review) explain the separate checkouts. All 17 archive integrity and sender tests passed together.
+
 - All five `test_dispatch.py` cases failed against `2443be1`. The updated dispatcher passed all five with in-memory senders. See [ADR 11](docs/decisions/0011-provider-dispatch.md) for page limits, cancellation and remaining ambiguity.
 
 - Fast-forwarded `main` from `ce59ae5` to `2443be1` with all 34 commits and 440 files. Verified identical trees and updated the source installation commands. The feature branch and earlier kit still identify the review snapshot.

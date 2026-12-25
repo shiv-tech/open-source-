@@ -712,6 +712,14 @@
           font-size: 9pt;
           line-height: 1.25;
         }
+        #review--implemented-and-tested-on-this-branch + .scroll :is(td, th) {
+          font-size: 8.4pt;
+          line-height: 1.23;
+          padding: 2.75pt 4pt;
+        }
+        #maintenance li {
+          break-inside: avoid;
+        }
         #review--required-before-wider-deployment {
           break-before: page;
         }
@@ -731,23 +739,23 @@
         :is(#sizing, #recovery, #tests) .scroll {
           margin: 7pt 0 9pt;
         }
-        :is(#replay, #timers, #admission, #registry) {
+        :is(#replay, #timers, #admission, #registry, #recovery) {
           font-size: 9.6pt;
           line-height: 1.31;
         }
-        :is(#replay, #timers, #admission, #registry) h1 {
+        :is(#replay, #timers, #admission, #registry, #recovery) h1 {
           font-size: 19pt;
           margin-bottom: 9pt;
           padding-bottom: 6pt;
         }
-        :is(#replay, #timers, #admission, #registry) h2 {
+        :is(#replay, #timers, #admission, #registry, #recovery) h2 {
           font-size: 13pt;
           margin: 10pt 0 5pt;
         }
-        :is(#replay, #timers, #admission, #registry) :is(ol, ul, p) {
+        :is(#replay, #timers, #admission, #registry, #recovery) :is(ol, ul, p) {
           margin: 5pt 0;
         }
-        :is(#replay, #timers, #admission, #registry) li + li {
+        :is(#replay, #timers, #admission, #registry, #recovery) li + li {
           margin-top: 3pt;
         }
         tr:has(> :nth-child(7)) > * {

@@ -1,0 +1,11 @@
+{
+  "benchmarks/run.py": "7354a73ea153d4d85320b7e708271832ed39d4a07e5f858a39c5409edd1f9c2c",
+  "benchmarks/reproduce_maintenance.sh": "2f378e64064ae6b6e858ff043fc78e58febdc6605115cc10f7d7f43f866a7f18",
+  "benchmarks/workload.py": "63a4a3889486c1dfc0d4897471a6a09ee0df2463929156a011fce5304f3427eb",
+  "benchmarks/upgrade.py": "130d2bda07e61e6d4c5bdba8b0406fdfeed711d582b0f503f5234bb9f3e9080a",
+  "benchmarks/maintenance.py": "a5b3e88e785790601b6a7e721df1b8ee8c7786fe15652bc2e62826fc8b746a48",
+  "benchmarks/maintenance_processing.py": "35fffae0486f2eee33a695715648999e97da89a277f0936281b5fd92da32a341",
+  "benchmarks/maintenance_replay.py": "a0fd4911942d910e9c4de9cb5ad686981a27c1dda4848c29a6d2439fd5c4d28e",
+  "benchmarks/maintenance_recovery.py": "65dfc58948757ddfd00ac8107b6b2b0b3a22bebbed8ffdbd49ab5f61ac169b0e",
+  "apps/dashboard/scripts/measure-readings.mjs": "f1616bacb1d1bd2eef93f05d99e3dfdec6f94d4039566d1fa21239a6b9a2063c"
+}

@@ -1,0 +1,48 @@
+{
+  "dashboard": {
+    "content_sha256": "a78c1c6d52cf65a41d8bf74ce20fe8141c2531588f9ba90d60254dbfe2b6f441",
+    "direct_dependencies": 7,
+    "direct_development_dependencies": 19,
+    "eslint": "v10.17.0",
+    "files": 28,
+    "functions_above_10": 0,
+    "hotspots": [],
+    "lines": 5671,
+    "lock_entries_excluding_root": 291,
+    "maximum_complexity": 10,
+    "repeated_seven_line_windows": 5
+  },
+  "python": {
+    "broad_exception_findings": 5,
+    "content_sha256": "0e3abd2f917a70d687f043f2e5b363d547b338038f239600e876726a57aba946",
+    "direct_core_dependencies": 12,
+    "explicit_any_in_signatures": 0,
+    "files": 64,
+    "functions_above_10": 0,
+    "hotspots": [],
+    "lines": 9307,
+    "maximum_complexity": 10,
+    "missing_annotations": 0,
+    "over_12_branches": 0,
+    "over_50_statements": 0,
+    "overwritten_loop_targets": 0,
+    "repeated_seven_line_windows": 3,
+    "ruff": "ruff 0.17.8"
+  },
+  "tools": {
+    "broad_exception_findings": 0,
+    "content_sha256": "2a784a5681d4e3ba2c84ea4c0734b8853b980a46e607be69d8b893c8358751c3",
+    "explicit_any_in_signatures": 0,
+    "files": 44,
+    "functions_above_10": 0,
+    "hotspots": [],
+    "lines": 6512,
+    "maximum_complexity": 9,
+    "missing_annotations": 112,
+    "over_12_branches": 0,
+    "over_50_statements": 3,
+    "overwritten_loop_targets": 0,
+    "repeated_seven_line_windows": 13,
+    "ruff": "ruff 0.17.8"
+  }
+}
