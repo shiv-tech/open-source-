@@ -131,3 +131,44 @@ async def test_cache_validation_and_network_failure_are_distinct(tmp_path, event
         assert relay.unavailable_until > 0
     finally:
         await rt.close()
+
+
+@pytest.mark.optional
+async def test_listener_backoff_caps_and_resets_on_subscribe(tmp_path, monkeypatch, caplog):
+    """Exercise retry timing without relying on a race between shutdown and a real socket."""
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock, MagicMock
+
+    from sensorflow.messaging import redis as transport
+
+    pytest.importorskip("redis.asyncio")
+    rt = Runtime(Settings(home=tmp_path, redis_url="redis://127.0.0.1:6379/0"))
+    relay = rt.relay
+    channel = AsyncMock()
+    channel.subscribe.side_effect = [OSError("offline") for _ in range(8)] + [None]
+    channel.get_message.side_effect = [{"type": "subscribe"}, OSError("disconnected")]
+    subscription = MagicMock()
+    subscription.__aenter__.return_value = channel
+    monkeypatch.setattr(relay.client, "pubsub", lambda: subscription)
+    monkeypatch.setattr(transport, "monotonic", lambda: 100.0)
+    delays: list[float] = []
+
+    async def backoff(seconds: float) -> None:
+        assert not relay.connected.is_set()
+        delays.append(seconds)
+        if len(delays) == 9:
+            raise asyncio.CancelledError
+
+    try:
+        # Replace only this listener's sleep. Shutdown still uses the real event loop.
+        with monkeypatch.context() as patch, pytest.raises(asyncio.CancelledError):
+            patch.setattr(transport, "asyncio", SimpleNamespace(sleep=backoff))
+            await relay._listen()
+        assert delays == [0.25, 0.5, 1, 2, 4, 8, 10, 10, 0.25]
+        assert subscription.__aexit__.await_count == 9
+        assert relay.unavailable_until == 103
+        assert rt.metrics.registry.get_sample_value("sensorflow_reconnection_attempts_total") == 9
+        assert rt.metrics.registry.get_sample_value("sensorflow_errors_total") == 9
+        assert caplog.text.count("Redis unavailable") == 1
+    finally:
+        await rt.close()

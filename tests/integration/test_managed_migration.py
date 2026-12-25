@@ -1,6 +1,7 @@
 """A private recovery point must exist and verify before the first schema change."""
 
 import json
+import multiprocessing
 import os
 import shutil
 import sqlite3
@@ -11,7 +12,8 @@ from uuid import uuid4
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import inspect, text
+from sqlalchemy import Connection, Engine, inspect, text
+from sqlalchemy import event as sql_event
 from typer.testing import CliRunner
 
 import sensorflow.storage
@@ -20,6 +22,7 @@ from sensorflow.cli import cli
 from sensorflow.core import Settings
 from sensorflow.ingestion.journal import Journal
 from sensorflow.storage import Database, backup, maintenance, pg_archive
+from sensorflow.storage.migrate import require_current
 
 
 def previous(db, revision="0003"):
@@ -230,6 +233,74 @@ def test_writers_excluded_until_ddl_and_failed_ddl_is_retryable(db, local, tmp_p
     }
     assert maintenance.verify_backup(target)["source"] == "0003"
     assert maintenance.migrate(local, backup_to=tmp_path / "retry")["status"] == "upgraded"
+
+
+BEFORE_COMMIT = 81
+AFTER_COMMIT = 82
+
+
+def interrupt_upgrade(settings: Settings, saved: Path, phase: int) -> None:
+    """Exit inside a disposable child, without running cleanup or printing a CLI result."""
+
+    @sql_event.listens_for(Engine, "commit")
+    def boundary(conn: Connection) -> None:
+        # SQLAlchemy fires this event immediately before the DBAPI commit.
+        require_current(conn)
+        if phase == BEFORE_COMMIT:
+            os._exit(BEFORE_COMMIT)
+
+        # Pool check-in is after the real commit, before the CLI can return to its caller.
+        sql_event.listen(conn.engine.pool, "checkin", lambda *_: os._exit(AFTER_COMMIT), once=True)
+
+    maintenance.migrate(settings, backup_to=saved)
+    raise AssertionError("missed the commit boundary")
+
+
+@pytest.mark.parametrize("phase", [BEFORE_COMMIT, AFTER_COMMIT], ids=["pre-commit", "post-commit"])
+def test_process_exit_during_managed_upgrade(db, local, tmp_path, event, phase):
+    db.commit("local", [event], local)
+    previous(db)
+    db.close()
+    journal = Journal(local)
+    journal.initialize()
+    journal.write("local", [event])
+    saved = tmp_path / "before"
+    child = multiprocessing.get_context("spawn").Process(
+        target=interrupt_upgrade, args=(local, saved, phase)
+    )
+    child.start()
+    try:
+        child.join(30)
+        assert child.exitcode == phase
+    finally:
+        if child.is_alive():
+            child.kill()
+            child.join()
+        child.close()
+
+    # No success message survived. Inspect fresh handles before deciding whether to retry.
+    committed = phase == AFTER_COMMIT
+    plan = run_cli()
+    assert plan["source"] == ("0004" if committed else "0003")
+    assert plan["status"] == ("current" if committed else "pending")
+    inspector = inspect(db.engine)
+    columns = {column["name"] for column in inspector.get_columns("rule_state")}
+    indexes = {index["name"] for index in inspector.get_indexes("rule_state")}
+    assert ("timer_fault" in columns) == committed
+    assert ("ix_timer_fault" in indexes) == committed
+    recovery = run_cli("--verify-backup", saved)
+    assert recovery["source"] == "0003" and recovery["journals"] == [True]
+    uri = (saved / "journal-0.db").as_uri() + "?mode=ro&immutable=1"
+    with closing(sqlite3.connect(uri, uri=True)) as copy, journal.connection() as live:
+        snapshot = copy.execute("SELECT data FROM batches").fetchall()
+        assert len(snapshot) == 1
+        assert live.execute("SELECT data FROM batches").fetchall() == snapshot
+    retry = tmp_path / "retry"
+    assert run_cli("--backup-to", retry)["status"] == ("current" if committed else "upgraded")
+    assert retry.exists() == (not committed)
+    assert revision(db) == "0004" and journal.counts() == (1, 0)
+    assert db.commit("local", [event], local).duplicates == 1 and db.count("local") == 1
+    assert run_cli("--verify-backup", saved) == recovery
 
 
 def test_new_journal_while_applying_aborts_commit(db, local, tmp_path, monkeypatch):
