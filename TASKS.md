@@ -4,6 +4,8 @@ The source repository at `b667d677d7dcb7a5d78ca072988955b881c19062` contained on
 
 ## Maintenance on main
 
+- All five `test_dispatch.py` cases failed against `2443be1`. The updated dispatcher passed all five with in-memory senders. See [ADR 11](docs/decisions/0011-provider-dispatch.md) for page limits, cancellation and remaining ambiguity.
+
 - Fast-forwarded `main` from `ce59ae5` to `2443be1` with all 34 commits and 440 files. Verified identical trees and updated the source installation commands. The feature branch and earlier kit still identify the review snapshot.
 - The initial [GitHub verification](https://github.com/shiv-tech/open-source-/actions/runs/51800739902) passed nine jobs and failed package verification. The runner's styled help split the two dashes of `--help`. The new subprocess regression failed with `GITHUB_ACTIONS=true` before the fix and passed after stripping terminal style sequences from captured help. JSON and other CLI output are unchanged.
 - Reproduced a bad rule preventing its healthy neighbor from firing. Added a shared lock and validation path, transactional deferral and recovery audit, `alerts faults` and revision `0004`. The initial focused run passed 50 tests with eight opt-in cases skipped. The isolated storage and broker run then passed 53 tests. A separate security, alert and recovery run passed 56. GitHub [verified the CLI fix](https://github.com/shiv-tech/open-source-/actions/runs/51801828849). The upgrade harness requires a committed source tree and stopped before setup on a dirty tree.

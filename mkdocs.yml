@@ -71,6 +71,7 @@ nav:
           - Registry pagination: decisions/0008-registry-pagination.md
           - Timer repair: decisions/0009-timer-repair.md
           - Backlog age: decisions/0010-backlog-age.md
+          - Provider dispatch: decisions/0011-provider-dispatch.md
   - Operations:
       - Backup and restore: deployment/backup.md
       - Distributed monitoring: deployment/distributed.md

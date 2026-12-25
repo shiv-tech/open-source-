@@ -117,7 +117,8 @@ try {
   const chapterIds = await page
     .locator("article")
     .evaluateAll((items) => items.map((item) => "#" + item.id));
-  expect(chapterIds).toHaveLength(13);
+  expect(chapterIds).toHaveLength(14);
+  expect(chapterIds).toContain("#dispatch");
   const contents = await page
     .locator(".chapters a")
     .evaluateAll((items) => items.map((item) => item.hash));

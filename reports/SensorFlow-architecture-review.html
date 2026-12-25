@@ -972,6 +972,7 @@
 <a href="#registry"><span>11</span>Registry</a>
 <a href="#repair"><span>12</span>Timer repair</a>
 <a href="#queue-age"><span>13</span>Backlog</a>
+<a href="#dispatch"><span>14</span>Senders</a>
       </div>
       <p class="cover-note">
         Local synthetic workloads and disposable infrastructure. No field
@@ -999,6 +1000,7 @@
 <a href="#registry">Registry</a>
 <a href="#repair">Timer repair</a>
 <a href="#queue-age">Backlog</a>
+<a href="#dispatch">Senders</a>
         <div class="branch">
           Initial comparison<br /><code>7190ef7</code> → <code>8446219</code
           ><br /><br />Local synthetic workloads<br />Monitoring only
@@ -1176,7 +1178,7 @@
 </ul>
 <h3 id="review--timers-and-notification-pressure">Timers and notification pressure</h3>
 <p>One pass per organization handles at most 512 eligible rows. A maintenance loop sleeps one second between passes. Another loop can send notifications independently. Redis can reduce duplicate checks with a short lease, but database predicates and row locks own correctness. The <a href="#repair">timer repair policy</a> defers an invalid rule and audits recovery. A failed SQL transaction still rolls back its page. The scheduler enumerates organizations sequentially. There is no guaranteed latency under a mass disconnect.</p>
-<p>For 100,000 simultaneously due rules, one checker requires at least 196 pages. With zero work time the last page would still wait about 195 seconds after the first. For 32 sends per pass and a one-second sleep, an individual dispatcher cannot sustain more than about 32 sends/s even with instantaneous providers. Sequential provider timeouts can consume 256 seconds in a single claim. Network sends never occur inside the sensor transaction. Test a reconnect storm before enabling high-volume notifications.</p>
+<p>For 100,000 simultaneously due rules, one checker requires at least 196 pages. With zero work time the last page would still wait about 195 seconds after the first. For 32 sends per pass and a one-second sleep, an individual dispatcher cannot sustain more than about 32 sends/s even with instantaneous providers. <a href="#dispatch">Independent senders</a> can now overlap within one page. A page of 32 timeouts on one provider can still consume 256 seconds plus storage overhead. Network sends never occur inside the sensor transaction. Test a reconnect storm before enabling high-volume notifications.</p>
 <h3 id="review--memory-history-and-user-experience">Memory, history and user experience</h3>
 <div class="scroll" tabindex="0"><table>
 <thead>
@@ -2550,7 +2552,7 @@ ORDER BY timestamp DESC, event_id DESC LIMIT 100
 </tr>
 <tr>
 <td>Provider unavailable</td>
-<td>The outbox dispatcher runs independently of offline checks. A lease lasts six minutes. Five failed attempts leave the row failed.</td>
+<td>The outbox dispatcher runs independently of offline checks. Within a page <a href="#dispatch">distinct providers</a> run concurrently. A lease lasts six minutes. Five failed attempts leave the row failed.</td>
 <td>Inspect provider and routing configuration. A crash after transmission can cause duplicate delivery. Review the episode before any manual message.</td>
 </tr>
 <tr>
@@ -2936,7 +2938,21 @@ uv run --no-sync pytest -q --infrastructure --performance tests/unit/test_archit
 <p>The SQL and journal snapshots occur separately. A batch can move between them. Use original receipt IDs to reconcile a delivery. The backlogs measure work remaining at each boundary and cannot be added to obtain a count of unique events. Clocks must be synchronized. Clamp negative elapsed time to zero.</p>
 <h2 id="queue-age--upgrade-and-rollback">Upgrade and rollback</h2>
 <p>Pause writers and preserve the journal with the destination backup. Under <code>BEGIN IMMEDIATE</code>, local startup adds <code>batches.enqueued_at</code> only when absent. The upgrade keeps every original column, payload, lease and retry count. Older entries have no trustworthy admission time and remain null. The destination uses the existing <code>0004</code> schema.</p>
-<p>Older journal writers name the original columns explicitly and can leave the new field null. Roll back the dashboard and server together and preserve the extra field. Reverting to older code removes visibility. A matching backup is required to restore earlier data. The <a href="#recovery">recovery procedure</a> covers retries and ambiguous sends. See the <a href="https://github.com/shiv-tech/open-source-/blob/main/docs/reference/operations.md">operator metrics</a> for null and sentinel conventions.</p></article></main>
+<p>Older journal writers name the original columns explicitly and can leave the new field null. Roll back the dashboard and server together and preserve the extra field. Reverting to older code removes visibility. A matching backup is required to restore earlier data. The <a href="#recovery">recovery procedure</a> covers retries and ambiguous sends. See the <a href="https://github.com/shiv-tech/open-source-/blob/main/docs/reference/operations.md">operator metrics</a> for null and sentinel conventions.</p></article>
+<article id="dispatch"><h1 id="dispatch--adr-0011-isolate-independent-notification-senders">ADR 0011 · Isolate independent notification senders</h1>
+<p><strong>Accepted for local validation.</strong> Applies to advisory delivery from the existing SQL outbox.</p>
+<h2 id="dispatch--context">Context</h2>
+<p>A page can contain intents for several providers and organizations. A sender waiting for its network timeout used to delay every subsequent item. A database exception after that send left even independent, unattempted intents leased for six minutes. The original dispatcher also computed its attempt number from a prior read. SQLite ignores <code>FOR UPDATE</code>, so another connection could advance a retry between selection and the claim update.</p>
+<h2 id="dispatch--decision">Decision</h2>
+<ul>
+<li>Keep the indexed selection, the 32-item page, six-minute lease, eight-second attempt timeout, five-attempt failure policy and existing delivery payload. Match the selected attempt count when taking the lease. A concurrent retry that already advanced the count belongs to another pass.</li>
+<li>After committing the claim, group the page by provider <strong>instance</strong>. Within that page all aliases of one instance share a sequential loop in claim order. Distinct instances can run concurrently. A missing provider still follows the failed-send path. No send holds a database transaction open.</li>
+<li>Keep completion writes serialized within the dispatcher. Each still checks organization, ID, status and attempt number. If a completion raises, stop that group, wait for the other groups and propagate the first error in group order. On cancellation, join provider coroutines and any ongoing database write before releasing the pool. Unfinished intents remain leased.</li>
+</ul>
+<h2 id="dispatch--consequences-and-recovery">Consequences and recovery</h2>
+<p>One admitted page bounds concurrency even when using custom providers. With the standard configurations there are at most five configured instances. Distinct instances targeting the same downstream service can still compete. Shared quotas need provider-side controls. There is no global ordering, per-tenant fairness guarantee or cross-process lock on provider instances. If one provider owns the entire page, the next page still waits.</p>
+<p>A timed-out operation can have reached its receiver. An SMTP call already running in a worker thread can outlive cancellation of its coroutine. Reconcile ambiguous deliveries with the receiver before manual retries. Use the <a href="#recovery">recovery runbook</a>. Reverting this scheduler needs no migration. Drain existing work and preserve unexpired leases.</p>
+<p><code>tests/integration/test_dispatch.py</code> uses only in-memory senders. It checks alias order, independent progress, cancellation during delivery and database completion, storage failure and a second connection changing a pending claim. The <a href="#replay">attempt fencing decision</a> still applies.</p></article></main>
     </div>
     <footer>
       <div class="frame">

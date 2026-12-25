@@ -5,10 +5,11 @@ import logging
 import os
 import smtplib
 import ssl
-from collections import deque
+from collections import defaultdict, deque
 from datetime import datetime, timedelta
 from email.message import EmailMessage
 from importlib import import_module
+from typing import NamedTuple
 from urllib.parse import urlsplit
 
 from sqlalchemy import select, update
@@ -103,8 +104,18 @@ def providers(settings: Settings) -> dict[str, NotificationProvider]:
     return configured
 
 
-def claim(db: Database, now: datetime) -> list[tuple[datetime, str, str, str, str, str, int]]:
-    queue: list[tuple[datetime, str, str, str, str, str, int]] = []
+class Delivery(NamedTuple):
+    due: datetime
+    key: str
+    org: str
+    provider: str
+    subject: str
+    detail: str
+    attempt: int
+
+
+def claim(db: Database, now: datetime) -> list[Delivery]:
+    queue: list[Delivery] = []
     n = notifications.c
     with db.engine.begin() as conn:
         stmt = (
@@ -121,6 +132,7 @@ def claim(db: Database, now: datetime) -> list[tuple[datetime, str, str, str, st
                 .where(
                     n.org_id == row["org_id"],
                     n.id == row["id"],
+                    n.attempts == row["attempts"],
                     n.status == "pending",
                     n.due_at <= now,
                 )
@@ -128,7 +140,7 @@ def claim(db: Database, now: datetime) -> list[tuple[datetime, str, str, str, st
             )
             if updated.rowcount:
                 queue.append(
-                    (
+                    Delivery(
                         row["due_at"],
                         row["id"],
                         row["org_id"],
@@ -153,24 +165,57 @@ def finish(db: Database, org: str, key: str, attempt: int, status: str, due: dat
         return updated.rowcount == 1
 
 
-async def dispatch(
-    db: Database, configured: dict[str, NotificationProvider], now: datetime | None = None
+async def _send_in_order(
+    db: Database,
+    configured: dict[str, NotificationProvider],
+    deliveries: list[Delivery],
+    now: datetime,
+    writes: asyncio.Lock,
 ) -> int:
-    now = now or utcnow()
-    queue = await database_call(claim, db, now)
     sent = 0
-    # The claim query already orders by due time and tenant-scoped identity.
-    for _, key, org, provider, subject, detail, attempt in queue:
+    for item in deliveries:
         status = "sent"
         try:
             async with asyncio.timeout(8):
-                await configured[provider].send(subject=subject, detail=detail)
+                await configured[item.provider].send(subject=item.subject, detail=item.detail)
         except Exception as exc:
-            status = "failed" if attempt >= 5 else "pending"
+            # Plugins may raise arbitrary errors. Leave cancellation and DB failures to the owner.
+            status = "failed" if item.attempt >= 5 else "pending"
             log.warning("notification deferred", extra={"reason": type(exc).__name__})
-        due = max(now, utcnow()) + timedelta(seconds=2 ** min(attempt, 5))
-        if await database_call(finish, db, org, key, attempt, status, due):
+        due = max(now, utcnow()) + timedelta(seconds=2 ** min(item.attempt, 5))
+        # Even an in-memory SQLite database with one shared connection can finish safely.
+        async with writes:
+            saved = await database_call(finish, db, item.org, item.key, item.attempt, status, due)
+        if saved:
             sent += int(status == "sent")
         else:
             log.warning("ignoring result of superseded notification claim")
+    return sent
+
+
+async def dispatch(
+    db: Database, configured: dict[str, NotificationProvider], now: datetime | None = None
+) -> int:
+    """Process a single leased page, retaining claim order per provider instance."""
+    now = now or utcnow()
+    queue = await database_call(claim, db, now)
+    if not queue:
+        return 0
+    providers = configured.copy()
+    groups: dict[int, list[Delivery]] = defaultdict(list)
+    for item in queue:
+        # Aliases must not invoke the same (possibly unhashable) plugin concurrently.
+        groups[id(providers.get(item.provider))].append(item)
+
+    writes = asyncio.Lock()
+    # Join every group before propagating a storage failure or releasing the database.
+    results = await asyncio.gather(
+        *(_send_in_order(db, providers, group, now, writes) for group in groups.values()),
+        return_exceptions=True,
+    )
+    sent = 0
+    for result in results:
+        if isinstance(result, BaseException):
+            raise result
+        sent += result
     return sent
