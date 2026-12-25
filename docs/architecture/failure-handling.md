@@ -32,6 +32,8 @@ flowchart TD
 | Permanently failed batch | A failed journal entry remains on disk and counts against the event limit. | Inspect the exception class. Fix the registry or configuration, then retry the specific ID. Avoid blind retry loops. |
 | Slow WebSocket consumer | A per-subscriber queue holds 128 frames. The oldest is dropped on overflow. | Requery history, reconcile event IDs and reduce display frequency. A socket provides no durable receipt. |
 | Provider unavailable | The outbox dispatcher runs independently of offline checks. A lease lasts six minutes. Five failed attempts leave the row failed. | Inspect provider and routing configuration. A crash after transmission can cause duplicate delivery. Review the episode before any manual message. |
+| Damaged journal record | Invalid JSON, missing persisted identity or a count mismatch yields `InvalidPayload`. Other due entries can continue. | Preserve the failed row and restore from a reviewed archive. Repeated retries of the same damaged bytes cannot repair them. |
+| Expired claim | Journal completion checks the current lease and attempt. The outbox rejects stale completion. | Reconcile committed IDs and provider receipts. External delivery can repeat. See [ADR 5](../decisions/0005-replay-and-leases.md). |
 | Unexpected simulator error | The generator stops and exposes the exception type. | Review system health and structured logs. Restart that virtual scenario once corrected. |
 
 ## Local runbook

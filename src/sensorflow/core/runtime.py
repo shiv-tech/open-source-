@@ -72,6 +72,7 @@ class Runtime:
             self.relay.start(listen=not worker_only)
         if not worker_only:
             self.ingest.start()
+            await self.ingest.wait_ready()
         # A slow or retrying notification transport must not block offline and escalation checks.
         self.maintenance = [
             asyncio.create_task(self._periodic(self._timed_alerts, "advisory checks")),
@@ -119,13 +120,15 @@ class Runtime:
         for controller in self.controllers.values():
             await controller.control("stop")
         self.controllers.clear()
-        await self.ingest.stop()
-        if self.relay:
-            await self.relay.close()
-        if self.publisher:
-            await self.publisher.close()
-        await asyncio.to_thread(self.db.close)
-        await asyncio.to_thread(self.metrics.close)
+        try:
+            await self.ingest.stop()
+        finally:
+            if self.relay:
+                await self.relay.close()
+            if self.publisher:
+                await self.publisher.close()
+            await asyncio.to_thread(self.db.close)
+            await asyncio.to_thread(self.metrics.close)
 
 
 class SimulatorController:

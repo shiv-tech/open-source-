@@ -62,6 +62,7 @@ nav:
           - Measurement: decisions/0002-measure-before-scaling.md
           - Durability: decisions/0003-durable-acceptance.md
           - Kafka: decisions/0004-separate-stream-acceptance.md
+          - Replay and leases: decisions/0005-replay-and-leases.md
   - Operations:
       - Backup and restore: deployment/backup.md
       - Distributed monitoring: deployment/distributed.md

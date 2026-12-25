@@ -135,13 +135,16 @@ def claim(db: Database, now: datetime) -> list[tuple[datetime, str, str, str, st
     return queue
 
 
-def finish(db: Database, org: str, key: str, status: str, due: datetime) -> None:
+def finish(db: Database, org: str, key: str, attempt: int, status: str, due: datetime) -> bool:
+    """Only the current claim may finish. An expired sender may still have sent externally."""
+    n = notifications.c
     with db.engine.begin() as conn:
-        conn.execute(
+        updated = conn.execute(
             update(notifications)
-            .where(notifications.c.id == key, notifications.c.org_id == org)
+            .where(n.id == key, n.org_id == org, n.status == "pending", n.attempts == attempt)
             .values(status=status, due_at=due)
         )
+        return updated.rowcount == 1
 
 
 async def dispatch(
@@ -156,9 +159,12 @@ async def dispatch(
         try:
             async with asyncio.timeout(8):
                 await configured[provider].send(subject=subject, detail=detail)
-            sent += 1
         except Exception as exc:
             status = "failed" if attempt >= 5 else "pending"
             log.warning("notification deferred", extra={"reason": type(exc).__name__})
-        await asyncio.to_thread(finish, db, org, key, status, now + timedelta(seconds=2**attempt))
+        due = max(now, utcnow()) + timedelta(seconds=2 ** min(attempt, 5))
+        if await asyncio.to_thread(finish, db, org, key, attempt, status, due):
+            sent += int(status == "sent")
+        else:
+            log.warning("ignoring result of superseded notification claim")
     return sent

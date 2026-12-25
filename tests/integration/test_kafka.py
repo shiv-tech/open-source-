@@ -443,3 +443,35 @@ async def test_two_workers_share_postgres_and_relay_to_api(
             latest = await api.get("/api/v1/sensors/tm1/latest")
             assert latest.json()["raw"]["event_id"] == str(event.event_id)
             assert (await rt.relay.cached("local", "tm1")) == first
+
+
+async def test_unidentified_replays_must_never_generate_new_receipts(tmp_path, event, monkeypatch):
+    """Broker-side validation must also cover records written outside the API."""
+    rt = Runtime(configuration(tmp_path))
+    await rt.open(worker_only=True)
+    prepare(rt)
+    worker = Worker(rt)
+    send = AsyncMock()
+    monkeypatch.setattr(worker.writer, "send", send)
+    consumer = AsyncMock()
+    anonymous = (
+        Envelope(organization="local", event=event)
+        .model_dump_json(exclude={"event": {"event_id"}})
+        .encode()
+    )
+    records = [Record(8, anonymous), Record(9, encode(event))]
+    try:
+        for _ in range(2):
+            await worker.consume_partition(consumer, "p", records)
+        assert rt.db.count("local") == 1
+        assert [r.raw.event_id for r in rt.db.history("local")] == [event.event_id]
+        assert worker.health.quarantined == 2 and send.await_count == 2
+        assert consumer.commit.await_count == 2
+        consumer.commit.assert_awaited_with({"p": 10})
+        assert send.await_args_list[0].args[1] == send.await_args_list[1].args[1]
+        send.side_effect = TimeoutError()
+        with pytest.raises(TimeoutError):
+            await worker.consume_partition(consumer, "p", records)
+        assert consumer.commit.await_count == 2
+    finally:
+        await rt.close()

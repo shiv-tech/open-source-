@@ -20,11 +20,21 @@ class BufferFull(Exception):
     """The source must retry later with the same event IDs."""
 
 
+class InvalidPayload(Exception):
+    """A damaged or incompatible record has been quarantined without exposing its body."""
+
+    def __init__(self, org: str, size: int) -> None:
+        super().__init__("journal record failed validation")
+        self.org = org
+        self.size = size
+
+
 @dataclass(frozen=True)
 class Pending:
     id: int
     org: str
     events: list[SensorEvent]
+    lease: float
     attempts: int = 0
 
 
@@ -45,50 +55,101 @@ class Journal:
         self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         with self.connection() as db:
             db.execute("PRAGMA journal_mode=WAL")
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS batches (
                 id INTEGER PRIMARY KEY AUTOINCREMENT, org TEXT NOT NULL, data BLOB NOT NULL,
                 size INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
                 due REAL NOT NULL, failure TEXT, dead INTEGER NOT NULL DEFAULT 0
             )""")
             db.execute("CREATE INDEX IF NOT EXISTS ix_due ON batches(dead,due,id)")
+            # A single writer transaction upgrades legacy journals including dead batches.
+            # Persist triggers so a separate CLI process cannot bypass accounting.
+            db.execute("""CREATE TABLE IF NOT EXISTS occupancy (
+                id INTEGER PRIMARY KEY CHECK (id=1), events INTEGER NOT NULL CHECK (events>=0)
+            )""")
+            if db.execute("SELECT events FROM occupancy WHERE id=1").fetchone() is None:
+                db.execute("INSERT INTO occupancy SELECT 1,coalesce(sum(size),0) FROM batches")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS count_added AFTER INSERT ON batches
+                BEGIN UPDATE occupancy SET events=events+NEW.size WHERE id=1; END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS count_removed AFTER DELETE ON batches
+                BEGIN UPDATE occupancy SET events=events-OLD.size WHERE id=1; END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS count_resized AFTER UPDATE OF size ON batches
+                BEGIN UPDATE occupancy SET events=events-OLD.size+NEW.size WHERE id=1; END""")
+
+    def keep_open(self) -> sqlite3.Connection:
+        """Hold the WAL open between operations, without holding a read transaction.
+
+        Only this idle handle crosses threads to be closed at shutdown. Each operation
+        still owns its own connection, transaction and FULL synchronous setting.
+        """
+        self.initialize()
+        handle = sqlite3.connect(self.path, timeout=10, check_same_thread=False)
+        try:
+            handle.execute("SELECT events FROM occupancy WHERE id=1").fetchone()
+        except BaseException:
+            handle.close()
+            raise
+        return handle
 
     def write(self, org: str, events: Sequence[SensorEvent]) -> Pending:
         data = _EVENT_LIST.dump_json(list(events))
         with self.connection() as db:
             db.execute("BEGIN IMMEDIATE")
-            size = db.execute("SELECT coalesce(sum(size),0) FROM batches").fetchone()[0]
+            size = db.execute("SELECT events FROM occupancy WHERE id=1").fetchone()[0]
             if size + len(events) > self.limit:
                 raise BufferFull("durable buffer is full")
+            lease = time.time() + 30
             row = db.execute(
                 "INSERT INTO batches(org,data,size,due) VALUES (?,?,?,?)",
-                (org, data, len(events), time.time() + 30),
+                (org, data, len(events), lease),
             )
             assert row.lastrowid is not None
-            return Pending(row.lastrowid, org, list(events))
+            return Pending(row.lastrowid, org, list(events), lease)
 
     def due(self) -> Pending | None:
         with self.connection() as db:
             db.execute("BEGIN IMMEDIATE")
+            now = time.time()
             record = db.execute(
-                "SELECT id,org,data,attempts FROM batches WHERE dead=0 AND due<=? ORDER BY id LIMIT 1",
-                (time.time(),),
+                "SELECT id,org,data,attempts,size FROM batches "
+                "WHERE dead=0 AND due<=? ORDER BY due,id LIMIT 1",
+                (now,),
             ).fetchone()
             if record is None:
                 return None
-            key, org, data, attempts = record
-            db.execute("UPDATE batches SET due=? WHERE id=?", (time.time() + 30, key))
-            return Pending(key, org, _EVENT_LIST.validate_json(data), attempts)
+            key, org, data, attempts, size = record
+            lease = now + 30
+            db.execute("UPDATE batches SET due=? WHERE id=?", (lease, key))
+        # Decode outside the writer lock. A poison row must not roll its lease back
+        # and prevent every later batch from being recovered.
+        try:
+            events = _EVENT_LIST.validate_json(data)
+            if (
+                not events
+                or len(events) != size
+                or any("event_id" not in e.model_fields_set for e in events)
+            ):
+                raise ValueError("inconsistent journal record")
+        except (ValueError, TypeError, OverflowError, RecursionError):
+            error = InvalidPayload(org, size)
+            self.failed(Pending(key, org, [], lease, attempts), error, dead=True)
+            raise error from None
+        return Pending(key, org, events, lease, attempts)
 
-    def ack(self, key: int) -> None:
+    def ack(self, item: Pending) -> None:
         with self.connection() as db:
-            db.execute("DELETE FROM batches WHERE id=?", (key,))
+            db.execute(
+                "DELETE FROM batches WHERE id=? AND due=? AND attempts=? AND dead=0",
+                (item.id, item.lease, item.attempts),
+            )
 
     def failed(self, item: Pending, exc: Exception, *, dead: bool = False) -> None:
         due = time.time() + min(60, 0.25 * 2 ** min(item.attempts, 8))
         with self.connection() as db:
             db.execute(
-                "UPDATE batches SET due=?,failure=?,dead=?,attempts=attempts+1 WHERE id=?",
-                (due, type(exc).__name__, int(dead), item.id),
+                "UPDATE batches SET due=?,failure=?,dead=?,attempts=attempts+1 "
+                "WHERE id=? AND due=? AND attempts=? AND dead=0",
+                (due, type(exc).__name__, int(dead), item.id, item.lease, item.attempts),
             )
 
     def counts(self, org: str | None = None) -> tuple[int, int]:

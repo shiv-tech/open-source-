@@ -1,0 +1,229 @@
+"""Concurrency and crash boundaries in disposable stores."""
+
+import asyncio
+import json
+import sqlite3
+import time
+from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
+from uuid import uuid4
+
+import pytest
+from sqlalchemy import select
+
+from sensorflow.alerts import Rule, notifications, service
+from sensorflow.core import Settings
+from sensorflow.domain import utcnow
+from sensorflow.ingestion import Hub, Ingestor
+from sensorflow.ingestion.journal import BufferFull, Journal
+from sensorflow.storage.schema import notifications as outbox
+
+
+@pytest.mark.parametrize("fault", ["invalid", "missing_id", "short"])
+async def test_poisoned_lease_cannot_block_later_rows(tmp_path, db, event, fault):
+    settings = Settings(home=tmp_path, buffer_limit=3)
+    sink = Ingestor(settings, db, Hub())
+    journal = sink.journal
+    journal.initialize()
+    bad = journal.write("other", [event, event])
+    good = journal.write("local", [event])
+    payload = {
+        "invalid": b"[malformed",
+        "missing_id": json.dumps(
+            [event.model_dump(mode="json", exclude={"event_id"})] * 2
+        ).encode(),
+        "short": json.dumps([event.model_dump(mode="json")]).encode(),
+    }[fault]
+    with journal.connection() as conn:
+        conn.execute("UPDATE batches SET due=0")
+        conn.execute("UPDATE batches SET data=? WHERE id=?", (payload, bad.id))
+    try:
+        # One corrupt item and one good item must both leave the pending queue.
+        for _ in range(2):
+            await sink.recover_one()
+        assert db.count("local") == 1 and db.count("other") == 0
+        assert journal.counts() == (0, 2)
+        assert journal.failures("other") == [
+            {"id": bad.id, "events": 2, "attempts": 1, "error": "InvalidPayload"}
+        ]
+        assert not journal.failures("local") and not journal.retry("local", bad.id)
+        assert not journal.retry("local", good.id)
+        with journal.connection() as conn:
+            assert conn.execute("SELECT data FROM batches WHERE id=?", (bad.id,)).fetchone() == (
+                payload,
+            )
+        assert not await sink.recover_one()
+    finally:
+        sink.metrics.close()
+
+
+def test_expired_claim_cannot_overwrite_newer_delivery(tmp_path, event, monkeypatch):
+    journal = Journal(Settings(home=tmp_path))
+    journal.initialize()
+    first = journal.write("local", [event])
+    future = time.time() + 40
+    monkeypatch.setattr("sensorflow.ingestion.journal.time.time", lambda: future)
+    second = journal.due()
+    assert second and second.id == first.id
+    journal.failed(first, ValueError("old result"), dead=True)
+    assert journal.counts() == (1, 0)
+    journal.ack(first)
+    assert journal.counts() == (1, 0)
+    journal.ack(second)
+    assert journal.counts() == (0, 0)
+
+
+def test_legacy_journal_upgrade_and_concurrent_limit(tmp_path, event):
+    settings = Settings(home=tmp_path, buffer_limit=6)
+    journal = Journal(settings)
+    db = sqlite3.connect(journal.path)
+    try:
+        with db:
+            db.execute("""CREATE TABLE batches (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, org TEXT NOT NULL, data BLOB NOT NULL,
+                size INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
+                due REAL NOT NULL, failure TEXT, dead INTEGER NOT NULL DEFAULT 0
+            )""")
+            payload = b"[" + event.model_dump_json().encode() + b"]"
+            db.executemany(
+                "INSERT INTO batches(org,data,size,due,dead) VALUES(?,?,1,0,?)",
+                [("local", payload, 1), ("other", payload, 0)],
+            )
+        journal.initialize()
+        journal.initialize()
+        assert journal.counts() == (1, 1)
+        assert journal.counts("other") == (1, 0)
+
+        def attempt(n):
+            try:
+                return Journal(settings).write(
+                    "local", [event.model_copy(update={"event_id": uuid4()})]
+                )
+            except BufferFull:
+                return None
+
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            written = [p for p in pool.map(attempt, range(12)) if p]
+        assert len(written) == 4
+        with pytest.raises(BufferFull):
+            journal.write("local", [event])
+        with pytest.raises(RuntimeError), db:
+            db.execute("DELETE FROM batches")
+            raise RuntimeError("rollback")
+        assert journal.retry("local", 1)
+        assert journal.counts() == (6, 0)
+        with db:
+            db.execute("DELETE FROM batches WHERE id=2")
+        journal.write("local", [event])
+        with pytest.raises(BufferFull):
+            journal.write("local", [event])
+        assert journal.counts() == (6, 0)
+        assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+    finally:
+        db.close()
+
+
+async def test_old_outbox_worker_cannot_undo_newer_success(db, event):
+    service.create_rule(db, "local", Rule(name="hot", kind="high", threshold=1, sensor_id="tm1"))
+    db.commit("local", [event], Settings())
+    entered = asyncio.Event()
+    release = asyncio.Event()
+
+    class StaleSender:
+        async def send(self, **kwargs):
+            entered.set()
+            await release.wait()
+            raise TimeoutError()
+
+    now = utcnow()
+    original = asyncio.create_task(notifications.dispatch(db, {"mock": StaleSender()}, now))
+    try:
+        await asyncio.wait_for(entered.wait(), 5)
+        assert (
+            await notifications.dispatch(
+                db, {"mock": notifications.MockProvider()}, now + timedelta(minutes=7)
+            )
+            == 1
+        )
+    finally:
+        release.set()
+        assert await original == 0
+    with db.engine.connect() as conn:
+        assert conn.execute(select(outbox.c.status, outbox.c.attempts)).one() == ("sent", 2)
+    assert (
+        await notifications.dispatch(
+            db, {"mock": notifications.MockProvider()}, now + timedelta(minutes=10)
+        )
+        == 0
+    )
+
+
+async def test_caller_cancel_and_shutdown_do_not_abandon_accepted_work(
+    tmp_path, db, event, monkeypatch
+):
+    import threading
+
+    settings = Settings(home=tmp_path)
+    sink = Ingestor(settings, db, Hub())
+    started = threading.Event()
+    release = threading.Event()
+    commit = db.commit
+
+    def held(*args):
+        started.set()
+        assert release.wait(timeout=5)
+        return commit(*args)
+
+    monkeypatch.setattr(db, "commit", held)
+    sink.start()
+    try:
+        caller = asyncio.create_task(sink.report("local", [event]))
+        assert await asyncio.to_thread(started.wait, 4)
+        caller.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await caller
+        stopping = asyncio.create_task(sink.stop())
+        await asyncio.sleep(0)
+        assert not stopping.done()
+        assert sink.journal.counts() == (1, 0)
+        release.set()
+        await asyncio.wait_for(stopping, 5)
+        assert db.count("local") == 1 and sink.journal.counts() == (0, 0)
+        assert not sink.ready.is_set()
+    finally:
+        release.set()
+        await sink.stop()
+        sink.metrics.close()
+
+
+async def test_failed_journal_startup_wakes_waiters(tmp_path, db, monkeypatch):
+    ingest = Ingestor(Settings(home=tmp_path), db, Hub())
+
+    def blocked():
+        raise OSError("unwritable volume")
+
+    monkeypatch.setattr(ingest.journal, "initialize", blocked)
+    ingest.start()
+    with pytest.raises(OSError, match="unwritable"):
+        await asyncio.wait_for(ingest.wait_ready(), 3)
+    with pytest.raises(OSError, match="unwritable"):
+        await ingest.stop()
+    assert not ingest.ready.is_set() and not ingest.worker
+    ingest.metrics.close()
+
+
+def test_journal_recover_by_due_time_and_verify_payload(tmp_path, event):
+    journal = Journal(Settings(home=tmp_path))
+    journal.initialize()
+    first = journal.write("local", [event])
+    second = journal.write("local", [event.model_copy(update={"event_id": uuid4()})])
+    with journal.connection() as conn:
+        conn.execute("UPDATE batches SET due=10 WHERE id=?", (first.id,))
+        conn.execute("UPDATE batches SET due=5 WHERE id=?", (second.id,))
+    item = journal.due()
+    assert item.id == second.id
+    journal.failed(item, TimeoutError())
+    next_item = journal.due()
+    assert next_item.id == first.id
+    journal.ack(next_item)
+    assert journal.counts() == (1, 0)

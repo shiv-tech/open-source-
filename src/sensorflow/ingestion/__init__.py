@@ -18,7 +18,7 @@ from sqlalchemy.exc import TimeoutError as PoolTimeout
 
 from sensorflow.core import Settings
 from sensorflow.domain import Reading, SensorEvent
-from sensorflow.ingestion.journal import Journal, Pending
+from sensorflow.ingestion.journal import InvalidPayload, Journal, Pending
 from sensorflow.messaging import Broadcast
 from sensorflow.observability import Telemetry
 from sensorflow.processing.pipeline import Result
@@ -84,8 +84,17 @@ class Ingestor:
 
     def start(self) -> None:
         if self.worker is None:
-            self.journal.initialize()
+            self.ready.clear()
             self.worker = asyncio.create_task(self._consume())
+
+    async def wait_ready(self) -> None:
+        worker = self.worker
+        if worker is None:
+            raise RuntimeError("ingestion is stopped")
+        await self.ready.wait()
+        if worker.done():
+            await worker
+            raise RuntimeError("ingestion is stopped")
 
     async def submit(self, org: str, events: Sequence[SensorEvent]) -> list[Reading]:
         return (await self.report(org, events)).readings
@@ -94,6 +103,8 @@ class Ingestor:
         result = Result()
         self.metrics.received.inc(len(events))
         self.metrics.recent[org].throughput.append((time.monotonic(), len(events)))
+        if events and not self.ready.is_set():
+            await self.wait_ready()
         chunk_size = min(self.settings.batch_size, self.settings.buffer_limit)
         for i in range(0, len(events), chunk_size):
             if self.worker is None or self.worker.done():
@@ -129,7 +140,7 @@ class Ingestor:
         except Exception as exc:
             self.journal.failed(item, exc, dead=True)
             raise
-        self.journal.ack(item.id)
+        self.journal.ack(item)
         return result
 
     def broadcast(self, org: str, result: Result) -> None:
@@ -145,13 +156,21 @@ class Ingestor:
         self.metrics.buffered.inc(result.buffered)
         if result.db_write_seconds:
             self.metrics.write_time.observe(result.db_write_seconds)
-        for reading in result.readings:
-            self.hub.broadcast(org, "measurements", reading.model_dump_json())
+        if self.hub.forward is not None or (org, "measurements") in self.hub.subscribers:
+            for reading in result.readings:
+                self.hub.broadcast(org, "measurements", reading.model_dump_json())
         for payload in result.alerts:
             self.hub.broadcast(org, "alerts", payload)
 
     async def recover_one(self) -> bool:
-        item = await asyncio.to_thread(self.journal.due)
+        try:
+            item = await asyncio.to_thread(self.journal.due)
+        except InvalidPayload as exc:
+            self.metrics.errors.inc()
+            self.metrics.rejected.inc(exc.size)
+            self.metrics.recent[exc.org].rejected += exc.size
+            log.error("quarantined an invalid journal record")
+            return True
         if item is None:
             return False
         self.metrics.reconnects.inc()
@@ -163,17 +182,31 @@ class Ingestor:
         return True
 
     async def _consume(self) -> None:
+        try:
+            handle = await asyncio.to_thread(self.journal.keep_open)
+        finally:
+            # Startup failures must wake submitters as well as the ASGI lifespan.
+            self.ready.set()
+        try:
+            await self._drain()
+        finally:
+            await asyncio.to_thread(handle.close)
+
+    async def _drain(self) -> None:
         now = asyncio.get_running_loop().time
         check = 0.0
         while True:
             if now() >= check:
                 try:
                     more = await self.recover_one()
-                    check = now() + (0.01 if more else 0.5)
+                    check = 0.0 if more else now() + 0.5
+                    # Interleave one new batch with each replay, without inserting
+                    # an artificial delay when only recovery work is pending.
+                    if more and self.queue.empty():
+                        continue
                 except Exception as exc:
                     log.error("journal recovery error", extra={"reason": type(exc).__name__})
                     check = now() + 1
-                self.ready.set()
             try:
                 async with asyncio.timeout(max(0.01, check - now())):
                     batch = await self.queue.get()
@@ -203,6 +236,9 @@ class Ingestor:
     async def stop(self) -> None:
         if self.worker:
             worker, self.worker = self.worker, None
-            await self.queue.put(None)
-            await worker
-            self.ready.clear()
+            if not worker.done():
+                await self.queue.put(None)
+            try:
+                await worker
+            finally:
+                self.ready.clear()

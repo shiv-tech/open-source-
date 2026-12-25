@@ -148,6 +148,10 @@ class Worker:
         if not record.value or len(record.value) > MAX_RECORD:
             raise ValueError("size")
         message = Envelope.model_validate_json(record.value)
+        # SDK construction can generate IDs. A persisted record must already have one,
+        # otherwise every redelivery would create a different SQL receipt.
+        if "event_id" not in message.event.model_fields_set:
+            raise ValueError("missing event_id")
         if message.organization != self.settings.kafka_org or record.key != message.key:
             raise ValueError("routing")
         return message.event
