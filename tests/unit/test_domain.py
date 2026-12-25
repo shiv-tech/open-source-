@@ -105,3 +105,31 @@ def test_log_redaction_after_credential_marker(message):
     record = logging.makeLogRecord({"msg": message, "reason": message})
     result = JsonFormatter().format(record)
     assert "repeat" not in result and "[redacted]" in result
+
+
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "https://:secret@host.invalid",
+        "https://@host.invalid",
+        "https://example.invalid:65536",
+        "https://example.invalid:0",
+        "http://host.invalid:port",
+        "http://host.invalid ",
+        "https://host.invalid:",
+    ],
+)
+def test_origin_is_an_explicit_host_with_a_valid_port(origin):
+    with pytest.raises(ValidationError):
+        Settings(origins=[origin])
+
+
+def test_loopback_ipv6_settings_allow_explicit_ports():
+    Settings(
+        host="::1",
+        secure_cookies=False,
+        origins=["http://[::1]:8000"],
+        redis_url="redis://[::1]:6379/0",
+        kafka_servers="[::1]:9092,127.0.0.1:9093",
+        kafka_security="PLAINTEXT",
+    )

@@ -259,3 +259,9 @@ def test_synthetic_device_rules_are_always_mock_only(db):
         service.create_rule(db, "local", demo.model_copy(update={"provider": "mock"})).provider
         == "mock"
     )
+
+
+@pytest.mark.parametrize("target", ["https://:secret@host.invalid", "https://@host.invalid"])
+def test_webhook_userinfo_is_rejected_even_without_a_username(target):
+    with pytest.raises(ValueError, match="embedded user information"):
+        notifications.WebhookProvider(target)

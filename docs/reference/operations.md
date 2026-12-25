@@ -29,6 +29,7 @@ Use `GET /metrics` with an administrator session, administrator key or dedicated
 | buffered_events_total, reconnection_attempts_total | Events temporarily journaled and runtime recovery attempts. Adapter health holds separate connection and retry counters. |
 | processing_seconds, db_insert_seconds | Histograms of worker batch time and the SQL measurement insert. Insert time excludes the rest of the transaction. |
 | http_requests_total, errors_total, api_response_seconds | Requests, server or operational errors and time to response start. Streaming body time is excluded. |
+| rejected_body_bytes_total | Raw bytes observed through the first refused HTTP chunk. Status `413` denotes the request cap and `503` the shared memory budget. Excludes unread bytes and requests denied before reading. |
 | queue_depth, active_connections, stream_drops | Waiting batches, open WebSockets and cumulative dropped frames from bounded subscriber queues. |
 | sensors_available, sensors_total | Sensors seen within the larger of 10 seconds or four nominal intervals, and registered count. A reading can be fresh but flagged. |
 | kafka_acknowledged_total, kafka_quarantined_total, kafka_partitions | Worker records with confirmed offset commits, dead-letter publishes including repeats, and currently assigned partitions. Use broker metrics for actual lag. |

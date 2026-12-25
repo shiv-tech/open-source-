@@ -1,13 +1,18 @@
 """Live delivery remains bounded even when SQL groups exceed the default queue."""
 
+import asyncio
 import secrets
 from datetime import timedelta
+from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
 
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import SQLAlchemyError
 
-from sensorflow.api import create_app
+from sensorflow.api import create_app, live
+from sensorflow.auth import Principal
 from sensorflow.core import Settings
 from sensorflow.core.runtime import Runtime
 from sensorflow.domain import Device, SensorDefinition
@@ -92,3 +97,34 @@ async def test_only_measurements_scale_and_slow_subscribers_still_drop_oldest(
 def test_invalid_subscriber_limit_cannot_disable_the_bound():
     with pytest.raises(ValueError, match="positive"):
         Hub(0)
+
+
+@pytest.mark.parametrize("busy", [False, True])
+@pytest.mark.parametrize("outcome", ["revoked", "role", "database"])
+async def test_live_credential_recheck_precedes_the_next_frame(
+    tmp_path, monkeypatch, busy, outcome
+):
+    runtime = Runtime(Settings(home=tmp_path))
+    actor = Principal(org="private", id="1", username="engineer", role="engineer")
+    after = {
+        "revoked": HTTPException(401),
+        "role": actor.model_copy(update={"role": "viewer"}),
+        "database": SQLAlchemyError(),
+    }[outcome]
+    check = Mock(side_effect=[actor, after])
+    monkeypatch.setattr(live, "identify", check)
+    monkeypatch.setattr(live, "RECHECK_SECONDS", 0)
+    socket = AsyncMock()
+    socket.app.state.runtime = runtime
+    socket.receive.side_effect = asyncio.Event().wait
+    if busy:
+        socket.accept.side_effect = lambda: runtime.hub.broadcast("private", "alerts", "sensitive")
+    try:
+        await asyncio.wait_for(live.websocket(socket, "alerts"), 2)
+        assert check.call_count == 2
+        socket.accept.assert_awaited_once()
+        socket.close.assert_awaited_once_with(code=1008)
+        socket.send_text.assert_not_awaited()
+        assert not runtime.hub.subscribers
+    finally:
+        await runtime.close()

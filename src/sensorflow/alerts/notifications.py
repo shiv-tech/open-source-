@@ -34,7 +34,14 @@ class MockProvider:
 class WebhookProvider:
     def __init__(self, target: str, kind: str = "webhook") -> None:
         url = urlsplit(target)
-        if url.scheme != "https" or not url.hostname or url.username or url.fragment:
+        if (
+            url.scheme != "https"
+            or not url.hostname
+            or url.username is not None
+            or url.fragment
+            or url.port == 0
+            or url.netloc.endswith(":")
+        ):
             raise ValueError("configure an HTTPS webhook URL without embedded user information")
         if kind not in {"slack", "discord", "webhook"}:
             raise ValueError("unknown webhook format")

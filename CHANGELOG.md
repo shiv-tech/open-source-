@@ -7,6 +7,8 @@ The first local development preview starts from the repository's naming placehol
 ### Maintenance
 
 - Add revision `0004` for [timer fault isolation](docs/decisions/0009-timer-repair.md) with tenant-scoped audit events and `sensorflow alerts faults`. Preserve valid input during repair and pause all writers for the upgrade.
+- Drain accepted batches across cancelled stop calls, join database work before closing pools and release custom SDK iterators on every exit path.
+- Separate HTTP, live and contract handling, recheck stream credentials against an absolute deadline, count rejected request bytes and reject malformed origins and webhook user information.
 - Default the source installation instructions to `main`. Compare visible help text in wheel acceptance tests on GitHub runners, including styled options.
 
 ### Architecture review

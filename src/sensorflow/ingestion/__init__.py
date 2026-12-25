@@ -61,6 +61,7 @@ class Hub:
         for queue in self.subscribers.get((org, topic), set()):
             if queue.full():
                 queue.get_nowait()
+                queue.task_done()
                 self.dropped += 1
             queue.put_nowait(payload)
 

@@ -124,7 +124,7 @@ A successful direct ingestion response reports `stored`, `duplicates`, `dropped`
 
 ## Live streams
 
-Use `/ws/measurements` for complete readings, `/ws/alerts` for episode changes and `/ws/system` for simulator state. Browser clients send same-origin session cookies. A non-browser client can supply a bearer header. Send no application frames. The server closes attempted commands with policy code 1008. A local demo subscriber can run the following script.
+Use `/ws/measurements` for complete readings, `/ws/alerts` for episode changes and `/ws/system` for simulator state. Browser clients send same-origin session cookies. A non-browser client can supply a bearer header. Outside demo mode, a connection rechecks its credentials on a ten-second schedule. The server checks for an elapsed deadline before sending the next queued frame. A changed role, revoked credential or failed database check closes the stream. A frame already in transmission can finish. Send no application frames. The server closes attempted commands with policy code 1008. A local demo subscriber can run the following script.
 
 ```python
 import json

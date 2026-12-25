@@ -2,9 +2,17 @@
 
 import time
 from collections import OrderedDict, deque
+from collections.abc import Callable
 
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+
+def error_response(status: int, message: str, request_id: str) -> JSONResponse:
+    return JSONResponse(
+        {"error": {"code": status, "message": message, "request_id": request_id}},
+        status_code=status,
+    )
 
 
 class Limiter:
@@ -35,10 +43,25 @@ class BodyLimit:
     intervening await. Account for each received chunk, never Content-Length.
     """
 
-    def __init__(self, app: ASGIApp, *, budget: int) -> None:
+    def __init__(
+        self, app: ASGIApp, *, budget: int, rejected: Callable[[int, int], None] | None = None
+    ) -> None:
         self.app = app
         self.budget = budget
         self.used = 0
+        self.rejected = rejected
+
+    def _deny(self, request_id: str, size: int, too_large: bool) -> JSONResponse:
+        status = 413 if too_large else 503
+        if self.rejected is not None:
+            self.rejected(status, size)
+        message = (
+            "Request body too large" if too_large else "Request capacity exhausted. Retry later."
+        )
+        response = error_response(status, message, request_id)
+        if not too_large:
+            response.headers["Retry-After"] = "1"
+        return response
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http" or scope["method"] not in {"POST", "PUT", "PATCH"}:
@@ -59,19 +82,8 @@ class BodyLimit:
                 chunk = message.get("body", b"")
                 too_large = reserved + len(chunk) > maximum
                 if too_large or self.used + len(chunk) > self.budget:
-                    status = 413 if too_large else 503
-                    response = JSONResponse(
-                        {
-                            "error": {
-                                "code": status,
-                                "message": "Request body too large"
-                                if too_large
-                                else "Request capacity exhausted. Retry later.",
-                                "request_id": scope["state"]["request_id"],
-                            }
-                        },
-                        status_code=status,
-                        headers=None if too_large else {"Retry-After": "1"},
+                    response = self._deny(
+                        scope["state"]["request_id"], reserved + len(chunk), too_large
                     )
                     await response(scope, receive, send)
                     return

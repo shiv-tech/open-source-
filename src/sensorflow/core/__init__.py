@@ -9,6 +9,37 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from sensorflow.domain import Identifier
 
+LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+
+
+def _validate_redis(target: SecretStr) -> None:
+    redis = urlsplit(target.get_secret_value())
+    if (
+        redis.scheme not in {"redis", "rediss"}
+        or not redis.hostname
+        or redis.query
+        or redis.fragment
+        or (redis.path not in ("", "/") and not redis.path[1:].isdigit())
+        or redis.port == 0
+    ):
+        raise ValueError("use an explicit redis or rediss endpoint with a database number")
+    if redis.hostname not in LOOPBACK_HOSTS and not redis.password:
+        raise ValueError("non-loopback Redis requires authentication")
+
+
+def _validate_origin(origin: str) -> None:
+    url = urlsplit(origin)
+    if (
+        url.scheme not in {"http", "https"}
+        or not url.hostname
+        or url.username is not None
+        or url.port == 0
+        or url.netloc.endswith(":")
+        or url.path
+        or any(c.isspace() or c in "*?#" for c in origin)
+    ):
+        raise ValueError("origins must be explicit HTTP(S) origins without credentials or paths")
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="SENSORFLOW_", env_file=".env", extra="ignore")
@@ -48,10 +79,30 @@ class Settings(BaseSettings):
     otlp_endpoint: SecretStr | None = None
     metrics_token: SecretStr | None = Field(default=None, min_length=24)
 
+    def _validate_kafka(self, servers: str) -> None:
+        for server in servers.split(","):
+            parsed = urlsplit("//" + server)
+            if (
+                not parsed.hostname
+                or not parsed.port
+                or parsed.username is not None
+                or parsed.path
+                or parsed.query
+                or parsed.fragment
+                or any(c.isspace() for c in server)
+            ):
+                raise ValueError("configure Kafka using comma-separated host:port entries")
+            if self.kafka_security == "PLAINTEXT" and parsed.hostname not in LOOPBACK_HOSTS:
+                raise ValueError("plaintext Kafka is restricted to loopback test brokers")
+        if self.kafka_security == "SASL_SSL" and not (self.kafka_username and self.kafka_password):
+            raise ValueError("SASL_SSL requires Kafka credentials")
+        if self.kafka_security != "SASL_SSL" and (self.kafka_username or self.kafka_password):
+            raise ValueError("Kafka credentials require SASL_SSL")
+
     @model_validator(mode="after")
-    def local_demo(self) -> "Settings":
+    def validate_endpoints(self) -> "Settings":
         if self.demo and (
-            self.host not in {"localhost", "127.0.0.1", "::1"}
+            self.host not in LOOPBACK_HOSTS
             or self.database_url is not None
             or self.origins
             or self.redis_url is not None
@@ -60,58 +111,12 @@ class Settings(BaseSettings):
         ):
             raise ValueError("demo requires loopback, same origin and a dedicated local database")
         if self.redis_url:
-            redis = urlsplit(self.redis_url.get_secret_value())
-            if (
-                redis.scheme not in {"redis", "rediss"}
-                or not redis.hostname
-                or redis.query
-                or redis.fragment
-                or (redis.path not in ("", "/") and not redis.path[1:].isdigit())
-                or redis.port == 0
-            ):
-                raise ValueError("use an explicit redis or rediss endpoint with a database number")
-            if redis.hostname not in {"localhost", "127.0.0.1", "::1"} and not redis.password:
-                raise ValueError("non-loopback Redis requires authentication")
+            _validate_redis(self.redis_url)
         if self.kafka_servers is not None:
-            for server in self.kafka_servers.split(","):
-                parsed = urlsplit("//" + server)
-                if (
-                    not parsed.hostname
-                    or not parsed.port
-                    or parsed.username is not None
-                    or parsed.path
-                    or parsed.query
-                    or parsed.fragment
-                    or " " in server
-                ):
-                    raise ValueError("configure Kafka using comma-separated host:port entries")
-                if self.kafka_security == "PLAINTEXT" and parsed.hostname not in {
-                    "localhost",
-                    "127.0.0.1",
-                    "::1",
-                }:
-                    raise ValueError("plaintext Kafka is restricted to loopback test brokers")
-            if self.kafka_security == "SASL_SSL" and not (
-                self.kafka_username and self.kafka_password
-            ):
-                raise ValueError("SASL_SSL requires Kafka credentials")
-            if self.kafka_security != "SASL_SSL" and (self.kafka_username or self.kafka_password):
-                raise ValueError("Kafka credentials require SASL_SSL")
+            self._validate_kafka(self.kafka_servers)
         for origin in self.origins:
-            url = urlsplit(origin)
-            if (
-                url.scheme not in {"http", "https"}
-                or not url.hostname
-                or url.username
-                or url.query
-                or url.path
-                or url.fragment
-                or "*" in origin
-            ):
-                raise ValueError(
-                    "origins must be explicit HTTP(S) origins without credentials or paths"
-                )
-        if not self.secure_cookies and self.host not in {"127.0.0.1", "localhost", "::1"}:
+            _validate_origin(origin)
+        if not self.secure_cookies and self.host not in LOOPBACK_HOSTS:
             raise ValueError("insecure cookies are permitted on loopback only")
         return self
 

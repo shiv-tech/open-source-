@@ -17,6 +17,41 @@ ERRORS = {
 }
 
 
+def _security(path: str, method: str) -> list[dict[str, list[str]]]:
+    session: dict[str, list[str]] = {"Session": []}
+    if method == "post":
+        session["CSRF"] = []
+    if path.startswith("/api/v1/keys") or path == "/api/v1/auth/logout":
+        return [session]
+    return [session, {"BearerKey": []}]
+
+
+def _describe_operation(path: str, method: str, operation: dict[str, Any]) -> None:
+    if path not in PUBLIC:
+        operation["security"] = _security(path, method)
+    if path == "/api/v1/replay":
+        operation["requestBody"] = {
+            "required": True,
+            "content": {
+                "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}
+            },
+        }
+    responses = operation["responses"]
+    if path == "/metrics":
+        responses["200"]["content"] = {"text/plain": {"schema": {"type": "string"}}}
+    for code, description in ERRORS.items():
+        if path in PUBLIC and code in {"401", "403"} and not path.endswith("/login"):
+            continue
+        if code == "413" and method != "post":
+            continue
+        responses[code] = {
+            "description": description,
+            "content": {
+                "application/json": {"schema": {"$ref": "#/components/schemas/SensorFlowError"}}
+            },
+        }
+
+
 def document(app: FastAPI) -> None:
     """Enrich the cached FastAPI specification after all routes have been registered."""
     spec = app.openapi()
@@ -58,40 +93,7 @@ def document(app: FastAPI) -> None:
     }
     for path, operations in spec["paths"].items():
         for method, operation in operations.items():
-            if method not in {"get", "post"}:
-                continue
-            if path not in PUBLIC:
-                session: dict[str, Any] = {"Session": []}
-                if method == "post":
-                    session["CSRF"] = []
-                operation["security"] = [session]
-                if not path.startswith("/api/v1/keys") and path != "/api/v1/auth/logout":
-                    operation["security"].append({"BearerKey": []})
-            if path == "/api/v1/replay":
-                operation["requestBody"] = {
-                    "required": True,
-                    "content": {
-                        "application/octet-stream": {
-                            "schema": {"type": "string", "format": "binary"}
-                        }
-                    },
-                }
-            if path == "/metrics":
-                operation["responses"]["200"]["content"] = {
-                    "text/plain": {"schema": {"type": "string"}}
-                }
-            for code, description in ERRORS.items():
-                if path in PUBLIC and code in {"401", "403"} and not path.endswith("/login"):
-                    continue
-                if code == "413" and method != "post":
-                    continue
-                operation["responses"][code] = {
-                    "description": description,
-                    "content": {
-                        "application/json": {
-                            "schema": {"$ref": "#/components/schemas/SensorFlowError"}
-                        }
-                    },
-                }
+            if method in {"get", "post"}:
+                _describe_operation(path, method, operation)
     for unused in ("HTTPValidationError", "ValidationError"):
         schemas.pop(unused, None)

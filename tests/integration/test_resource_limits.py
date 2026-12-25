@@ -5,6 +5,7 @@ import json
 
 import httpx
 import pytest
+from prometheus_client.parser import text_string_to_metric_families
 from pydantic import ValidationError
 
 from sensorflow.api import create_app
@@ -46,6 +47,15 @@ async def test_chunked_request_exhaustion_is_retryable_and_readers_still_work(tm
         assert result.status_code == 201
         oversized = await client.post("replay", content=b"." * (budget + 1))
         assert oversized.status_code == 413
+        scrape = await client.get("http://127.0.0.1/metrics")
+        assert scrape.status_code == 200
+        rejected = {
+            sample.labels["status"]: sample.value
+            for family in text_string_to_metric_families(scrape.text)
+            for sample in family.samples
+            if sample.name == "sensorflow_rejected_body_bytes_total"
+        }
+        assert rejected == {"413": budget + 1, "503": len(denied.request.content)}
 
 
 @pytest.mark.parametrize("failure", ["disconnect", "cancel", "exception", "complete"])
@@ -134,3 +144,35 @@ async def test_invalid_rule_does_not_starve_other_tenants(tmp_path, monkeypatch,
         assert "sensitive sample" not in caplog.text
     finally:
         await rt.close()
+
+
+@pytest.mark.parametrize(
+    ("path", "budget", "size", "code"),
+    [("/small", 10, 7, 503), ("/api/v1/measurements", 8 * 1024**2, 4 * 1024**2, 413)],
+)
+async def test_denied_bytes_count_only_the_received_prefix(path, budget, size, code):
+    from unittest.mock import AsyncMock
+
+    app = create_app(Settings(demo=True))
+    monitor = app.state.runtime.metrics
+    middleware = BodyLimit(AsyncMock(), budget=budget, rejected=monitor.reject_body)
+    scope = {"type": "http", "method": "POST", "path": path, "state": {"request_id": "test"}}
+    receive = AsyncMock(
+        side_effect=[
+            {"type": "http.request", "body": b"12345", "more_body": True},
+            {"type": "http.request", "body": b"x" * size, "more_body": True},
+            {"type": "http.request", "body": b"never read", "more_body": False},
+        ]
+    )
+    try:
+        send = AsyncMock()
+        await middleware(scope, receive, send)
+        middleware.app.assert_not_awaited()
+        assert send.await_args_list[0].args[0]["status"] == code
+        assert receive.await_count == 2 and middleware.used == 0
+        for expected in (413, 503):
+            assert monitor.registry.get_sample_value(
+                "sensorflow_rejected_body_bytes_total", {"status": str(expected)}
+            ) == (size + 5 if expected == code else 0)
+    finally:
+        await app.state.runtime.close()

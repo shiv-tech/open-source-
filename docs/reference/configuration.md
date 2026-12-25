@@ -43,7 +43,7 @@ uv run --no-sync sensorflow demo
 | `LATE_POLICY`, `LATE_SECONDS` | `keep`, 30 | Beyond the watermark tolerance use `keep`, `drop` or `dead_letter`. Late values never rewind the rolling state. |
 | `SCENARIO`, `SEED` | `motor`, 42 | Initial authenticated simulator selection and random seed. |
 | `SIMULATOR_ENABLED` | true | Disable on distributed API and worker processes. |
-| `ORIGINS` | `[]` | JSON list of precise approved HTTP(S) origins with no wildcards, paths or credentials. |
+| `ORIGINS` | `[]` | JSON list of approved HTTP(S) origins, with optional port 1–65535. Omit paths, wildcards, credentials, user information and whitespace. Bracket IPv6 hosts. |
 | `REQUESTS_PER_MINUTE` | 600 | Rolling local limit by connected client IP. Login has a separate ceiling of 10. |
 | `MAX_INFLIGHT_BODY_BYTES` | 16777216 | Aggregate raw upload budget in bytes per ASGI app, 4 MiB to 1 GiB. Charged as chunks arrive until the handler returns. Size it below process memory and leave headroom for parsing, buffers, worker threads and queued events. |
 | `SECURE_COOKIES`, `SESSION_HOURS` | true, 8 | HTTPS cookie policy and session lifetime from 1 to 168 hours. |

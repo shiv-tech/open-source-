@@ -89,6 +89,14 @@ class Telemetry:
         self.reconnects = counter("reconnection_attempts", "Source and destination retry attempts")
         self.errors = counter("errors", "HTTP server errors and failed operations")
         self.http = counter("http_requests", "HTTP requests")
+        self.rejected_body_bytes = Counter(
+            "sensorflow_rejected_body_bytes",
+            "Bytes observed up to and including the rejected HTTP body chunk",
+            ("status",),
+            registry=self.registry,
+        )
+        for status in ("413", "503"):
+            self.rejected_body_bytes.labels(status)
         self.api_time = histogram("api_response_seconds", "Time until the API response starts")
         self.write_time = histogram("db_insert_seconds", "Time spent inserting measurement rows")
         self.processing = histogram(
@@ -129,6 +137,11 @@ class Telemetry:
                     )
                 )
             self.tracer = self.provider.get_tracer("sensorflow")
+
+    def reject_body(self, status: int, size: int) -> None:
+        if status not in {413, 503}:
+            raise ValueError("unrecognized body limit status")
+        self.rejected_body_bytes.labels(str(status)).inc(size)
 
     def span(self, name: str) -> AbstractContextManager[Any]:
         if self.tracer is None:
