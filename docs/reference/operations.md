@@ -2,6 +2,8 @@
 
 Check `/api/v1/health` for the process, ingestion task and both background loops. Check `/api/v1/readiness` for those tasks, journal initialization and a working database query. Both are unauthenticated. Use readiness to remove a replica from API traffic and a separate backlog alarm to catch degraded service. Restarting a healthy process cannot fix a failed database.
 
+During a graceful stop, ingestion stops admitting new batches and drains work already in memory. Concurrent stop requests wait on the same worker. A cancelled HTTP or SDK request may still commit. Retry with the original event IDs and reconcile history. Shutdown waits for in-flight database operations before closing the pool and attempts all remaining cleanup even if a transport fails. A process kill can still lose work that has not reached the journal.
+
 **System health** on the dashboard polls `/api/v1/system/metrics` and readiness every five seconds. Event rate aggregates counts in 100 bins of 100 ms. The ten-second window has a boundary uncertainty of one bin and a one-second minimum denominator during warm-up. Batch latency averages up to 512 committed or buffered attempts. These are in-process statistics. The stored row count, registration, journal backlog and failed entry counts come from storage. Data counts are scoped to the signed-in organization. Process resources and queue capacity are shared.
 
 A stopped maintenance task fails liveness and readiness. A temporary database outage fails readiness while the loops continue to retry. A failed check can delay an advisory even while the probes are healthy.

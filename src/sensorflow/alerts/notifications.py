@@ -15,6 +15,7 @@ from sqlalchemy import select, update
 
 from sensorflow.core import Settings
 from sensorflow.core.ports import NotificationProvider
+from sensorflow.core.tasks import database_call
 from sensorflow.domain import utcnow
 from sensorflow.storage import Database
 from sensorflow.storage.schema import alerts, notifications
@@ -149,7 +150,7 @@ async def dispatch(
     db: Database, configured: dict[str, NotificationProvider], now: datetime | None = None
 ) -> int:
     now = now or utcnow()
-    queue = await asyncio.to_thread(claim, db, now)
+    queue = await database_call(claim, db, now)
     sent = 0
     # The claim query already orders by due time and tenant-scoped identity.
     for _, key, org, provider, subject, detail, attempt in queue:
@@ -161,7 +162,7 @@ async def dispatch(
             status = "failed" if attempt >= 5 else "pending"
             log.warning("notification deferred", extra={"reason": type(exc).__name__})
         due = max(now, utcnow()) + timedelta(seconds=2 ** min(attempt, 5))
-        if await asyncio.to_thread(finish, db, org, key, attempt, status, due):
+        if await database_call(finish, db, org, key, attempt, status, due):
             sent += int(status == "sent")
         else:
             log.warning("ignoring result of superseded notification claim")

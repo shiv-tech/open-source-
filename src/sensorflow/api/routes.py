@@ -31,8 +31,7 @@ type RegistrySearch = Annotated[
 @router.get("/health")
 def health(request: Request) -> dict[str, str]:
     runtime = request.app.state.runtime
-    worker = runtime.ingest.worker
-    if not runtime.maintenance_alive or not worker or worker.done():
+    if not runtime.maintenance_alive or not runtime.ingest.running:
         raise HTTPException(503, "Background processor stopped")
     return {"status": "ok", "version": __version__}
 

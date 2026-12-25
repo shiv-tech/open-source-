@@ -3,7 +3,7 @@
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable
-from contextlib import suppress
+from contextlib import AsyncExitStack, suppress
 from datetime import timedelta
 from typing import Literal
 
@@ -14,6 +14,7 @@ from sensorflow.alerts.notifications import dispatch, providers
 from sensorflow.alerts.service import seed_rules, tick
 from sensorflow.auth.service import bootstrap
 from sensorflow.core import Settings
+from sensorflow.core.tasks import database_call, join
 from sensorflow.domain import Contract, SensorEvent, utcnow
 from sensorflow.ingestion import Hub, Ingestor
 from sensorflow.ingestion.journal import JournalUnavailable
@@ -42,6 +43,7 @@ class SimulatorState(Contract):
 class Runtime:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
+        self.providers = providers(settings)
         self.db = Database(settings.db_url)
         self.hub = Hub(measurement_batch_size=settings.batch_size)
         self.publisher = Publisher(settings) if settings.kafka_servers else None
@@ -50,18 +52,23 @@ class Runtime:
         self.relay = Relay(settings, self.hub, self.metrics) if settings.redis_url else None
         self.controllers: dict[str, SimulatorController] = {}
         self.org = "local"
-        self.providers = providers(settings)
+        self._active = False
         self.maintenance: list[asyncio.Task[None]] = []
+        self._closing: asyncio.Task[None] | None = None
 
     async def open(self, *, worker_only: bool = False) -> None:
+        if self._active or (self._closing and not self._closing.done()):
+            raise RuntimeError("runtime is already active")
+        self._closing = None
+        self._active = True
         self.settings.home.mkdir(parents=True, mode=0o700, exist_ok=True)
-        await asyncio.to_thread(self.db.initialize)
+        await database_call(self.db.initialize)
         if self.settings.bootstrap_user and not self.settings.demo and not worker_only:
             if self.settings.bootstrap_password is None:
                 raise ValueError(
                     "SENSORFLOW_BOOTSTRAP_PASSWORD must be supplied with the bootstrap user"
                 )
-            await asyncio.to_thread(
+            await database_call(
                 bootstrap,
                 self.db,
                 self.org,
@@ -95,11 +102,11 @@ class Runtime:
             return list(conn.scalars(select(organizations.c.id)))
 
     async def _timed_alerts(self) -> None:
-        for org in await asyncio.to_thread(self._organizations):
+        for org in await database_call(self._organizations):
             if self.relay and not await self.relay.should_check(org):
                 continue
             try:
-                updates = await asyncio.to_thread(tick, self.db, org)
+                updates = await database_call(tick, self.db, org)
             except (ValueError, LookupError, OverflowError) as exc:
                 # A damaged configuration or episode belongs to this tenant.
                 # Leave it due, report the failed check and keep other tenants moving.
@@ -126,23 +133,32 @@ class Runtime:
                 )
 
     async def close(self) -> None:
-        for task in self.maintenance:
-            task.cancel()
-        if self.maintenance:
-            await asyncio.gather(*self.maintenance, return_exceptions=True)
-            self.maintenance.clear()
-        for controller in self.controllers.values():
-            await controller.control("stop")
-        self.controllers.clear()
-        try:
-            await self.ingest.stop()
-        finally:
-            if self.relay:
-                await self.relay.close()
+        """Join one ordered shutdown, including after caller cancellation."""
+        if self._closing is None:
+            self._closing = asyncio.create_task(self._close())
+        await join(self._closing)
+
+    async def _close(self) -> None:
+        # Register from the outside in. A broken transport cannot strand a pool
+        # or tracing provider, and the database outlives the ingestion drain.
+        async with AsyncExitStack() as cleanup:
+            self._active = False
+            cleanup.push_async_callback(asyncio.to_thread, self.metrics.close)
+            cleanup.push_async_callback(asyncio.to_thread, self.db.close)
             if self.publisher:
-                await self.publisher.close()
-            await asyncio.to_thread(self.db.close)
-            await asyncio.to_thread(self.metrics.close)
+                cleanup.push_async_callback(self.publisher.close)
+            if self.relay:
+                cleanup.push_async_callback(self.relay.close)
+            cleanup.push_async_callback(self.ingest.stop)
+            cleanup.callback(self.controllers.clear)
+            for controller in reversed(self.controllers.values()):
+                cleanup.push_async_callback(controller.control, "stop")
+
+            for task in self.maintenance:
+                task.cancel()
+            if self.maintenance:
+                await asyncio.gather(*self.maintenance, return_exceptions=True)
+                self.maintenance.clear()
 
 
 class SimulatorController:
@@ -196,16 +212,16 @@ class SimulatorController:
                 self.paused = False
                 self.last_error = None
                 if action != "stop":
-                    await asyncio.to_thread(
+                    await database_call(
                         self.db.register,
                         self.org,
                         config.devices,
                         [s.definition() for s in config.signals],
                     )
                     if self.settings.demo and config.id == "motor":
-                        await asyncio.to_thread(seed_rules, self.db, self.org)
+                        await database_call(seed_rules, self.db, self.org)
                     # Seed one real minute of virtual history only on first launch.
-                    history = await asyncio.to_thread(
+                    history = await database_call(
                         self.db.history, self.org, sensor_id=config.signals[0].id, limit=1
                     )
                     seconds = 60 if warmup and not history else 0

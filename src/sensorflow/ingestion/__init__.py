@@ -18,6 +18,7 @@ from sqlalchemy.exc import TimeoutError as PoolTimeout
 
 from sensorflow.core import Settings
 from sensorflow.core.ports import InvalidStoredState
+from sensorflow.core.tasks import database_call, join
 from sensorflow.domain import Reading, SensorEvent
 from sensorflow.ingestion.journal import InvalidPayload, Journal, Pending
 from sensorflow.messaging import Broadcast
@@ -88,19 +89,43 @@ class Ingestor:
         self.worker: asyncio.Task[None] | None = None
         self.recovered = 0
         self.ready = asyncio.Event()
+        self._stopping = False
+
+    @property
+    def running(self) -> bool:
+        return self.worker is not None and not self.worker.done() and not self._stopping
 
     def start(self) -> None:
+        if self._stopping:
+            raise RuntimeError("ingestion is stopping")
         if self.worker is None:
             self.ready.clear()
             self.worker = asyncio.create_task(self._consume())
+            self.worker.add_done_callback(self._on_exit)
+
+    def _on_exit(self, worker: asyncio.Task[None]) -> None:
+        if self.worker is not worker:
+            return
+        # A task cancelled before its first turn never enters _consume.
+        self.ready.set()
+        while not self.queue.empty():
+            batch = self.queue.get_nowait()
+            if batch is not None and not batch.done.done():
+                batch.done.set_exception(RuntimeError("ingestion is stopped"))
+            self.queue.task_done()
+        if self._stopping:
+            self.worker = None
+            self.ready.clear()
+            self._stopping = False
 
     async def wait_ready(self) -> None:
         worker = self.worker
-        if worker is None:
+        if worker is None or self._stopping:
             raise RuntimeError("ingestion is stopped")
         await self.ready.wait()
-        if worker.done():
-            await worker
+        if worker.done() and not worker.cancelled():
+            worker.result()  # Preserve the original initialization error.
+        if worker is not self.worker or not self.running:
             raise RuntimeError("ingestion is stopped")
 
     async def submit(self, org: str, events: Sequence[SensorEvent]) -> list[Reading]:
@@ -114,7 +139,7 @@ class Ingestor:
             await self.wait_ready()
         chunk_size = min(self.settings.batch_size, self.settings.buffer_limit)
         for i in range(0, len(events), chunk_size):
-            if self.worker is None or self.worker.done():
+            if not self.running:
                 raise RuntimeError("ingestion is stopped")
             done: asyncio.Future[Result] = asyncio.get_running_loop().create_future()
             try:
@@ -183,38 +208,64 @@ class Ingestor:
             return False
         self.metrics.reconnects.inc()
         self.metrics.recent[item.org].reconnects += 1
-        result = await asyncio.to_thread(self._deliver, item)
+        result = await database_call(self._deliver, item)
         self.metrics.recent[item.org].recovered += len(result.readings)
         self.recovered += len(result.readings)
         self.broadcast(item.org, result)
         return True
 
     async def _consume(self) -> None:
+        opening = asyncio.create_task(asyncio.to_thread(self.journal.keep_open))
         try:
-            handle = await asyncio.to_thread(self.journal.keep_open)
-        finally:
-            # Startup failures must wake submitters as well as the ASGI lifespan.
+            handle = await join(opening)
+        except asyncio.CancelledError:
+            # The thread still owns the connection even if its waiter was cancelled.
+            if not opening.cancelled() and opening.exception() is None:
+                await asyncio.to_thread(opening.result().close)
+            raise
+        try:
             self.ready.set()
-        try:
             await self._drain()
         finally:
             await asyncio.to_thread(handle.close)
 
+    async def _recovery_delay(self) -> float:
+        try:
+            return 0.0 if await self.recover_one() else 0.5
+        except Exception as exc:
+            # One failed replay must not kill the worker or starve new submissions.
+            self.metrics.errors.inc()
+            log.error("journal recovery error", extra={"reason": type(exc).__name__})
+            return 1.0
+
+    async def _process(self, batch: Batch) -> None:
+        try:
+            start = time.perf_counter()
+            item = await asyncio.to_thread(self.journal.write, batch.org, batch.events)
+            result = await asyncio.to_thread(self._deliver, item)
+            elapsed = time.perf_counter() - start
+            self.metrics.processing.observe(elapsed)
+            self.metrics.recent[batch.org].latency.append(elapsed)
+            self.broadcast(batch.org, result)
+        except Exception as exc:
+            self.metrics.rejected.inc(len(batch.events))
+            self.metrics.recent[batch.org].rejected += len(batch.events)
+            if not batch.done.done():
+                batch.done.set_exception(exc)
+        else:
+            if not batch.done.done():
+                batch.done.set_result(result)
+
     async def _drain(self) -> None:
         now = asyncio.get_running_loop().time
         check = 0.0
-        while True:
-            if now() >= check:
-                try:
-                    more = await self.recover_one()
-                    check = 0.0 if more else now() + 0.5
-                    # Interleave one new batch with each replay, without inserting
-                    # an artificial delay when only recovery work is pending.
-                    if more and self.queue.empty():
-                        continue
-                except Exception as exc:
-                    log.error("journal recovery error", extra={"reason": type(exc).__name__})
-                    check = now() + 1
+        while not self._stopping or not self.queue.empty():
+            if not self._stopping and now() >= check:
+                # Interleave a single replay with each new submission.
+                delay = await self._recovery_delay()
+                check = now() + delay
+                if not delay and self.queue.empty():
+                    continue
             try:
                 async with asyncio.timeout(max(0.01, check - now())):
                     batch = await self.queue.get()
@@ -223,30 +274,22 @@ class Ingestor:
             try:
                 if batch is None:
                     return
-                start = time.perf_counter()
-                item = await asyncio.to_thread(self.journal.write, batch.org, batch.events)
-                result = await asyncio.to_thread(self._deliver, item)
-                elapsed = time.perf_counter() - start
-                self.metrics.processing.observe(elapsed)
-                self.metrics.recent[batch.org].latency.append(elapsed)
-                self.broadcast(batch.org, result)
-                if not batch.done.done():
-                    batch.done.set_result(result)
-            except Exception as exc:
-                if batch is not None:
-                    self.metrics.rejected.inc(len(batch.events))
-                    self.metrics.recent[batch.org].rejected += len(batch.events)
-                if batch is not None and not batch.done.done():
-                    batch.done.set_exception(exc)
+                await join(asyncio.create_task(self._process(batch)))
             finally:
+                if batch is not None and not batch.done.done():
+                    batch.done.set_exception(RuntimeError("ingestion is stopped"))
                 self.queue.task_done()
 
     async def stop(self) -> None:
-        if self.worker:
-            worker, self.worker = self.worker, None
-            if not worker.done():
-                await self.queue.put(None)
-            try:
-                await worker
-            finally:
-                self.ready.clear()
+        """Close admission before yielding. All waiters share the same drain."""
+        worker = self.worker
+        if worker is None:
+            return
+        if not self._stopping:
+            self._stopping = True
+            if worker.done():
+                self._on_exit(worker)
+            elif self.queue.empty():
+                # Wake an idle consumer. A full queue drains without a sentinel.
+                self.queue.put_nowait(None)
+        await asyncio.shield(worker)

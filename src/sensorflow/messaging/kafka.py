@@ -12,6 +12,7 @@ from time import monotonic, perf_counter
 from typing import TYPE_CHECKING, Any
 
 from sensorflow.core import Settings
+from sensorflow.core.tasks import database_call
 from sensorflow.domain import Contract, SensorEvent
 from sensorflow.messaging import Envelope
 
@@ -162,7 +163,7 @@ class Worker:
         org = self.settings.kafka_org
         started = perf_counter()
         try:
-            result = await asyncio.to_thread(
+            result = await database_call(
                 self.runtime.db.commit, org, [event for _, event in entries], self.settings
             )
         except ValueError:

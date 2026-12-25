@@ -6,6 +6,7 @@ from collections.abc import Callable
 from sensorflow.core import Settings
 from sensorflow.core.ports import Sensor
 from sensorflow.core.runtime import Runtime
+from sensorflow.core.tasks import database_call
 from sensorflow.domain import Device, Reading
 
 
@@ -53,7 +54,7 @@ class SensorFlow:
                 Device(id=d, name=d, simulated=d in virtual)
                 for d in sorted({s.device_id for s in definitions})
             ]
-            await asyncio.to_thread(runtime.db.register, runtime.org, devices, definitions)
+            await database_call(runtime.db.register, runtime.org, devices, definitions)
 
             async def collect(sensor: Sensor) -> None:
                 count = 0
@@ -78,6 +79,12 @@ class SensorFlow:
 
     def start(self, *, samples: int | None = None) -> None:
         """Block until the requested count or Ctrl-C. For event loops use await run()."""
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            pass
+        else:
+            raise RuntimeError("inside an event loop use await flow.run()")
         try:
             asyncio.run(self.run(samples=samples))
         except KeyboardInterrupt:

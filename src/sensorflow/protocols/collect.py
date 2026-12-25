@@ -1,6 +1,5 @@
 """Run an explicitly configured source inside a local ingestion runtime."""
 
-import asyncio
 import os
 from contextlib import aclosing
 from pathlib import Path
@@ -9,6 +8,7 @@ import yaml
 
 from sensorflow.core import Settings
 from sensorflow.core.runtime import Runtime
+from sensorflow.core.tasks import database_call
 from sensorflow.protocols import SourceConfig, adapter
 
 
@@ -33,7 +33,7 @@ async def collect(
     saved = 0
     try:
         await runtime.open()
-        await asyncio.to_thread(runtime.db.register, runtime.org, [config.device], [config.sensor])
+        await database_call(runtime.db.register, runtime.org, [config.device], [config.sensor])
         async with aclosing(source.events()) as stream:
             async for event in stream:
                 saved += len(await runtime.ingest.submit(runtime.org, [event]))

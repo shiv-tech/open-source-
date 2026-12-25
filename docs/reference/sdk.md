@@ -83,6 +83,6 @@ async def main():
 asyncio.run(main())
 ```
 
-`run_stream` checks that identity and unit match the declaration and preserves the raw event through custom processors. A detector receives a bounded history of up to 256 prior good readings. An optional `Advisory` joins a rule and provider for direct callback use. That composition fails fast and owns no transactional outbox. Keep the provider mocked in examples and tests. The caller owns destination cleanup.
+`run_stream` checks that identity and unit match the declaration and preserves the raw event through custom processors. A detector receives a bounded history of up to 256 prior good readings. An optional `Advisory` joins a rule and provider for direct callback use. That composition fails fast and owns no transactional outbox. Keep the provider mocked in examples and tests. When the iterator returned by `source.events()` provides `aclose()`, the SDK awaits it on exhaustion, a limit, a processing error or cancellation. This applies to custom async iterators and async generators. The caller owns destination cleanup. A cancellation waits for a running storage call to finish so callers can close the destination safely. Give custom storage operations a finite timeout.
 
 The [plugin registry](../tutorials/plugin.md) supports sensors, protocols, storage, filters, detectors and notification providers. Explicitly identify a trusted local distribution and review its code before loading. Plugins run with application privileges.
