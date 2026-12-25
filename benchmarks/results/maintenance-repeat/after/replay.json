@@ -1,0 +1,36 @@
+{
+  "driver_sha256": "a0fd4911942d910e9c4de9cb5ad686981a27c1dda4848c29a6d2439fd5c4d28e",
+  "events_per_archive": 12288,
+  "output_sha256": "3965ceeb1ec5ffaaadc2b98ba22075dc82a6f32ffbf6bb2e06fea8ad5e8d527d",
+  "python": "3.12.14",
+  "results": {
+    "csv": {
+      "input_bytes": 5149509,
+      "ms": [
+        370.7185649982421,
+        455.03494199510897,
+        403.8796960012405
+      ],
+      "python_peak_bytes": 1445176
+    },
+    "json": {
+      "input_bytes": 4485947,
+      "ms": [
+        450.1983590016607,
+        388.9901660004398,
+        368.9845260014408
+      ],
+      "python_peak_bytes": 1647909
+    },
+    "jsonl": {
+      "input_bytes": 4473658,
+      "ms": [
+        387.27960499818437,
+        371.0780600013095,
+        375.7179570020526
+      ],
+      "python_peak_bytes": 1458582
+    }
+  },
+  "source_sha256": "1260f40734866f708d6f468fd64a34cd89c683ae7b38756c16b0997b93ec373c"
+}

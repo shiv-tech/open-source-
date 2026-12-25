@@ -98,6 +98,8 @@ manual-test: docs
 
 maintenance-evidence:
 	$(RUN) python benchmarks/compare_maintenance.py --check
+	$(RUN) python benchmarks/compare_maintenance.py benchmarks/results/maintenance-repeat --check
+	$(RUN) python benchmarks/compare_maintenance.py benchmarks/results/extended-writes --extended-writes --check
 
 review-evidence: maintenance-evidence
 	$(RUN) python benchmarks/compare_architecture.py --check

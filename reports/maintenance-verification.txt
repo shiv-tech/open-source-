@@ -1,9 +1,9 @@
 SensorFlow maintenance review
-Selected output from the local Python and Chromium runs
+Selected local and GitHub output from Python and Chromium verification
 
 These product IDs name the code exercised. The first maintained run adds
-archive checks. The last run adds registration, audit and readiness checks.
-All full runs used OPENBLAS_NUM_THREADS=1 and OMP_NUM_THREADS=1.
+archive checks. Subsequent runs add database and shutdown cases.
+All local full runs used OPENBLAS_NUM_THREADS=1 and OMP_NUM_THREADS=1.
 The XML hashes identify the full reports in the local review kit.
 
 BEFORE
@@ -169,7 +169,7 @@ npm --prefix apps/dashboard run e2e
   ✓  19 tests/auth.spec.ts:11:1 › administrator creates a viewer, revokes a key and signs out (4.9s)
   19 passed (3.0m)
 
-FINAL LOCAL SUITE WITH DATABASE FAILURE TESTS
+LOCAL SUITE WITH DATABASE FAILURE TESTS (504fd39)
 ------------------------------------------------------------
 Parent revision 2f0f167dedb4faa1d6b07d54e6f1a41d4b9b4f97
 src 73a9d558e3afa90cede8f2489eab5f22b9ae034f
@@ -192,7 +192,7 @@ TOTAL                                       5014     97   1228     74  97.23%
 Required test coverage of 85% reached. Total coverage: 97.23%
 ======================= 417 passed in 439.63s (0:07:19) ========================
 <coverage version="7.18.0" timestamp="1798217144233" lines-valid="5014" lines-covered="4917" line-rate="0.9807" branches-valid="1228" branches-covered="1152" branch-rate="0.9381" complexity="0" />
-SHA256  2737f009a94b621ab84cb7476e2dc2da64f7632111a928197e8cec4bb1acb17c  final-coverage.xml
+SHA256  2737f009a94b621ab84cb7476e2dc2da64f7632111a928197e8cec4bb1acb17c  504fd39-coverage.xml
 
 uv run --no-sync pytest -q tests/integration/test_observability.py tests/integration/test_kafka.py -m 'not infrastructure'
 Python 3.12.14
@@ -201,3 +201,82 @@ Python 3.13.5
 15 passed, 2 deselected in 7.02s
 Python 3.14.10
 15 passed, 2 deselected in 7.64s
+
+FULL RUN WITH COLLECTOR SHUTDOWN AND COMPOSE CHECKS
+------------------------------------------------------------
+revision e5875c622b36d18c824235b3798b9c515d661cf9
+src 8d775aa46c29dfc4242757fd06f57e2ea512c849
+dashboard 7133d0ebc67a879147212df19e42995b057f8fab
+See collector-shutdown.txt for the separate Docker exercise.
+
+make full-test
+uv run --no-sync pytest --infrastructure --performance --cov=sensorflow --cov-report=term-missing --cov-report=xml --cov-fail-under=85
+platform linux -- Python 3.12.14, pytest-9.2.0, pluggy-1.7.0
+plugins: platformdirs-4.16.0, anyio-4.16.0, cov-7.1.0, asyncio-1.5.0, locust-2.48.0, hypothesis-6.178.0
+collected 424 items
+tests/integration/test_collector_shutdown.py .....                       [ 13%]
+tests/integration/test_kafka.py ...........                              [ 23%]
+tests/integration/test_observability.py ......                           [ 33%]
+tests/performance/test_workloads.py ..........                           [ 52%]
+tests/unit/test_maintainer_tools.py .....                                [ 85%]
+TOTAL                                       5040     99   1236     76  97.18%
+Required test coverage of 85% reached. Total coverage: 97.18%
+======================= 424 passed in 390.27s (0:06:30) ========================
+<coverage version="7.18.0" timestamp="1798218831244" lines-valid="5040" lines-covered="4941" line-rate="0.9804" branches-valid="1236" branches-covered="1158" branch-rate="0.9369" complexity="0" />
+SHA256  8eb4b5a19188c55b602c5af0ff61c4a8a4df448dc9583eed1b743b14e19fcfea  final-coverage.xml
+
+uv run --no-sync pytest -q -Werror -o asyncio_debug=true tests/integration/test_collector_shutdown.py tests/unit/test_maintainer_tools.py --tb=short
+10 passed in 10.24s
+10 passed in 10.63s
+10 passed in 9.37s
+
+GitHub Actions on e5875c622b36d18c824235b3798b9c515d661cf9
+https://github.com/shiv-tech/open-source-/actions/runs/51819286451
+2026-12-25T17:07:59.4675217Z Verified collector shutdown after SIGTERM with exit code 0.
+2026-12-25T17:11:01.7604382Z Required test coverage of 85% reached. Total coverage: 97.21%
+2026-12-25T17:11:01.7604831Z ======================= 424 passed in 242.46s (0:04:02) ========================
+2026-12-25T17:07:16.7572866Z       Tests  16 passed (16)
+2026-12-25T17:09:36.3168310Z   19 passed (1.9m)
+2026-12-25T17:10:04.8372317Z Verified 52 pages at two widths, local resources, links and search.
+2026-12-25T17:10:25.0714632Z Verified 15 chapters, 6 comparisons, 3 PostgreSQL batch sizes, 9 workload estimates and measured schedules, and 6 diagrams offline at three widths. Automated WCAG A/AA checks passed on desktop.
+
+DEPENDENCY AND DEAD CODE REVIEW
+------------------------------------------------------------
+Revisions 2443be1 (merged), e5875c6 (collector), 43ce520 (metadata).
+All shared third-party package versions and artifact hashes are unchanged
+between the latter two checkouts. The only two new uv.lock entries name
+Starlette in the project's dependency and requires-dist lists.
+
+Run each export on e5875c6 and 43ce520. SHA-256 values matched on both.
+uv export --locked --no-dev --no-emit-project --no-annotate --no-header
+78617114b193ae6efef3c27ee84dd8b4e3e4a90157809814aed1caed13575322
+uv export --locked --all-extras --all-groups --no-emit-project --no-annotate --no-header
+abbee8389423e35a201b7f27dbdc0c70d3578f44020960683d02e160fe2d1f79
+
+uv run --no-sync --with deptry==0.25.1 deptry src
+revision    DEP002    DEP003
+2443be1       16         7
+e5875c6       16         8
+43ce520       16         0
+
+This full scan exits nonzero. DEP003 identified imports of Starlette, now
+declared directly. Review the sixteen DEP002 classifications with the actual
+installation active. Standalone uvx runs lack package metadata for imports
+such as yaml. The optional driver and feature imports here use import_module.
+  aiokafka, aiomqtt, asyncua, httpx, numpy, opentelemetry-exporter-otlp-proto-http,
+  opentelemetry-sdk, pandas, pyarrow, pymodbus, pyserial-asyncio-fast, redis,
+  scikit-learn, scipy
+SQLAlchemy selects psycopg from the database URL. sensorflow-industrial
+references its own science extra from the ML extra. Keep these packages.
+The separate undeclared-import check on the corrected installation passed.
+uv run --no-sync --with deptry==0.25.1 deptry --ignore DEP002 src
+
+uvx --from vulture==2.14 vulture src/sensorflow --min-confidence 80
+  2443be1  2 findings, cls on two validator methods
+  e5875c6  3 findings, the same two and offsets in OffsetCommitter.commit
+uvx --from vulture==2.14 vulture src/sensorflow tests --min-confidence 80
+  2443be1  3 findings, two validators and a test callback parameter
+  e5875c6  2 findings, two validators
+The commands return findings. Vulture tracks names across the supplied
+files. The two scopes have different evidence for use of the name offsets.
+The positional Kafka argument and both required class parameters remain.

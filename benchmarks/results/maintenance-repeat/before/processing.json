@@ -1,0 +1,32 @@
+{
+  "driver_sha256": "35fffae0486f2eee33a695715648999e97da89a277f0936281b5fd92da32a341",
+  "moving_average": {
+    "max_abs_error": 2.220446049250313e-16,
+    "ms": [
+      80.441913,
+      82.449351,
+      76.056967,
+      75.478001,
+      78.545581
+    ],
+    "output_sha256": "832e17e48dea4d0eb8a5596d2ae44ae631d1d4bedcf8d39897b153177268c708",
+    "python_peak_bytes": 7941232,
+    "samples": 65536,
+    "window": 31
+  },
+  "python": "3.12.14",
+  "source_sha256": {
+    "sensorflow.processing.pipeline": "5f9f8a72efe0d9221c2fa0a768aec9d898b0b7234f7f1eeb9113610a652d4241",
+    "sensorflow.processing.signal": "d51ac1581c9c6a535c860167fbfad01e69059a8c7653904bc7135a8096b47726",
+    "sensorflow.processing.stream": "a61f02404b305cfb2ece18bd6bbf3c2c64268bac3406bf323be41fa2a39ca8e8"
+  },
+  "transform": {
+    "assessed": 11984,
+    "events": 14336,
+    "flagged": 1005,
+    "imputed": 168,
+    "late": 1008,
+    "pipelines": 112,
+    "rows_and_states_sha256": "577c834418464cf3372441541ba1affafc7a9adc7de5e12c85008e50268a1835"
+  }
+}

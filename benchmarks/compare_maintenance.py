@@ -265,6 +265,20 @@ def upgrade(root: Path) -> list[str]:
     ]
 
 
+def check_measurement(case: Record) -> None:
+    require(math.isfinite(case["seconds"]) and case["seconds"] > 0, "invalid run time")
+    require(0 < case["p50_ms"] <= case["p95_ms"] <= case["p99_ms"], "invalid latency")
+    require(
+        math.isclose(
+            case["events"] / case["seconds"],
+            case["events_per_second"],
+            rel_tol=1e-4,
+            abs_tol=0.01,
+        ),
+        "inconsistent rate",
+    )
+
+
 def validated_suite(root: Path, side: str, control: Controls) -> list[Record]:
     runs = triplicate(root / side, "benchmark")
     for data in runs:
@@ -277,16 +291,7 @@ def validated_suite(root: Path, side: str, control: Controls) -> list[Record]:
         require(0 < seconds == data["total_seconds"], "invalid trial interval")
         for case in data["results"]:
             require(case["batch"] * case["samples"] == case["events"], "unreconciled event count")
-            require(0 < case["p50_ms"] <= case["p95_ms"] <= case["p99_ms"], "invalid latency")
-            require(
-                math.isclose(
-                    case["events"] / case["seconds"],
-                    case["events_per_second"],
-                    rel_tol=1e-4,
-                    abs_tol=0.01,
-                ),
-                "inconsistent rate",
-            )
+            check_measurement(case)
     return runs
 
 
@@ -331,7 +336,7 @@ def performance(root: Path, title: str) -> list[str]:
     return lines
 
 
-def isolated_writes(root: Path) -> list[str]:
+def write_samples(root: Path, events: int) -> list[Record]:
     samples = [json.loads(line) for line in (root / "single-row.jsonl").read_text().splitlines()]
     require(
         [s["side"] for s in samples] == ["before", "after", "after", "before"] * 6,
@@ -342,10 +347,15 @@ def isolated_writes(root: Path) -> list[str]:
         require(
             case["mode"] == "database"
             and case["sensors"] == 12
-            and case["samples"] == case["events"] == 240
+            and case["samples"] == case["events"] == events
             and case["batch"] == 1,
             "single-row workload mismatch",
         )
+        check_measurement(case)
+    return samples
+
+
+def isolated_writes(samples: list[Record]) -> list[str]:
     data = [[case for case in samples if case["side"] == side] for side in SIDES]
     rows = []
     for field in ("events_per_second", "p50_ms", "p95_ms", "p99_ms"):
@@ -354,7 +364,7 @@ def isolated_writes(root: Path) -> list[str]:
     return [
         "## Isolated single-row follow-up",
         "",
-        "Each process writes 240 readings using a fresh SQLite destination. "
+        f"Each process writes {samples[0]['events']:,} readings using a fresh SQLite destination. "
         "Six blocks run in the order before, after, after, before. "
         "The table shows medians across 12 processes per revision. "
         "See [all 24 observations](single-row.jsonl).",
@@ -363,6 +373,43 @@ def isolated_writes(root: Path) -> list[str]:
         "| --- | ---: | ---: | ---: |",
         *rows,
     ]
+
+
+def extended_writes(root: Path) -> str:
+    """Check the longer SQLite runs without pooling them with the half-second samples."""
+    samples = write_samples(root, 4800)
+    controls = Controls()
+    for sample in samples:
+        side = sample["side"]
+        for key in ("revision", "src"):
+            require(re.fullmatch(r"[a-f0-9]{40}", sample[key]), "missing source identity")
+            controls.match(f"{side} {key}", sample[key])
+        for driver in ("run", "workload"):
+            require(re.fullmatch(r"[a-f0-9]{64}", sample["drivers"][driver]), "missing driver hash")
+        controls.match("drivers", sample["drivers"])
+        controls.match("environment", sample["environment"])
+    require(controls["before src"] != controls["after src"], "repeated source tree")
+    rates = [[s["events_per_second"] for s in samples if s["side"] == side] for side in SIDES]
+    # Filtering preserves pair order for both before-after and after-before pairs.
+    changes = [100 * (b / a - 1) for a, b in zip(*rates, strict=True)]
+    faster = sum(delta > 0 for delta in changes)
+    return "\n".join(
+        [
+            "# Longer single-row SQLite comparison",
+            "",
+            f"From {controls['before revision'][:7]} to {controls['after revision'][:7]}. "
+            "Twelve simulated sensors share one direct writer. These runs exclude journaling and "
+            "HTTP. See the [method and commands](../../README.md#longer-single-row-writes).",
+            "",
+            *isolated_writes(samples),
+            "",
+            f"The updated revision was faster in {faster} of 12 adjacent pairs. "
+            f"The median paired rate change was {median(changes):+.1f}%. "
+            "The table compares the two group medians independently. "
+            "Latency cells show medians of per-run percentiles in milliseconds.",
+            "",
+        ]
+    )
 
 
 def sources(root: Path) -> tuple[str, str]:
@@ -458,7 +505,7 @@ def report(root: Path) -> str:
             *dispatch(root),
         ],
         performance(root, f"Full suite from {old} to {new}"),
-        isolated_writes(root),
+        isolated_writes(write_samples(root, 240)),
         recovery(root),
         upgrade(root),
     ]
@@ -471,13 +518,19 @@ def report(root: Path) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", nargs="?", type=Path, default=ROOT)
+    parser.add_argument(
+        "--extended-writes", action="store_true", help="Compare only the 4,800-row trials"
+    )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true")
     mode.add_argument("--record", action="store_true", help="Write a new archive once")
     args = parser.parse_args()
-    if args.record:
-        record_drivers(args.root)
-    content = report(args.root)
+    if args.extended_writes:
+        content = extended_writes(args.root)
+    else:
+        if args.record:
+            record_drivers(args.root)
+        content = report(args.root)
     if args.check:
         require((args.root / "SHA256SUMS").read_text() == checksums(args.root), "changed inputs")
         require((args.root / "summary.md").read_text() == content, "stale maintenance summary")

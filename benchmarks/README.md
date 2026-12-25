@@ -4,19 +4,21 @@ These measurements include closed-loop tests and a paced monitoring run on one d
 
 ## Maintenance review
 
-[Raw observations and generated comparisons](results/maintenance/summary.md) · [Maintenance findings](../reports/maintenance-review.md)
+[Original measurements](results/maintenance/summary.md) · [Independent repeat](results/maintenance-repeat/summary.md) · [Longer writes](results/extended-writes/summary.md) · [Maintenance findings](../reports/maintenance-review.md)
 
-The comparison starts at `2443be1`, the merged feature branch. The final product trees match `67c85d0`. These are different controls from the [architecture study](#architecture-review). Each `source.json` records its revision and Git tree IDs for `src` and `apps/dashboard/src`. The `drivers.json` file records the scripts used for the comparison. `SHA256SUMS` covers all archived JSON, JSON Lines and text inputs. The hashes detect unintentional changes. Git history establishes the origin of the records.
+Both comparisons start at `2443be1`, the merged feature branch. The first archive compares it to `67c85d0` and includes an earlier series at `31f699b`. The repeat uses a separate checkout at `43ce520` after changes to the collector and packaging. It uses the same benchmark drivers. The [architecture study](#architecture-review) has a separate baseline. Each `source.json` records its revision and Git tree IDs for `src` and `apps/dashboard/src`. The `drivers.json` file records the scripts used for the comparison. `SHA256SUMS` covers all archived JSON, JSON Lines and text inputs. The hashes detect unintentional changes. Git history establishes the origin of the records.
 
 ### Check without running the workloads
 
 ```sh
 make maintenance-evidence
 (cd benchmarks/results/maintenance && sha256sum --check SHA256SUMS)
+(cd benchmarks/results/maintenance-repeat && sha256sum --check SHA256SUMS)
+(cd benchmarks/results/extended-writes && sha256sum --check SHA256SUMS)
 uv run --no-sync pytest -q tests/unit/test_maintenance_evidence.py
 ```
 
-The offline check rebuilds the Markdown in memory. It compares configuration counts, transformation and display digests, normalized replay output, timer transitions, backlog progress, notification completion, upgrade receipts, clocks, replication and workload sizes. It never applies a speed threshold. The smoke checks in `make performance` have a separate purpose.
+The offline check rebuilds the two full comparisons and the extended single-row summary in memory. It compares configuration counts, transformation and display digests, normalized replay output, timer transitions, backlog progress, notification completion, upgrade receipts, clocks, replication and workload sizes. It never applies a speed threshold. The smoke checks in `make performance` have a separate purpose.
 
 ### Repeat the measurements
 
@@ -30,7 +32,22 @@ bash benchmarks/reproduce_maintenance.sh ../sensorflow-before ../sensorflow-repe
 uv run --no-sync python benchmarks/compare_maintenance.py ../sensorflow-repeat --check
 ```
 
-The script compares the baseline with the current checkout and rejects changes to measured sources. Run it on the revision containing the archived samples to reproduce that comparison. If running a future version, review changed contracts first. The setup downloads locked packages. Measurements use synthetic data, loopback clients, temporary local databases and in-memory notification senders. The report folder contains derived evidence, including Mypy output. Review it for local paths before sharing. To remove the extra checkout, inspect `git -C ../sensorflow-before status` and use `git worktree remove ../sensorflow-before` when clean.
+The script compares the baseline with the current checkout and rejects uncommitted changes to measured sources. To reproduce the repeat with the same developer scripts, use `43ce520` as the current checkout. Use a new output directory on every run. If running a future version, review changed contracts first. The setup downloads locked packages. Measurements use synthetic data, loopback clients, temporary local databases and in-memory notification senders. The report folder contains derived evidence, including Mypy output. Review it for local paths before sharing. To remove the extra checkout, inspect `git -C ../sensorflow-before status` and use `git worktree remove ../sensorflow-before` when clean.
+
+### Longer single-row writes
+
+The [extended SQLite comparison](results/extended-writes/summary.md) repeats just the direct-write workload for 4,800 readings per fresh database. Each revision receives twelve runs of 4,800 transactions, with the same ordering as the 240-reading checks. Each pair compares consecutive processes. Counts reconcile against the database before the process returns. A run excludes fixture setup, journaling, HTTP and queue admission. Keep both checkouts on the same storage and leave the host idle during measurement. Report these runs separately from the short trials.
+
+To repeat the recorded comparison, keep `../sensorflow-before` from the previous instructions and run the following from a checkout containing the [runner](reproduce_single_row.sh). Both product checkouts must be clean. The runner uses `run.py` and `workload.py` from the second checkout on both sides. The [raw file](results/extended-writes/single-row.jsonl) includes both revision and source-tree IDs, environment, driver hashes and per-run timings.
+
+```sh
+git worktree add --detach ../sensorflow-after 43ce5202757628acbb554ddd2da5327c775fca85
+(cd ../sensorflow-after && make install-all)
+bash benchmarks/reproduce_single_row.sh ../sensorflow-before ../sensorflow-after ../write-study
+uv run --no-sync python benchmarks/compare_maintenance.py ../write-study --extended-writes --check
+```
+
+Check `git -C ../sensorflow-after status` before removing the temporary checkout with `git worktree remove ../sensorflow-after`. The runner requires a new results directory and leaves existing output intact.
 
 ### What each measurement means
 
