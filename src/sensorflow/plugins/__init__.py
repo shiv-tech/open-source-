@@ -42,11 +42,11 @@ def _safe(name: str) -> bool:
 
 
 def _discover() -> list[tuple[Extension, EntryPoint]]:
-    found = []
-    for ep in entry_points():
-        if ep.group in GROUPS and ep.dist and _safe(ep.name) and _safe(ep.dist.name):
-            found.append((Extension(ep.group, ep.name, ep.dist.name), ep))
-    return found
+    return [
+        (Extension(ep.group, ep.name, ep.dist.name), ep)
+        for ep in entry_points()
+        if ep.group in GROUPS and ep.dist and _safe(ep.name) and _safe(ep.dist.name)
+    ]
 
 
 def discover() -> list[Extension]:

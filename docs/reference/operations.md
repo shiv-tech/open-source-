@@ -33,6 +33,7 @@ Use `GET /metrics` with an administrator session, administrator key or dedicated
 | queue_depth, active_connections, stream_drops | Waiting batches, open WebSockets and cumulative dropped frames from bounded subscriber queues. |
 | sensors_available, sensors_total | Sensors seen within the larger of 10 seconds or four nominal intervals, and registered count. A reading can be fresh but flagged. |
 | kafka_acknowledged_total, kafka_quarantined_total, kafka_partitions | Worker records with confirmed offset commits, dead-letter publishes including repeats, and currently assigned partitions. Use broker metrics for actual lag. |
+| kafka_lag_offsets, kafka_lag_sample_timestamp_seconds | Estimated outstanding offsets on the worker’s current assignment after all commits for a poll. The sample timestamp is Unix time. Before the first complete sample it is zero. |
 | relay_drops_total | Redis frames skipped, rejected or lost. Affected clients can recover readings through HTTP history. |
 | resident_memory_bytes, cpu_percent | Process RSS and CPU usage, with 100% representing one core. |
 
@@ -42,6 +43,8 @@ Example PromQL for the five-minute stored rate and the 95th percentile processin
 sum(rate(sensorflow_events_stored_total[5m]))
 histogram_quantile(0.95, sum by (le) (rate(sensorflow_processing_seconds_bucket[5m])))
 ```
+
+The worker sums the most recent broker high-water marks minus local next positions after an acknowledged poll. It does no per-scrape broker I/O. A missing, inconsistent or changed assignment, lookup timeout or disconnect sets the estimate to `-1` and leaves the last valid sample time intact. Check sample age before using it. Sleeping brokers and in-flight processing can leave a sample stale. Offsets can include transaction markers and aborted records. Compare with broker-side committed group offsets before intervention. API-only processes have no Kafka sample.
 
 Compare received and stored rates with duplicate, buffering, rejection and queue signals. Calibrate thresholds against an observed workload, including planned downtime and simulation pauses. Check disk space separately. Metrics reset on restart. Aggregate only comparable replicas and avoid summing workspace registration totals across API servers that share one database.
 

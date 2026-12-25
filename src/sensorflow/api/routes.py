@@ -203,7 +203,7 @@ async def publish(body: SensorEvent, ctx: Current) -> Published:
         await producer.publish(ctx.org, event)
     except ValueError:
         raise HTTPException(422, "Event is outside the Kafka transport limits") from None
-    except Exception:
+    except (OSError, RuntimeError):
         ctx.runtime.metrics.errors.inc()
         raise HTTPException(503, "Broker unavailable. Retry using the same event ID.") from None
     return Published(event_id=str(event.event_id), accepted=True)

@@ -27,6 +27,10 @@ class Relay:
         assert settings.redis_url
         try:
             redis = import_module("redis.asyncio")
+            self._transport_errors: tuple[type[Exception], ...] = (
+                OSError,
+                import_module("redis.exceptions").RedisError,
+            )
             retry = import_module("redis.asyncio.retry").Retry(
                 import_module("redis.backoff").NoBackoff(), 0
             )
@@ -103,7 +107,7 @@ class Relay:
                             pipe.delete(self._key(frame.organization, row.raw.sensor_id))
                         pipe.publish(self.channel, frame.model_dump_json())
                     await pipe.execute()
-            except Exception as exc:
+            except self._transport_errors as exc:
                 self.metrics.relay_drops.inc(len(group))
                 self._fail(exc)
             finally:
@@ -139,7 +143,7 @@ class Relay:
                             delay = 0.25
                         elif item["type"] == "message":
                             self._receive(item["data"])
-            except Exception as exc:
+            except self._transport_errors as exc:
                 self._fail(exc)
                 self.metrics.reconnects.inc()
             finally:
@@ -157,7 +161,7 @@ class Relay:
                     self.prefix + "timers:" + org, str(self.origin), nx=True, px=900
                 )
             )
-        except Exception as exc:
+        except self._transport_errors as exc:
             self._fail(exc)
             return True
 
@@ -170,7 +174,9 @@ class Relay:
                 row = Reading.model_validate_json(blob)
                 if row.raw.sensor_id == sensor:
                     return row
-        except Exception as exc:
+        except ValidationError:
+            self.metrics.relay_drops.inc()
+        except self._transport_errors as exc:
             self._fail(exc)
         return None
 
@@ -180,5 +186,5 @@ class Relay:
                 await self.client.set(
                     self._key(org, row.raw.sensor_id), row.model_dump_json(), ex=2
                 )
-            except Exception as exc:
+            except self._transport_errors as exc:
                 self._fail(exc)

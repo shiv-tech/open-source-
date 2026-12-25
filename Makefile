@@ -18,6 +18,7 @@ format:
 lint:
 	uv lock --check
 	$(RUN) ruff check .
+	$(RUN) ruff check --select ANN,C901,PERF,PLR0912,PLR0915,PLW2901 src/sensorflow
 	$(RUN) ruff format --check .
 
 typecheck:

@@ -208,7 +208,7 @@ async def wait_for_count(worker, number):
 
 
 @pytest.mark.infrastructure
-async def test_real_kraft_offsets_dead_letter_and_rejoin(kafka_port, event, tmp_path):
+async def test_real_kraft_offsets_dead_letter_and_rejoin(kafka_port, event, tmp_path, monkeypatch):
     kafka = pytest.importorskip("aiokafka")
     settings = configuration(tmp_path, kafka_port)
     rt = Runtime(settings)
@@ -218,6 +218,15 @@ async def test_real_kraft_offsets_dead_letter_and_rejoin(kafka_port, event, tmp_
     worker = Worker(rt)
     second = Worker(rt)
     tasks = []
+    caught_up = asyncio.Event()
+    observe = rt.metrics.observe_lag
+
+    def record_sample(offsets):
+        observe(offsets)
+        if offsets == 0:
+            caught_up.set()
+
+    monkeypatch.setattr(rt.metrics, "observe_lag", record_sample)
     dead = kafka.AIOKafkaConsumer(
         settings.kafka_topic + ".dead",
         **options(settings),
@@ -232,6 +241,12 @@ async def test_real_kraft_offsets_dead_letter_and_rejoin(kafka_port, event, tmp_
         await wait_for_count(worker, 3)
         assert worker.health.ready and worker.health.quarantined == 1
         assert rt.metrics.registry.get_sample_value("sensorflow_kafka_partitions") == 3
+        await asyncio.wait_for(caught_up.wait(), 15)
+        assert rt.metrics.registry.get_sample_value("sensorflow_kafka_lag_offsets") == 0
+        assert (
+            rt.metrics.registry.get_sample_value("sensorflow_kafka_lag_sample_timestamp_seconds")
+            > 0
+        )
         assert rt.db.count("local") == 1
         async with asyncio.timeout(30):
             await dead.start()
@@ -241,6 +256,7 @@ async def test_real_kraft_offsets_dead_letter_and_rejoin(kafka_port, event, tmp_
         worker.stop.set()
         await asyncio.wait_for(tasks[0], 20)
         assert rt.metrics.registry.get_sample_value("sensorflow_kafka_partitions") == 0
+        assert rt.metrics.registry.get_sample_value("sensorflow_kafka_lag_offsets") == -1
         tasks.append(asyncio.create_task(second.run()))
         later = event.model_copy(
             update={"timestamp": event.timestamp + timedelta(seconds=1), "event_id": uuid4()}
@@ -520,3 +536,110 @@ async def test_unhealthy_destination_rule_does_not_quarantine_valid_broker_input
         assert rt.db.history("local")[0].raw == event
     finally:
         await rt.close()
+
+
+class LagProbe:
+    def __init__(self, end, positions):
+        self.end, self.positions = end, positions
+        self.revoked = False
+
+    def assignment(self):
+        return set() if self.revoked else set(self.end)
+
+    def highwater(self, partition):
+        return self.end[partition]
+
+    async def position(self, partition):
+        return self.positions[partition]
+
+
+async def test_offset_lag_is_unknown_for_incomplete_or_changing_assignments(monkeypatch):
+    from sensorflow.messaging import kafka
+
+    consumer = LagProbe({"p": 19, "q": 30}, {"p": 17, "q": 22})
+    assigned = consumer.assignment()
+    assert await kafka.offset_lag(consumer, assigned) == 10
+    assert await kafka.offset_lag(consumer, set()) is None
+    assert await kafka.offset_lag(consumer, {"q"}) is None
+    consumer.end["p"] = None
+    assert await kafka.offset_lag(consumer, assigned) is None
+    consumer.end["p"] = 16
+    assert await kafka.offset_lag(consumer, assigned) is None
+    consumer.end["p"] = 17
+
+    async def revoke(partition):
+        consumer.revoked = True
+        return 17
+
+    monkeypatch.setattr(consumer, "position", revoke)
+    assert await kafka.offset_lag(consumer, assigned) is None
+    consumer.revoked = False
+    monkeypatch.setattr(consumer, "position", AsyncMock(side_effect=RuntimeError("no assignment")))
+    assert await kafka.offset_lag(consumer, assigned) is None
+
+    async def slow(_):
+        await asyncio.Future()
+
+    monkeypatch.setattr(consumer, "position", slow)
+    assert await asyncio.wait_for(kafka.offset_lag(consumer, assigned), 1) is None
+
+
+@pytest.mark.optional
+async def test_lag_only_sampled_after_successful_offset_commit(tmp_path, event, monkeypatch):
+    kafka = pytest.importorskip("aiokafka")
+    rt = Runtime(configuration(tmp_path))
+    worker = Worker(rt)
+    await rt.open(worker_only=True)
+    prepare(rt)
+    samples = rt.metrics.registry.get_sample_value
+    metric = "sensorflow_kafka_lag_offsets"
+    consumer = LagProbe({"p": 11}, {"p": 6})
+    consumer.start = AsyncMock()
+    consumer.stop = AsyncMock()
+    consumer.getmany = AsyncMock(return_value={"p": [Record(5, encode(event))]})
+    consumer.commit = AsyncMock(side_effect=ConnectionError("lost assignment"))
+    monkeypatch.setattr(kafka, "AIOKafkaConsumer", lambda *a, **kw: consumer)
+    try:
+        assert samples(metric) == -1
+        with pytest.raises(ConnectionError):
+            await worker._session()
+        assert rt.db.count("local") == 1
+        assert samples(metric) == -1
+        assert samples("sensorflow_kafka_lag_sample_timestamp_seconds") == 0
+        seen = []
+
+        async def poll(**_kwargs):
+            if seen:
+                assert samples(metric) == 5
+                assert samples("sensorflow_kafka_lag_sample_timestamp_seconds") > 0
+                worker.stop.set()
+                return {}
+            seen.append(True)
+            return {"p": [Record(5, encode(event))]}
+
+        consumer.getmany = poll
+        consumer.commit.side_effect = None
+        await asyncio.wait_for(worker._session(), 3)
+        assert samples(metric) == -1
+        assert consumer.stop.await_count == 2
+        assert worker.health.acknowledged == 1
+        assert rt.db.count("local") == 1
+    finally:
+        await rt.close()
+
+
+@pytest.mark.optional
+async def test_publication_wraps_broker_errors_and_preserves_unexpected_errors(tmp_path, event):
+    kafka = pytest.importorskip("aiokafka")
+    publisher = Publisher(configuration(tmp_path))
+    publisher._producer = AsyncMock()
+    send = publisher._producer.send_and_wait
+    try:
+        send.side_effect = kafka.errors.KafkaError("broker detail")
+        with pytest.raises(ConnectionError, match="publication failed"):
+            await publisher.publish("local", event)
+        send.side_effect = TypeError("code error")
+        with pytest.raises(TypeError, match="code error"):
+            await publisher.publish("local", event)
+    finally:
+        await publisher.close()

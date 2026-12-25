@@ -109,6 +109,15 @@ class Telemetry:
             "kafka_quarantined", "Kafka records sent to a dead-letter topic including redeliveries"
         )
         self.kafka_partitions = gauge("kafka_partitions", "Currently assigned input partitions")
+        self.kafka_lag = gauge(
+            "kafka_lag_offsets",
+            "Assigned high-water offsets minus post-commit positions, -1 if unknown",
+        )
+        self.kafka_lag.set(-1)
+        self.kafka_lag_sample = gauge(
+            "kafka_lag_sample_timestamp_seconds",
+            "Unix time of the last complete Kafka lag observation",
+        )
         self.relay_drops = counter("relay_drops", "Redis frames dropped or rejected")
         self.connections = gauge("active_connections", "Live WebSocket connections")
         self.queue = gauge("queue_depth", "Batches waiting in process")
@@ -137,6 +146,11 @@ class Telemetry:
                     )
                 )
             self.tracer = self.provider.get_tracer("sensorflow")
+
+    def observe_lag(self, lag: int | None) -> None:
+        self.kafka_lag.set(lag if lag is not None else -1)
+        if lag is not None:
+            self.kafka_lag_sample.set_to_current_time()
 
     def reject_body(self, status: int, size: int) -> None:
         if status not in {413, 503}:

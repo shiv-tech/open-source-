@@ -1,5 +1,6 @@
 """Synchronous database adapter. The runtime calls it on a worker thread."""
 
+import sqlite3
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from datetime import datetime
@@ -20,7 +21,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sl_insert
-from sqlalchemy.pool import StaticPool
+from sqlalchemy.pool import ConnectionPoolEntry, StaticPool
 
 from sensorflow.core import Settings
 from sensorflow.domain import Device, Reading, SensorDefinition, SensorEvent
@@ -46,7 +47,7 @@ def make_engine(url: str) -> Engine:
         )
 
         @event.listens_for(engine, "connect")
-        def configure(dbapi: Any, _: Any) -> None:
+        def configure(dbapi: sqlite3.Connection, _: ConnectionPoolEntry) -> None:
             dbapi.execute("PRAGMA foreign_keys=ON")
             dbapi.execute("PRAGMA journal_mode=WAL")
             dbapi.execute("PRAGMA busy_timeout=10000")

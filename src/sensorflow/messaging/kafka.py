@@ -6,12 +6,17 @@ import contextlib
 import logging
 import random
 import ssl
+from collections.abc import Sequence
 from dataclasses import dataclass
 from importlib import import_module
 from time import monotonic, perf_counter
-from typing import TYPE_CHECKING, Any
+from types import ModuleType
+from typing import TYPE_CHECKING, Any, Protocol
+
+from sqlalchemy.exc import SQLAlchemyError
 
 from sensorflow.core import Settings
+from sensorflow.core.ports import InvalidStoredState
 from sensorflow.core.tasks import database_call
 from sensorflow.domain import Contract, SensorEvent
 from sensorflow.messaging import Envelope
@@ -23,7 +28,50 @@ LOG = logging.getLogger(__name__)
 MAX_RECORD = 128 * 1024
 
 
-def driver() -> Any:
+class KafkaRecord(Protocol):
+    topic: str
+    partition: int
+    offset: int
+    value: bytes | None
+    key: bytes | None
+
+
+class OffsetCommitter[P](Protocol):
+    async def commit(self, offsets: dict[P, int], /) -> None: ...
+
+
+class PositionSource[P](Protocol):
+    def assignment(self) -> set[P]: ...
+    def highwater(self, partition: P, /) -> int | None: ...
+    async def position(self, partition: P, /) -> int: ...
+
+
+async def offset_lag[P](consumer: PositionSource[P], assigned: set[P]) -> int | None:
+    """Sample local poll positions after all writes and acknowledgements.
+
+    A missing or changing assignment yields no sample. Avoid querying the
+    broker for committed offsets on every poll or Prometheus scrape.
+    """
+    if not assigned or consumer.assignment() != assigned:
+        return None
+    try:
+        async with asyncio.timeout(0.05):
+            ends = {key: consumer.highwater(key) for key in assigned}
+            lag = 0
+            for key, end in ends.items():
+                if end is None:
+                    return None
+                position = await consumer.position(key)
+                if not 0 <= position <= end:
+                    return None
+                lag += end - position
+            return lag if consumer.assignment() == assigned else None
+    except (OSError, RuntimeError):
+        # Includes a timeout or a partition revoked during position lookup.
+        return None
+
+
+def driver() -> ModuleType:
     try:
         return import_module("aiokafka")
     except ImportError as exc:
@@ -73,9 +121,13 @@ class Publisher:
             self._producer = writer
 
     async def send(self, topic: str, key: bytes, data: bytes) -> None:
-        await self.start()
-        async with asyncio.timeout(30):
-            await self._producer.send_and_wait(topic, value=data, key=key)
+        kafka_error = driver().errors.KafkaError
+        try:
+            await self.start()
+            async with asyncio.timeout(30):
+                await self._producer.send_and_wait(topic, value=data, key=key)
+        except kafka_error as exc:
+            raise ConnectionError("Kafka publication failed") from exc
 
     async def publish(self, organization: str, event: SensorEvent) -> None:
         if organization != self.settings.kafka_org:
@@ -126,7 +178,7 @@ class Worker:
         self.stop = asyncio.Event()
         self.progress = asyncio.Condition()
 
-    async def _dead(self, record: Any, reason: str) -> None:
+    async def _dead(self, record: KafkaRecord, reason: str) -> None:
         raw = record.value or b""
         origin = f"{record.topic}/{record.partition}/{record.offset}"
         letter = DeadLetter(
@@ -145,7 +197,7 @@ class Worker:
         self.runtime.metrics.rejected.inc()
         self.runtime.metrics.recent[self.settings.kafka_org].rejected += 1
 
-    def _parse(self, record: Any) -> SensorEvent:
+    def _parse(self, record: KafkaRecord) -> SensorEvent:
         if not record.value or len(record.value) > MAX_RECORD:
             raise ValueError("size")
         message = Envelope.model_validate_json(record.value)
@@ -157,7 +209,7 @@ class Worker:
             raise ValueError("routing")
         return message.event
 
-    async def _store(self, entries: list[tuple[Any, SensorEvent]]) -> None:
+    async def _store(self, entries: list[tuple[KafkaRecord, SensorEvent]]) -> None:
         if not entries:
             return
         org = self.settings.kafka_org
@@ -181,13 +233,15 @@ class Worker:
         self.runtime.metrics.recent[org].latency.append(duration)
         self.runtime.ingest.broadcast(org, result)
 
-    async def consume_partition(self, consumer: Any, partition: Any, records: list[Any]) -> None:
+    async def consume_partition[P](
+        self, consumer: OffsetCommitter[P], partition: P, records: Sequence[KafkaRecord]
+    ) -> None:
         if not records:
             return
         self.runtime.metrics.received.inc(len(records))
         recent = self.runtime.metrics.recent[self.settings.kafka_org]
         recent.received(len(records))
-        entries: list[tuple[Any, SensorEvent]] = []
+        entries: list[tuple[KafkaRecord, SensorEvent]] = []
         for record in records:
             try:
                 event = self._parse(record)
@@ -233,21 +287,23 @@ class Worker:
                 for partition, records in grouped.items():
                     await self.consume_partition(consumer, partition, records)
                     if self.stop.is_set():
-                        break
+                        return
+                self.runtime.metrics.observe_lag(await offset_lag(consumer, assigned))
         finally:
+            self.runtime.metrics.observe_lag(None)
             self.health.connected = False
             self.runtime.metrics.kafka_partitions.set(0)
             await consumer.stop()
 
     async def run(self) -> None:
-        driver()
+        kafka_error = driver().errors.KafkaError
         options(self.settings)
         failures = 0
         while not self.stop.is_set():
             previous = self.health.acknowledged
             try:
                 await self._session()
-            except Exception as exc:
+            except (kafka_error, OSError, SQLAlchemyError, InvalidStoredState) as exc:
                 self.runtime.metrics.reconnects.inc()
                 self.runtime.metrics.errors.inc()
                 self.health.retries += 1

@@ -108,3 +108,26 @@ async def test_cross_process_invalidation_and_sql_fallback(redis_instance, event
     finally:
         await collector.close()
         await web.close()
+
+
+@pytest.mark.optional
+async def test_cache_validation_and_network_failure_are_distinct(tmp_path, event, monkeypatch):
+    from unittest.mock import AsyncMock
+
+    redis = pytest.importorskip("redis.exceptions")
+    rt = Runtime(Settings(home=tmp_path, redis_url="redis://127.0.0.1:6379/0"))
+    relay = rt.relay
+    monkeypatch.setattr(relay.client, "get", AsyncMock(return_value=b"not a reading"))
+    try:
+        # Invalid cache data misses this key without stopping unrelated alert relays.
+        assert await relay.cached("local", event.sensor_id) is None
+        assert relay.unavailable_until == 0
+        assert rt.metrics.registry.get_sample_value("sensorflow_relay_drops_total") == 1
+        relay.client.get.side_effect = TypeError("unexpected programming error")
+        with pytest.raises(TypeError):
+            await relay.cached("local", event.sensor_id)
+        relay.client.get.side_effect = redis.ConnectionError("unavailable")
+        assert await relay.cached("local", event.sensor_id) is None
+        assert relay.unavailable_until > 0
+    finally:
+        await rt.close()
