@@ -117,7 +117,7 @@ try {
   const chapterIds = await page
     .locator("article")
     .evaluateAll((items) => items.map((item) => "#" + item.id));
-  expect(chapterIds).toHaveLength(12);
+  expect(chapterIds).toHaveLength(13);
   const contents = await page
     .locator(".chapters a")
     .evaluateAll((items) => items.map((item) => item.hash));
@@ -300,12 +300,14 @@ try {
       }
     }
     await page.locator("footer a").click();
-    await expect(page.locator("#repair")).toBeVisible();
+    await expect(page.locator(chapterIds.at(-1))).toBeVisible();
     await expect(page.locator("header")).toBeInViewport();
   }
   expect([...errors]).toEqual([]);
   console.log(
-    "Verified 12 chapters, 6 comparisons, 3 PostgreSQL batch sizes, 9 workload estimates and measured schedules, and",
+    "Verified " +
+      chapterIds.length +
+      " chapters, 6 comparisons, 3 PostgreSQL batch sizes, 9 workload estimates and measured schedules, and",
     structure.images.length,
     "diagrams offline at three widths. Automated WCAG A/AA checks passed on desktop.",
   );

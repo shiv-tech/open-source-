@@ -30,6 +30,7 @@ PAGES = {
     "decisions/0007-admission-and-deployment.md": ("admission", "Admission"),
     "decisions/0008-registry-pagination.md": ("registry", "Registry"),
     "decisions/0009-timer-repair.md": ("repair", "Timer repair"),
+    "decisions/0010-backlog-age.md": ("queue-age", "Backlog"),
 }
 
 

@@ -32,13 +32,14 @@ erDiagram
         string org_id PK
         string id PK
         string status
+        timestamp created_at "original intent"
         timestamp due_at
         int attempts "claim generation"
     }
     ORGANIZATIONS ||--o{ DEAD_LETTERS : isolates
 ```
 
-The composite organization and device or sensor keys enforce local references. API callers cannot select a tenant by supplying it on a measurement. Device and sensor registrations are idempotent when identical. Changing an identifier's physical meaning requires a new registration. Global role IDs are seeded at migration time. JSON holds bounded configuration, state and original metadata. Indexed filter fields are stored separately. Calibration records preserve pipeline configuration snapshots. A separate disk journal uses a private database per destination.
+The composite organization and device or sensor keys enforce local references. API callers cannot select a tenant by supplying it on a measurement. Device and sensor registrations are idempotent when identical. Changing an identifier's physical meaning requires a new registration. Global role IDs are seeded at migration time. JSON holds bounded configuration, state and original metadata. Indexed filter fields are stored separately. Calibration records preserve pipeline configuration snapshots. A separate disk journal uses a private database per destination. Its `batches.enqueued_at` records original admission, while `due` can change with a lease or retry. Startup adds the nullable field under the existing write transaction. [ADR 0010](../decisions/0010-backlog-age.md) covers mixed-age queues, inspection cost and rollback.
 
 ## Query paths
 

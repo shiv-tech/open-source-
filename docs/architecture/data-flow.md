@@ -14,7 +14,7 @@ sequenceDiagram
     API->>DB: Check access and registration
     loop Each group of up to 128 by default
         API->>Ingest: Queue one group
-        Ingest->>Local: Reserve slots and persist with FULL sync
+        Ingest->>Local: Persist payload and admission time with FULL sync
         Ingest->>DB: Lock state, claim IDs and process new samples
         alt Commit
             DB-->>Ingest: Receipts, history, state, episodes and outbox
@@ -22,7 +22,7 @@ sequenceDiagram
             Ingest-->>UI: Best effort via hub and WebSocket
             Ingest-->>API: Counts for this group
         else Transient destination outage
-            Ingest->>Local: Retain for retry
+            Ingest->>Local: Renew lease and retain original admission time
             Ingest-->>API: Buffered count
         end
     end
