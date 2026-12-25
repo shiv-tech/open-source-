@@ -36,3 +36,24 @@ def test_local_benchmarks(scenario):
         assert all(r["p50_ms"] <= r["p95_ms"] <= r["p99_ms"] for r in data["results"])
     else:
         assert all(r["Failure Count"] == "0" for r in data["stats"])
+
+
+@pytest.mark.performance
+def test_architecture_workloads():
+    root = Path(__file__).resolve().parents[2]
+    result = subprocess.run(
+        [sys.executable, str(root / "benchmarks" / "architecture.py"), "--quick"],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    data = json.loads(result.stdout)["results"]
+    assert all(r["synchronous"] == 2 for r in data["journal"])
+    assert data["timers"]["verified_openings"] == 10
+    assert data["fleet"][0]["ingestion"]["events"] == 40
+    assert data["fleet"][0]["availability"]["python_peak_bytes"] > 0
+    assert data["windows"]["reading_sha256"]
+    for case in (*data["rules"], *data["journal"], data["timers"], data["windows"]):
+        assert case["samples"] > 0
+        assert 0 < case["p50_ms"] <= case["p95_ms"] <= case["p99_ms"]
