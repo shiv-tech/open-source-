@@ -7,7 +7,8 @@ import statistics
 from collections.abc import Sequence
 from fractions import Fraction
 from importlib import import_module
-from typing import Any, Literal, NamedTuple
+from types import ModuleType
+from typing import Literal, NamedTuple
 
 from sensorflow.processing.stream import RollingStats, Stats
 
@@ -31,7 +32,7 @@ def frequency(fs: float, cutoff: float) -> None:
         raise ValueError("cutoff must be below the Nyquist frequency")
 
 
-def scipy_signal() -> Any:
+def scipy_signal() -> ModuleType:
     try:
         return import_module("scipy.signal")
     except ImportError as exc:
@@ -46,7 +47,13 @@ def rolling(xs: Sequence[float], window: int) -> list[Stats]:
 
 def moving_average(xs: Sequence[float], window: int = 5) -> list[float]:
     """Maintain alignment by averaging available samples during startup."""
-    return [r.mean for r in rolling(xs, window)]
+    check(xs, window)
+    stats = RollingStats(window)
+    output = []
+    for sample in xs:
+        stats.update(sample)
+        output.append(stats.mean)
+    return output
 
 
 def ema(xs: Sequence[float], alpha: float = 0.3) -> list[float]:

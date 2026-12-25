@@ -78,77 +78,104 @@ STAGES = processing_order(
 )
 
 
+def _calibrated(raw: SensorEvent, config: Pipeline, target: str, steps: list[str]) -> float | None:
+    value = raw.value
+    if value is None:
+        return None
+    if config.gain != 1 or config.offset != 0:
+        value = value * config.gain + config.offset
+        steps.append(f"linear({config.gain},{config.offset})")
+    if target != raw.unit:
+        value = convert(value, raw.unit, target)
+        steps.append(f"{raw.unit}->{target}")
+    return value
+
+
+def _smooth(
+    value: float,
+    config: Pipeline,
+    window: tuple[float, ...],
+    previous: float | None,
+    steps: list[str],
+) -> tuple[float, tuple[float, ...]]:
+    if not math.isfinite(value):
+        raise ValueError("non-finite pipeline output")
+    method = config.smoothing
+    if method == "none":
+        return value, ()
+    if method == "ema":
+        steps.append(f"ema({config.alpha})")
+        if previous is not None:
+            value = config.alpha * value + (1 - config.alpha) * previous
+        return value, ()
+    window = (*window, value)[-config.window :]
+    steps.append(f"{method}({config.window})")
+    return (fmean(window) if method == "mean" else median(window)), window
+
+
+def _assess(
+    raw: SensorEvent, detector: Detector, value: float, history: tuple[float, ...]
+) -> Assessment:
+    # Scenario limits are expressed in raw units, even on a calibrated display.
+    upper = raw.metadata.get("advisory_limit")
+    if (
+        detector.method == "auto"
+        and raw.source_protocol == "simulator"
+        and isinstance(upper, (int, float))
+        and raw.value is not None
+    ):
+        result = Detector(method="static", upper=upper).assess(raw.value, ())
+        if result.reason:
+            return Assessment(result.score, f"Simulated raw value {result.reason} {raw.unit}")
+        return result
+    return detector.assess(value, history)
+
+
+def _history(
+    detector: Detector, values: tuple[float, ...], sample: float | None
+) -> tuple[float, ...]:
+    # Trim old snapshots on the next ordered commit, including a missing sample.
+    if detector.method == "static":
+        return ()
+    if sample is None:
+        return values[-detector.window :]
+    return (*values[1 - detector.window :], sample)
+
+
 def transform(
     raw: SensorEvent, config: Pipeline, state: StreamState
 ) -> tuple[Reading, StreamState]:
-    """A late observation is kept separately and never rewinds a rolling statistic."""
+    """Apply the fixed STAGES in order. Backfills never advance persistent state."""
     late = state.watermark is not None and raw.timestamp < state.watermark
     run = str(raw.metadata.get("run", ""))
     original = state
     if config.revision != state.revision or (state.last_run is not None and run != state.last_run):
         state = StreamState(watermark=state.watermark, last_seen=state.last_seen)
-    target = config.target_unit or raw.unit
-    value = raw.value
+
     steps = [f"source={raw.source_protocol}"]
-    if (
-        state.last_sequence is not None
-        and raw.sequence_number > state.last_sequence + 1
-        and not late
-    ):
-        steps.append(f"sequence_gap={raw.sequence_number - state.last_sequence - 1}")
     if late:
         steps.append("out_of_order")
-    # Only mean and median consume a sample window. EMA uses last_filtered.
-    smooth_window = config.smoothing in {"mean", "median"}
-    window = state.window if smooth_window else ()
+    elif state.last_sequence is not None and raw.sequence_number > state.last_sequence + 1:
+        steps.append(f"sequence_gap={raw.sequence_number - state.last_sequence - 1}")
+
+    target = config.target_unit or raw.unit
+    value = _calibrated(raw, config, target, steps)
+    if (
+        value is None
+        and config.missing == "forward_fill"
+        and not late
+        and state.last_filtered is not None
+    ):
+        value = state.last_filtered
+        steps.append("imputed=previous")
+
+    window = state.window if config.smoothing in {"mean", "median"} else ()
     valid = not late and raw.quality == Quality.GOOD
-    assessment: Assessment | None = None
-    for stage in STAGES:
-        if stage == "calibrate" and value is not None and (config.gain != 1 or config.offset != 0):
-            value = value * config.gain + config.offset
-            steps.append(f"linear({config.gain},{config.offset})")
-        if stage == "convert" and value is not None and target != raw.unit:
-            value = convert(value, raw.unit, target)
-            steps.append(f"{raw.unit}->{target}")
-        if (
-            stage == "missing"
-            and value is None
-            and config.missing == "forward_fill"
-            and not late
-            and state.last_filtered is not None
-        ):
-            value = state.last_filtered
-            steps.append("imputed=previous")
-        if stage == "smooth" and value is not None and valid:
-            if not math.isfinite(value):
-                raise ValueError("non-finite pipeline output")
-            if smooth_window:
-                window = (*window, value)[-config.window :]
-            if config.smoothing == "mean":
-                value = fmean(window)
-            elif config.smoothing == "median":
-                value = median(window)
-            elif config.smoothing == "ema" and state.last_filtered is not None:
-                value = config.alpha * value + (1 - config.alpha) * state.last_filtered
-            if config.smoothing != "none":
-                steps.append(
-                    f"{config.smoothing}({config.alpha if config.smoothing == 'ema' else config.window})"
-                )
-        if stage == "analyze" and valid and value is not None:
-            upper = raw.metadata.get("advisory_limit")
-            if (
-                config.detector.method == "auto"
-                and raw.source_protocol == "simulator"
-                and isinstance(upper, (int, float))
-                and raw.value is not None
-            ):
-                assessment = Detector(method="static", upper=upper).assess(raw.value, ())
-                if assessment.reason:
-                    assessment = Assessment(
-                        assessment.score, f"Simulated raw value {assessment.reason} {raw.unit}"
-                    )
-            else:
-                assessment = config.detector.assess(value, state.values)
+    assessment = None
+    if valid and value is not None:
+        value, window = _smooth(value, config, window, state.last_filtered, steps)
+        assessment = _assess(raw, config.detector, value, state.values)
+
     row = Reading(
         anomaly_score=assessment.score if assessment else None,
         explanation=assessment.reason if assessment else None,
@@ -161,20 +188,13 @@ def transform(
     )
     if late:
         return row, original
-    # Assessment only consults the configured prior window. Trim snapshots from
-    # older installations on the next ordered commit, even for a missing sample.
-    history = state.values
-    if valid and value is not None:
-        history = (*history, value)
-    history = () if config.detector.method == "static" else history[-config.detector.window :]
-    new = StreamState(
+    return row, StreamState(
         revision=config.revision,
         watermark=raw.timestamp,
         last_seen=raw.received_at,
         last_sequence=raw.sequence_number,
         last_run=run,
         window=window,
-        values=history,
+        values=_history(config.detector, state.values, value if valid else None),
         last_filtered=value if valid else state.last_filtered,
     )
-    return row, new

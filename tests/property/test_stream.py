@@ -27,3 +27,18 @@ def test_linear_roundtrip(x):
     v = scale_ma(x, -10, 90)
     assert -10 <= v <= 90
     assert convert(convert(v, "C", "F"), "F", "C") == pytest.approx(v, abs=1e-10)
+
+
+@given(
+    st.lists(st.integers(-1000, 1000), min_size=1, max_size=120),
+    st.integers(1, 32),
+)
+def test_moving_average_preserves_window_and_startup_alignment(xs, requested):
+    from sensorflow.processing.signal import moving_average, rolling
+
+    window = min(requested, len(xs))
+    means = moving_average(xs, window)
+    assert means == [snapshot.mean for snapshot in rolling(xs, window)]
+    expected = [statistics.fmean(xs[max(0, i + 1 - window) : i + 1]) for i in range(len(xs))]
+    assert means == pytest.approx(expected, rel=0, abs=1e-9)
+    assert moving_average(xs[:window], window) == means[:window]

@@ -73,3 +73,39 @@ def test_existing_long_snapshot_is_trimmed_on_missing_observation(event):
     _, state = transform(missing, Pipeline(sensor_id=event.sensor_id), old)
     assert state.window == () and state.values == old.values[-60:]
     assert state.last_filtered == old.last_filtered
+
+
+def test_raw_simulation_limit_stays_in_source_units_after_calibration(event):
+    raw = event.model_copy(
+        update={"source_protocol": "simulator", "metadata": {"advisory_limit": 15}}
+    )
+    config = Pipeline(
+        sensor_id=event.sensor_id, target_unit="F", gain=2, offset=1, smoothing="mean"
+    )
+    row, state = transform(raw, config, StreamState())
+    assert row.raw == raw and row.value == pytest.approx(69.8)
+    assert row.anomaly_score == 0 and row.explanation is None
+    next_raw = raw.model_copy(update={"value": 20.0})
+    next_row, _ = transform(next_raw, config, state)
+    assert next_row.value == pytest.approx(87.8)
+    assert next_row.explanation == "Simulated raw value 20 above upper bound 15 C"
+
+
+def test_late_revision_cannot_reset_windows_or_impute_from_the_future(event):
+    config = Pipeline(sensor_id=event.sensor_id, missing="forward_fill", smoothing="mean")
+    _, state = transform(event, config, StreamState())
+    revision = config.model_copy(update={"revision": 2})
+    raw = event.model_copy(
+        update={
+            "value": None,
+            "quality": Quality.MISSING,
+            "timestamp": event.timestamp - timedelta(seconds=1),
+            "metadata": {"run": "new"},
+        }
+    )
+    row, after = transform(raw, revision, state)
+    assert row.late and row.value is None and row.anomaly_score is None
+    assert row.lineage == ("source=sdk", "out_of_order")
+    assert after is state and after.last_filtered == 10 and after.window == (10,)
+    row, new = transform(raw.model_copy(update={"timestamp": event.timestamp}), revision, after)
+    assert not row.late and row.value is None and new.window == () and new.last_filtered is None

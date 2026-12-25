@@ -25,7 +25,8 @@ class RollingStats:
         self.mean = 0.0
         self.m2 = 0.0
 
-    def push(self, x: float) -> Stats:
+    def update(self, x: float) -> None:
+        """Advance the moments without allocating a snapshot."""
         if not isfinite(x):
             raise ValueError("non-finite reading")
         n = len(self.values)
@@ -42,7 +43,11 @@ class RollingStats:
         delta = x - self.mean
         self.mean += delta / (n + 1)
         self.m2 = max(0, self.m2 + delta * (x - self.mean))
-        return Stats(n + 1, self.mean, self.m2 / (n + 1))
+
+    def push(self, x: float) -> Stats:
+        self.update(x)
+        count = len(self.values)
+        return Stats(count, self.mean, self.m2 / count)
 
 
 def crossings(

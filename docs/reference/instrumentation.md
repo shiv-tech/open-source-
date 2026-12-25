@@ -20,7 +20,7 @@ Unit conversion maps through a canonical dimension. If canonical = a × x + b, t
 
 ## Filtering and statistics
 
-- The moving average of the last w samples is their sum divided by their count. Startup windows are partial. The streaming implementation updates Welford's mean and second central moment as items enter and leave a bounded deque. A request for a window larger than the entire supplied signal is rejected.
+- The moving average of the last w samples is their sum divided by their count. Startup windows are partial. The streaming implementation updates Welford's mean and second central moment as items enter and leave a bounded deque. A request for a window larger than the entire supplied signal is rejected. For `[0, 1, 2, 3]` with w = 3, the means are `[0, 0.5, 1, 2]` in the input unit. This causal filter has a group delay of (w − 1)/2 samples once full. `moving_average` returns aligned means without allocating a list of variance snapshots. Use `rolling` when you need counts and variances as well.
 - The exponential moving average is y[i] = αx[i] + (1 − α)y[i−1] with y[0] = x[0]. For α = 0.5 and [0, 1, 1] the result is [0, 0.5, 0.75].
 - The first-order low-pass filter uses α = 2πf_c / (f_s + 2πf_c). The complementary high-pass residual is x − y. Require 0 < f_c < f_s/2. A filter cannot remove aliasing already introduced by a low sampling rate.
 - The offline median filter takes the center of an odd window with truncated edges. The streaming configuration uses only present and past values. A five-point trace [0, 0, 100, 0, 0] becomes all zeros using a centered three-sample median.
