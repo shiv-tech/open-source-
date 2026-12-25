@@ -117,6 +117,8 @@ Stop with Ctrl-C, keep `.sensorflow/demo.db` and launch again in the same direct
 
 A [separate SQLite rehearsal](docs/architecture/verification.md#upgrade-rollback-and-journal-recovery) verified upgrade, SQL rollback, paired restore and replay from `7190ef7`. It reconciled 100,129 final measurements and receipts, including a manually retried event. Operators still need a timed site-specific recovery drill.
 
+The [latest verification output](reports/validation-cc9cd82.txt) includes the 7 component and 17 dashboard browser tests, the 49-page manual check, package checks and the disconnected installation on CPython 3.12.16. Replay and restart preserved 984 rows in that container. Its root filesystem was read-only with temporary writable storage.
+
 The following table records the **initial rehearsal**. The [architecture verification ledger](docs/architecture/verification.md) tracks the new tests and later repetitions separately.
 
 The full run used CPython 3.12.14 on a new Git checkout with `make install-all`, `make lint typecheck repository hooks` and `make full-test`. The latter combines the core, optional, Docker infrastructure and performance suites. Results are separate executions with overlapping tests. They should not be added together.

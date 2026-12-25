@@ -1,0 +1,115 @@
+SensorFlow development preview  /  Local verification  /  25 December 2026
+
+Selected terminal output from separate runs on one Linux workstation.
+Blank lines, ANSI color sequences and surrounding whitespace are omitted.
+See docs/architecture/verification.md for failed attempts, scope and skips.
+Use docs/development/testing.md and benchmarks/README.md for the commands.
+
+Package and manual checkout    cc9cd82804e92bc3d7fb6e641a5e1079b5b988ad
+Application tree               20bcc7336cee90ec04117c4e8dea9b15ad6c5b00
+Dashboard source tree          d2615e7ba0bfa37595a9c382ede220315d6c41b1
+Python tests                   d9e22a81ad00d1a3e6d74b49eaa99ad8d7846ca4
+
+make full-test with all optional services and performance checks
+----------------------------------------------------------------
+platform linux -- Python 3.12.14, pytest-9.2.0, pluggy-1.7.0
+collected 300 items
+TOTAL                                       4439    112   1110     70  96.61%
+Required test coverage of 85% reached. Total coverage: 96.61%
+======================= 300 passed in 451.93s (0:07:31) ========================
+
+Core and all-extras runs in separate interpreter environments
+-------------------------------------------------------------
+c838bc8882502d855508eba0c3fcaf0e66fdb0dc
+Python 3.13.5
+Core with development tools
+263 passed, 30 skipped in 49.56s
+All runtime extras
+279 passed, 21 skipped in 64.86s (0:01:04)
+Python 3.14.10
+Core with development tools
+263 passed, 30 skipped in 49.83s
+All runtime extras
+279 passed, 21 skipped in 65.14s (0:01:05)
+Python 3.12.14
+Core with development tools
+263 passed, 30 skipped in 49.22s
+All runtime extras
+279 passed, 21 skipped in 66.65s (0:01:06)
+
+Repository, contract, deployment templates and dependency audits
+----------------------------------------------------------------
+All checks passed!
+218 files already formatted
+Success: no issues found in 58 source files
+Checked 16 maintainer skills.
+Checked 4 workflow files and local issue forms.
+Check project metadata, references and staged paths.......................Passed
+Ruff lint.................................................................Passed
+Ruff format...............................................................Passed
+Strict Python types.......................................................Passed
+OpenAPI snapshot..........................................................Passed
+docs/reference/openapi.json: OK
+Verified 13 local diagrams.
+ServiceMonitor validated against the v0.96.0 CRD's v1 schema.
+Validated 14 default and 16 configured resources plus negative cases.
+Success! The configuration is valid.
+No known vulnerabilities found
+npm --prefix apps/dashboard audit
+found 0 vulnerabilities
+npm --prefix tools/diagrams audit
+found 0 vulnerabilities
+
+make dashboard frontend-test e2e
+--------------------------------
+Test Files  1 passed (1)
+Tests  7 passed (7)
+17 passed (2.8m)
+
+make review-test manual-test
+----------------------------
+Verified 11 chapters, 6 comparisons, 3 PostgreSQL batch sizes, 9 workload estimates and measured schedules, and 6 diagrams offline at three widths. Automated WCAG A/AA checks passed on desktop.
+Verified 49 pages at two widths, local resources, links and search.
+
+Loopback HTML served alone before switching the browser offline
+---------------------------------------------------------------
+Verified private loopback HTML, then offline Chromium, sizing, commit groups, fragment history and print visibility.
+
+make package verify-package inventory in the GitHub checkout
+------------------------------------------------------------
+Checking dist/sensorflow_industrial-0.1.0.dev0-py3-none-any.whl: PASSED
+Checking dist/sensorflow_industrial-0.1.0.dev0.tar.gz: PASSED
+Checked 35 packages in 6ms
+Installed wheel has the CLI, local dashboard and only core dependencies.
+Installed dashboard rendered live values and the configured alert in Chromium.
+Synthetic vibration anomaly: Simulated raw value 4.567 above upper bound 4.5 mm/s
+Verified SQL history, live socket, rule creation, acknowledgement and JSON export.
+Preserved 984 rows through shutdown, CSV replay and restart.
+Installed the reviewed example plugin and verified three stored readings.
+python-core 35 components with a connected dependency graph.
+dashboard 12 components with a connected dependency graph.
+a6faa2a0d29d663679d28b263a678e1e9e3501abd6641bdea557652dc538539f  sensorflow_industrial-0.1.0.dev0-py3-none-any.whl
+f7f7d408b6f6dae8126c5c4f6fb4368e02f70a2fb663c896bb290c3f2f6bbe20  sensorflow_industrial-0.1.0.dev0.tar.gz
+
+make offline-kit and a second run with Docker networking disabled
+-----------------------------------------------------------------
+No broken requirements found.
+Installed wheel has the CLI, local dashboard and only core dependencies.
+Synthetic vibration anomaly: Simulated raw value 4.567 above upper bound 4.5 mm/s
+Verified SQL history, live socket, rule creation, acknowledgement and JSON export.
+Preserved 984 rows through shutdown, CSV replay and restart.
+Testing in an isolated, non-root Python container without an external network.
+3.12.16 Linux-6.18.64-x86_64-with-glibc2.36 10001 [(1, 'lo')]
+No broken requirements found.
+Python 3.12.16 · SQLite 3.40.1
+Storage OK · 6 scenarios
+Dashboard built
+Installed wheel has the CLI, local dashboard and only core dependencies.
+Synthetic vibration anomaly: Simulated raw value 4.567 above upper bound 4.5 mm/s
+Verified SQL history, live socket, rule creation, acknowledgement and JSON export.
+Preserved 984 rows through shutdown, CSV replay and restart.
+Checked archive SensorFlow-offline-cpython-312-linux-x86_64.zip inside network-disabled Docker.
+
+Artifact hashes above identify the named checkout only.
+A later source archive that incorporates this record will have a different hash.
+No public release or production deployment was performed.
