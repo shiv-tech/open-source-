@@ -16,7 +16,7 @@ from docs_diagrams import BLOCK
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 DATA = ROOT / "benchmarks/results/architecture"
-REPO = "https://github.com/shiv-tech/open-source-/blob/sensorflow/initial-platform/docs/"
+REPO = "https://github.com/shiv-tech/open-source-/blob/main/docs/"
 PAGES = {
     "architecture/review.md": ("review", "Review"),
     "architecture/measurements.md": ("tests", "Measurements"),
@@ -29,6 +29,7 @@ PAGES = {
     "decisions/0006-indexed-advisory-work.md": ("timers", "Scheduling"),
     "decisions/0007-admission-and-deployment.md": ("admission", "Admission"),
     "decisions/0008-registry-pagination.md": ("registry", "Registry"),
+    "decisions/0009-timer-repair.md": ("repair", "Timer repair"),
 }
 
 
@@ -208,7 +209,9 @@ def render() -> str:
     capacity = json.loads((DATA / "capacity.json").read_text(encoding="utf-8"))
     articles = []
     links = []
-    for path, (key, label) in PAGES.items():
+    contents = []
+    for index, (path, (key, label)) in enumerate(PAGES.items(), start=1):
+        contents.append(f'<a href="#{key}"><span>{index:02d}</span>{label}</a>')
         articles.append(page(path, key))
         links.append(f'<a href="#{key}">{label}</a>')
         if key == "review":
@@ -216,6 +219,7 @@ def render() -> str:
     values = {
         "PAGES": "\n".join(articles),
         "MENU": "\n".join(links),
+        "CONTENTS": "\n".join(contents),
         "DATA": json.dumps(
             {
                 "plots": comparisons(),

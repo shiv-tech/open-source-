@@ -114,7 +114,15 @@ try {
   expect(structure.plots.length).toBe(6);
   expect(matrix.scenarios.length).toBe(9);
   const nav = page.locator("nav a");
-  expect(await nav.count()).toBe(12);
+  const chapterIds = await page
+    .locator("article")
+    .evaluateAll((items) => items.map((item) => "#" + item.id));
+  expect(chapterIds).toHaveLength(12);
+  const contents = await page
+    .locator(".chapters a")
+    .evaluateAll((items) => items.map((item) => item.hash));
+  expect(contents).toEqual(chapterIds);
+  expect(await nav.count()).toBe(chapterIds.length + 1);
   const screenshots = process.env.REVIEW_SCREENSHOTS;
   const snapshot = async (width, name) => {
     if (screenshots)
@@ -292,12 +300,12 @@ try {
       }
     }
     await page.locator("footer a").click();
-    await expect(page.locator("#registry")).toBeVisible();
+    await expect(page.locator("#repair")).toBeVisible();
     await expect(page.locator("header")).toBeInViewport();
   }
   expect([...errors]).toEqual([]);
   console.log(
-    "Verified 11 chapters, 6 comparisons, 3 PostgreSQL batch sizes, 9 workload estimates and measured schedules, and",
+    "Verified 12 chapters, 6 comparisons, 3 PostgreSQL batch sizes, 9 workload estimates and measured schedules, and",
     structure.images.length,
     "diagrams offline at three widths. Automated WCAG A/AA checks passed on desktop.",
   );

@@ -115,7 +115,7 @@ The print regression reproduced a hidden paragraph about evidence limits. The ex
 
 ### Upgrade, rollback and journal recovery
 
-`make review-upgrade` exercises a real pre-review application from `7190ef7` in a separate interpreter. The [reproduction guide](https://github.com/shiv-tech/open-source-/blob/sensorflow/initial-platform/benchmarks/README.md#sqlite-upgrade-and-recovery) gives both sizes. This check needs the full Git history. It runs separately from Pytest.
+`make review-upgrade` exercises a real pre-review application from `7190ef7` in a separate interpreter. The [reproduction guide](https://github.com/shiv-tech/open-source-/blob/main/benchmarks/README.md#sqlite-upgrade-and-recovery) gives both sizes. This check needs the full Git history. It runs separately from Pytest.
 
 The initial driver missed a temporary directory and stopped before seeding. After that fix a two-sweep case passed. The first ten-sweep case failed its assertion that only the static detector would produce explanations. A diagnostic rerun found 847 additional modified z-score explanations in the original backup, the rolled-back database and the restored upgrade. Recomputing the median and median absolute deviation on the generated values produced the same count. The old check assumed that the unconfigured sensors never reached warm-up. The corrected driver uses ten sweeps at both sizes and reconstructs prior windows from raw measurements to check every persisted score and explanation. No detector settings changed. The 256-sensor regression ended with 2,689 IDs and 11 static and 31 automatic flags.
 
@@ -132,7 +132,7 @@ Recovery recognized 128 duplicates, stored 128 pending readings and held one val
 
 The final history included 11 static flags on the configured sensor and 847 automatic flags on the remaining sensors. This deterministic synthetic input provides a reason to examine warm-up, thresholds and notification volume before using automatic flags as evidence of equipment faults. It cannot estimate a field false alarm rate.
 
-The [raw record](https://github.com/shiv-tech/open-source-/blob/sensorflow/initial-platform/benchmarks/results/architecture/upgrade.json) includes the source identity, driver hash, environment, IDs digest and timings. These intervals exclude seeding, cross-table comparison and replay. They describe same-host SQLite with paused writers. They do not establish a maintenance window or a failover time for a site.
+The [raw record](https://github.com/shiv-tech/open-source-/blob/main/benchmarks/results/architecture/upgrade.json) includes the source identity, driver hash, environment, IDs digest and timings. These intervals exclude seeding, cross-table comparison and replay. They describe same-host SQLite with paused writers. They do not establish a maintenance window or a failover time for a site.
 
 ## Clean-checkout rehearsal
 
@@ -142,7 +142,7 @@ With Node 24, Chromium and `make install-all`, `make package verify-package inve
 
 The [`cc9cd82` checkout](https://github.com/shiv-tech/open-source-/commit/cc9cd82804e92bc3d7fb6e641a5e1079b5b988ad) repeated the package and inventory checks with the updated measurement queues. The clean clone and the working checkout had identical source and test trees. The wheel, dashboard, JSON export, replay, restart and separate plugin passed again, retaining 984 rows. The refreshed dashboard build passed 7 Vitest and 17 Chromium tests. The clean clone passed `make review-upgrade review-test manual-test`. These checks included 11 report chapters, three batch sizes, six comparisons, nine fleet scenarios, six diagrams and 49 manual pages.
 
-`make offline-kit` prepared 35 local wheels. A separate run installed them from the archive on CPython 3.12.16 with SQLite 3.40.1 in a non-root container with a read-only root filesystem, temporary writable storage and loopback only. It verified package hashes, checked dependencies and repeated the simulated alert, anomaly, export, replay and restart. It retained all 984 rows. The [terminal excerpts](https://github.com/shiv-tech/open-source-/blob/sensorflow/initial-platform/reports/validation-cc9cd82.txt) identify the tested checkout and its package hashes.
+`make offline-kit` prepared 35 local wheels. A separate run installed them from the archive on CPython 3.12.16 with SQLite 3.40.1 in a non-root container with a read-only root filesystem, temporary writable storage and loopback only. It verified package hashes, checked dependencies and repeated the simulated alert, anomaly, export, replay and restart. It retained all 984 rows. The [terminal excerpts](https://github.com/shiv-tech/open-source-/blob/main/reports/validation-cc9cd82.txt) identify the tested checkout and its package hashes.
 
 The managed Chromium environment rejected direct `file://` navigation. For a separate check, a loopback server returned only the generated HTML. With the browser switched offline after loading, the mixed scenario, chapter links and back navigation worked. Print mode exposed all 11 chapters and six diagrams. The [browser guide](../development/testing.md#browser-and-component-tests) includes the local HTTP method. Direct file opening on that managed browser remains unverified.
 

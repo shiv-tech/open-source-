@@ -36,7 +36,7 @@ try {
   });
   await page.emulateMedia({ media: "print" });
   await page.goto(address);
-  await expect(page.locator("article:visible")).toHaveCount(11);
+  await expect(page.locator("article:visible")).toHaveCount(12);
   await expect(page.locator(".print-cover")).toBeVisible();
   await expect(page.locator("article img:visible")).toHaveCount(6);
   const hidden = await page
@@ -64,7 +64,7 @@ try {
     tagged: true,
     printBackground: true,
   });
-  console.log("Printed the cover, 11 chapters and 6 diagrams to " + output);
+  console.log("Printed the cover, 12 chapters and 6 diagrams to " + output);
 } finally {
   await browser.close();
 }

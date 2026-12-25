@@ -13,7 +13,7 @@ bash benchmarks/reproduce_architecture.sh ../sensorflow-smoke --smoke
 bash benchmarks/reproduce_architecture.sh ../sensorflow-repeat --postgres
 ```
 
-Omit `--postgres` for the full SQLite, authenticated HTTP and WebSocket suite without Docker. [Raw runs and complete tables](https://github.com/shiv-tech/open-source-/tree/sensorflow/initial-platform/benchmarks/results/architecture) include per-case p50, p95, p99, CPU, sampled RSS and reconciliation data. [Method and controls](https://github.com/shiv-tech/open-source-/blob/sensorflow/initial-platform/benchmarks/README.md) document the launcher and sample sizes.
+Omit `--postgres` for the full SQLite, authenticated HTTP and WebSocket suite without Docker. [Raw runs and complete tables](https://github.com/shiv-tech/open-source-/tree/main/benchmarks/results/architecture) include per-case p50, p95, p99, CPU, sampled RSS and reconciliation data. [Method and controls](https://github.com/shiv-tech/open-source-/blob/main/benchmarks/README.md) document the launcher and sample sizes.
 
 - **Before** was `7190ef7062763fd7fc2864a6d37d39f0b039e494`. **After** was `8446219d1f178f6b4a34f373e1b0a45b12dccfb2`. Both source directories were clean. The same harness loaded each checkout's `src` with one dependency environment.
 - Debian 13, Linux 6.18.64, Xeon Platinum 8573C, five visible logical processors, four CPU equivalents and 16 GiB cgroup limit. CPython 3.12.14, SQLite 3.53.1, SQLAlchemy 2.1.10, Pydantic 2.14.4 and FastAPI 0.168.4. Raw JSON records the other versions. The virtual host can be noisy.
@@ -104,7 +104,7 @@ After each scenario the harness ran `ANALYZE measurements` and one `EXPLAIN (ANA
 
 The first Locust comparison above warranted a separate test. The follow-up used the same environment versions and reported resource limits after a workspace restart. The schedule and host contention can differ. Do not pool the runs from different sessions.
 
-[Response digests and run-level latency tables](https://github.com/shiv-tech/open-source-/tree/sensorflow/initial-platform/benchmarks/results/architecture/readers) cover three revisions. `7190ef7` is the original source. `2c87de5` adds the journal pressure responses to the measured changes. `eca8b40` adds registry paging and selects only the fields consumed by device, sensor and history readers. All three consult the user and key tables on each authenticated read. None caches permission results.
+[Response digests and run-level latency tables](https://github.com/shiv-tech/open-source-/tree/main/benchmarks/results/architecture/readers) cover three revisions. `7190ef7` is the original source. `2c87de5` adds the journal pressure responses to the measured changes. `eca8b40` adds registry paging and selects only the fields consumed by device, sensor and history readers. All three consult the user and key tables on each authenticated read. None caches permission results.
 
 ```sh
 make install-all
@@ -159,7 +159,7 @@ The source allows eight groups in flight. When all slots are occupied it skips s
 
 Each submitted group awaited the destination receipt. The probe checked the returned IDs and rejected any buffered, duplicate, late, quarantined or dropped result. After the window it drained outstanding work, verified empty queue and journal, compared the exact ordered ID sets in measurements and receipts, and reconciled distinct sensors with state rows.
 
-[Raw schedules and all run counts](https://github.com/shiv-tech/open-source-/tree/sensorflow/initial-platform/benchmarks/results/architecture/sampling) include p50, p95, p99, CPU, sampled RSS and drain time. The summary below gives medians across three runs per setting. **Stored** includes work acknowledged during drain. **In window** counts acknowledgements by 20 seconds. **Sensors seen** counts distinct sensors with a committed reading. p95 spans scheduled release to acknowledgement, including generation and queueing.
+[Raw schedules and all run counts](https://github.com/shiv-tech/open-source-/tree/main/benchmarks/results/architecture/sampling) include p50, p95, p99, CPU, sampled RSS and drain time. The summary below gives medians across three runs per setting. **Stored** includes work acknowledged during drain. **In window** counts acknowledgements by 20 seconds. **Sensors seen** counts distinct sensors with a committed reading. p95 spans scheduled release to acknowledgement, including generation and queueing.
 
 | Sensors | Hz | Scheduled | Stored | In window | Sensors seen | p95 ms |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -181,7 +181,7 @@ These are short bounded tests with a fixed visit order, aligned groups, a warm r
 
 ## Follow-up on the implementation revisions
 
-The [additional controls](https://github.com/shiv-tech/open-source-/tree/sensorflow/initial-platform/benchmarks/results/checkpoints) check the revision with journal pressure handling (`2c87de5`) and the one with registry paging (`eca8b40`). Both include the first set of SQL and journal changes. The original comparison at the top of this page measured different commits. The same benchmark scripts and locked dependencies were used, with the same reported platform and resource limits. These checks ran later, in the resumed environment. They do not replace the original SQLite and PostgreSQL results.
+The [additional controls](https://github.com/shiv-tech/open-source-/tree/main/benchmarks/results/checkpoints) check the revision with journal pressure handling (`2c87de5`) and the one with registry paging (`eca8b40`). Both include the first set of SQL and journal changes. The original comparison at the top of this page measured different commits. The same benchmark scripts and locked dependencies were used, with the same reported platform and resource limits. These checks ran later, in the resumed environment. They do not replace the original SQLite and PostgreSQL results.
 
 ```sh
 bash benchmarks/reproduce_architecture.sh ../sensorflow-checkpoints --follow-up
@@ -211,7 +211,7 @@ The additional Locust runs returned median counts of 1,240 and 1,237 successful 
 
 The direct SQLite trial at 10,000 sensors and 0.1 Hz delivered its short schedule without readers. A separate experiment kept the nominal rate of 1,000 events/s and changed the whole path. It used authenticated HTTP requests against the ASGI application, a local journal, PostgreSQL, one in-process live observer and concurrent history and registry queries. The two tests cannot isolate a database effect.
 
-[All nine raw runs](https://github.com/shiv-tech/open-source-/tree/sensorflow/initial-platform/benchmarks/results/architecture/mixed) compare the pressure-handling revision (`2c87de5`) using offset paging with the registry revision (`eca8b40`) using either offset or cursor. Each method took each position in a three-way rotation exactly once. Use a quiet host, the locked development environment and an isolated Docker daemon.
+[All nine raw runs](https://github.com/shiv-tech/open-source-/tree/main/benchmarks/results/architecture/mixed) compare the pressure-handling revision (`2c87de5`) using offset paging with the registry revision (`eca8b40`) using either offset or cursor. Each method took each position in a three-way rotation exactly once. Use a quiet host, the locked development environment and an isolated Docker daemon.
 
 ```sh
 make install-all
@@ -245,7 +245,7 @@ How much of a one-second interval goes to the journal, and how much to the desti
 
 The new profile reuses the earlier 10,000-sensor, 0.1 Hz fixture with a registry cursor and eight concurrent GETs per POST. It uses a new database and process per run. It rotates the order of the three group sizes. Each 1,000-reading POST produces eight, four or two transactions, including the last partially filled group. The live observer triggers the simultaneous reads on the first frame. A larger group therefore starts reads later in the transaction sequence. The batch size, trigger time and queue bound change together. This study cannot separate their effects.
 
-Use CPython 3.12, the locked environment and an isolated local Docker daemon. Run from a full checkout. The first command starts nine trials and writes new data to a separate directory. The second checks the [archived runs](https://github.com/shiv-tech/open-source-/tree/sensorflow/initial-platform/benchmarks/results/architecture/groups) without starting a database.
+Use CPython 3.12, the locked environment and an isolated local Docker daemon. Run from a full checkout. The first command starts nine trials and writes new data to a separate directory. The second checks the [archived runs](https://github.com/shiv-tech/open-source-/tree/main/benchmarks/results/architecture/groups) without starting a database.
 
 ```sh
 bash benchmarks/reproduce_groups.sh ../commit-study
