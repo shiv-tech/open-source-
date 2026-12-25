@@ -4,7 +4,17 @@ Check `/api/v1/health` for the process, ingestion task and both background loops
 
 **System health** on the dashboard polls `/api/v1/system/metrics` and readiness every five seconds. Event rate aggregates counts in 100 bins of 100 ms. The ten-second window has a boundary uncertainty of one bin and a one-second minimum denominator during warm-up. Batch latency averages up to 512 committed or buffered attempts. These are in-process statistics. The stored row count, registration, journal backlog and failed entry counts come from storage. Data counts are scoped to the signed-in organization. Process resources and queue capacity are shared.
 
-A stopped maintenance task fails liveness and readiness. A temporary database outage fails readiness while the loops continue to retry. Invalid rule state increments `sensorflow_errors_total` and logs the exception class without event contents. Other organizations still receive their checks. Inspect overdue rows in `rule_state` by tenant. One damaged rule can still roll back its page. A healthy probe proves neither timely checks nor successful notification delivery.
+A stopped maintenance task fails liveness and readiness. A temporary database outage fails readiness while the loops continue to retry. A failed check can delay an advisory even while the probes are healthy.
+
+## Repair a deferred check
+
+Run `sensorflow alerts faults` from the matching installation and home. Add `--demo` for the isolated simulator. The command reads deferred timers in the `local` organization. For other organizations, use an approved tenant-scoped database view with the same three fields. Keep database access private.
+
+1. Check the rule ID, reason (`configuration`, `state` or `episode`) and next check time. The checker preserves the original payload and defers the affected rule for 60 seconds. Review the corresponding `timer.deferred.*` audit entry. A repeated identical error does not create a new audit entry.
+2. Preserve the destination and journal, retain upstream events and pause affected writers for repair. Compare the stored rule, sensor, snapshot and unresolved episode with a verified backup. Follow the site's controlled restore process. Never substitute a new event ID or delete a pending receipt to force progress.
+3. Confirm the next check or valid ordered contact records `timer.recovered` and removes the fault. Reconcile notification intents, queued work and receipts by organization before resuming. For a failed transition or storage error the whole transaction still rolls back.
+
+The rest of a timer page proceeds when one rule fails validation. A direct batch that needs the damaged state stays buffered. Kafka does not advance the affected offset. Inspect disk headroom and broker retention until processing resumes. See [ADR 0009](../decisions/0009-timer-repair.md).
 
 ## Scrape interface
 

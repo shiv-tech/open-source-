@@ -19,6 +19,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sensorflow import __version__
 from sensorflow.api import WEB, create_app
 from sensorflow.core import Settings
+from sensorflow.core.ports import InvalidStoredState
 from sensorflow.domain import utcnow
 from sensorflow.observability.logging import configure_logging
 from sensorflow.simulator import Simulation, load_scenario, scenario_names
@@ -206,6 +207,11 @@ def main() -> None:
         kind = "YAML" if isinstance(exc, yaml.YAMLError) else "environment"
         typer.echo(f"Invalid {kind} settings. Check the configuration and value types.", err=True)
         raise SystemExit(2) from None
+    except InvalidStoredState:
+        typer.echo(
+            "Stored rule requires operator review. Preserve the original event IDs.", err=True
+        )
+        raise SystemExit(1) from None
     except (SQLAlchemyError, sqlite3.Error):
         typer.echo(
             "Database unavailable. Check the database URL, access and storage directory.", err=True
@@ -326,6 +332,20 @@ def journal(
         raise typer.BadParameter("no failed local batch matches that ID")
     pending, dead = spool.counts("local")
     typer.echo(json.dumps({"pending": pending, "failed": dead, "batches": spool.failures("local")}))
+
+
+@alerts.command("faults")
+def list_faults(
+    demo: DemoOption = False,
+    limit: Annotated[int, typer.Option(min=1, max=500)] = 100,
+    after: Annotated[str | None, typer.Option(help="Continue after this rule ID.")] = None,
+) -> None:
+    """Show deferred local alert checks. Stored configuration stays private."""
+    from sensorflow.alerts import service
+
+    with database(demo) as db:
+        for item in service.timer_faults(db, "local", after=after, limit=limit):
+            typer.echo(item.model_dump_json())
 
 
 @alerts.command("list")

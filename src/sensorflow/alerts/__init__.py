@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from typing import Literal, Self
 from uuid import uuid4
 
-from pydantic import Field, model_validator
+from pydantic import AwareDatetime, Field, model_validator
 
 from sensorflow.domain import Contract, Identifier, Label, Quality, Reading
 
@@ -57,22 +57,33 @@ class Rule(Contract):
             return row.value > self.threshold - band
         if self.kind == "low":
             return row.value < self.threshold + band
+        return self._rate_match(row, state, self.threshold - band)
+
+    @staticmethod
+    def _rate_match(row: Reading, state: "RuleState", threshold: float) -> bool | None:
         if state.last_time is None or state.last_value is None or state.pipeline != row.pipeline:
             return None
         dt = (row.raw.timestamp - state.last_time).total_seconds()
         if dt <= 0:
             return None
-        return abs(row.value - state.last_value) / dt > self.threshold - band
+        assert row.value is not None
+        return abs(row.value - state.last_value) / dt > threshold
 
     def matches(self, reading: Reading) -> bool:
         return bool(self.evaluate(reading, RuleState()))
 
 
+class TimerFault(Contract):
+    rule_id: str
+    reason: str
+    next_check_at: AwareDatetime
+
+
 class RuleState(Contract):
-    open_id: str | None = None
-    streak: int = 0
-    cooldown_until: datetime | None = None
-    last_time: datetime | None = None
+    open_id: Identifier | None = None
+    streak: int = Field(default=0, ge=0)
+    cooldown_until: AwareDatetime | None = None
+    last_time: AwareDatetime | None = None
     last_value: float | None = None
     pipeline: str | None = None
 

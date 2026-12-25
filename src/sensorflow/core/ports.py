@@ -6,6 +6,10 @@ from typing import Protocol, runtime_checkable
 from sensorflow.domain import Reading, SensorDefinition, SensorEvent
 
 
+class InvalidStoredState(Exception):
+    """A valid input requires a stored record to be repaired before it can commit."""
+
+
 @runtime_checkable
 class Sensor(Protocol):
     @property

@@ -17,6 +17,7 @@ from sqlalchemy.exc import (
 from sqlalchemy.exc import TimeoutError as PoolTimeout
 
 from sensorflow.core import Settings
+from sensorflow.core.ports import InvalidStoredState
 from sensorflow.domain import Reading, SensorEvent
 from sensorflow.ingestion.journal import InvalidPayload, Journal, Pending
 from sensorflow.messaging import Broadcast
@@ -132,6 +133,7 @@ class Ingestor:
         except (
             OperationalError,
             InterfaceError,
+            InvalidStoredState,
             DisconnectionError,
             PoolTimeout,
             OSError,

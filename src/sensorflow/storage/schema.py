@@ -262,7 +262,15 @@ rule_state = Table(
     Column("rule_id", String(64), primary_key=True),
     Column("state", JSON, nullable=False),
     Column("next_check_at", UtcTime),
+    Column("timer_fault", String(32)),
     ForeignKeyConstraint(["org_id", "rule_id"], ["alert_rules.org_id", "alert_rules.id"]),
+)
+Index(
+    "ix_timer_fault",
+    rule_state.c.org_id,
+    rule_state.c.rule_id,
+    sqlite_where=rule_state.c.timer_fault.is_not(None),
+    postgresql_where=rule_state.c.timer_fault.is_not(None),
 )
 Index(
     "ix_rule_due",

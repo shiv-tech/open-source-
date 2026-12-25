@@ -132,29 +132,36 @@ def reader(path: Path):
 
 
 def verify_original(saved: Path, current: Path, revision: str) -> int:
-    """Compare raw stored fields with bounded RAM. Ignore only the new deadline column."""
+    """Compare raw stored fields with bounded RAM. Compare all legacy fields and check new timer columns separately."""
     with reader(saved) as before, reader(current) as after:
         assert after.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
         assert not after.execute("PRAGMA foreign_key_check").fetchone()
         assert after.execute("SELECT version_num FROM alembic_version").fetchone() == (revision,)
         for table in metadata.tables.values():
             keys = ",".join(f'"{c.name}"' for c in table.primary_key)
-            columns = ",".join(f'"{c.name}"' for c in table.columns if c.name != "next_check_at")
+            columns = ",".join(
+                f'"{c.name}"'
+                for c in table.columns
+                if c.name not in {"next_check_at", "timer_fault"}
+            )
             query = f'SELECT {columns} FROM "{table.name}" ORDER BY {keys}'
             for original, actual in zip(before.execute(query), after.execute(query), strict=True):
                 assert original == actual, table.name
         indexes = {
             row[0] for row in after.execute("SELECT name FROM sqlite_schema WHERE type='index'")
         }
-        expected = {"ix_anomaly_time", "ix_rule_due"}
-        if revision == "0003":
+        expected = {"ix_anomaly_time", "ix_rule_due", "ix_timer_fault"}
+        if revision == "0004":
             assert expected <= indexes
+            assert not after.execute(
+                "SELECT 1 FROM rule_state WHERE timer_fault IS NOT NULL"
+            ).fetchone()
             assert after.execute(
                 "SELECT rule_id FROM rule_state WHERE next_check_at IS NOT NULL ORDER BY rule_id"
             ).fetchall() == [("heat",), ("silence",)]
         else:
             assert not expected & indexes
-            assert "next_check_at" not in {
+            assert not {"next_check_at", "timer_fault"} & {
                 row[1] for row in after.execute("PRAGMA table_info(rule_state)")
             }
     return len(metadata.tables)
@@ -291,7 +298,7 @@ def run(work: Path, quick: bool) -> dict:
         db.initialize()
         journal.initialize()
         seconds["first_upgrade"] = time.perf_counter() - start
-        checked = verify_original(saved, live, "0003")
+        checked = verify_original(saved, live, "0004")
         verify_journal(backup, journal.path, upgraded=True)
         config = Config()
         config.set_main_option("script_location", str(ROOT / "src/sensorflow/storage/migrations"))
@@ -316,7 +323,7 @@ def run(work: Path, quick: bool) -> dict:
     db = Database(cfg.db_url)
     try:
         db.initialize()
-        assert verify_original(saved, live, "0003") == checked
+        assert verify_original(saved, live, "0004") == checked
         outcome = asyncio.run(reconcile(cfg, db, sensors, sweeps))
     finally:
         db.close()

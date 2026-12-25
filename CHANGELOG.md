@@ -6,6 +6,7 @@ The first local development preview starts from the repository's naming placehol
 
 ### Maintenance
 
+- Add revision `0004` for [timer fault isolation](docs/decisions/0009-timer-repair.md) with tenant-scoped audit events and `sensorflow alerts faults`. Preserve valid input during repair and pause all writers for the upgrade.
 - Default the source installation instructions to `main`. Compare visible help text in wheel acceptance tests on GitHub runners, including styled options.
 
 ### Architecture review
@@ -23,7 +24,7 @@ The first local development preview starts from the repository's naming placehol
 - Report retryable 503 for exhausted or busy journal storage and local replay staging failure. Keep the original event IDs across retries, including cases where SQL committed before cleanup failed.
 - Page and search the device and sensor registries beyond the first 5,000 rows. Preserve offset clients. Fetch sensor-specific history, mark limited summaries and select only needed measurement columns.
 - Bound aggregate upload bytes, detect stopped maintenance tasks and isolate invalid rule state by tenant. Add workload disruption budgets and hostname spreading preferences.
-- **Upgrade** through revisions 0002 and 0003 with writers stopped. Verify the [backup, migration and rollback procedure](docs/architecture/database-design.md#upgrade-from-0001). Existing applications that omit broker event IDs must now supply stable UUIDs.
+- **Upgrade** through revisions 0002 to 0004 with writers stopped. Verify the [backup, migration and rollback procedure](docs/architecture/database-design.md#upgrade-from-0001). Existing applications that omit broker event IDs must now supply stable UUIDs.
 
 ### Added
 

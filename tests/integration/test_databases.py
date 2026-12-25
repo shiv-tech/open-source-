@@ -151,7 +151,7 @@ def verify_logical_restore(pg, source, timescale, retained):
     destination = Database(pg.get_connection_url().rsplit("/", 1)[0] + "/sf_recovery")
     try:
         with source.engine.connect() as original, destination.engine.connect() as restored:
-            assert restored.scalar(text("SELECT version_num FROM alembic_version")) == "0003"
+            assert restored.scalar(text("SELECT version_num FROM alembic_version")) == "0004"
             for table in metadata.sorted_tables:
                 query = select(table).order_by(*table.primary_key.columns)
                 assert restored.execute(query).all() == original.execute(query).all(), table.name
@@ -382,6 +382,13 @@ def populated_migration(db, event):
         cfg.set_main_option(
             "script_location", str(Path(sensorflow.storage.__file__).parent / "migrations")
         )
+        command.downgrade(cfg, "0003")
+        assert "timer_fault" not in {c["name"] for c in inspect(conn).get_columns("rule_state")}
+        assert "ix_timer_fault" not in {i["name"] for i in inspect(conn).get_indexes("rule_state")}
+        assert (
+            conn.scalar(text("SELECT count(*) FROM rule_state WHERE next_check_at IS NOT NULL"))
+            == 2
+        )
         command.downgrade(cfg, "0001")
         assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0001"
         assert "next_check_at" not in {c["name"] for c in inspect(conn).get_columns("rule_state")}
@@ -392,7 +399,7 @@ def populated_migration(db, event):
         assert conn.scalar(text("SELECT count(*) FROM notifications")) == 1
     db.initialize()
     with db.engine.connect() as conn:
-        assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0003"
+        assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0004"
         pending = conn.execute(
             select(rule_state.c.org_id, rule_state.c.rule_id).where(
                 rule_state.c.next_check_at.is_not(None)
@@ -400,7 +407,12 @@ def populated_migration(db, event):
         ).all()
         assert sorted(pending) == [("local", "high"), ("local", "watch")]
         assert "ix_anomaly_time" in {i["name"] for i in inspect(conn).get_indexes("measurements")}
-        assert "ix_rule_due" in {i["name"] for i in inspect(conn).get_indexes("rule_state")}
+        assert {"ix_rule_due", "ix_timer_fault"} <= {
+            i["name"] for i in inspect(conn).get_indexes("rule_state")
+        }
+        assert not conn.scalar(
+            select(rule_state.c.rule_id).where(rule_state.c.timer_fault.is_not(None))
+        )
     when = event.received_at + timedelta(seconds=10)
     if db.engine.dialect.name == "postgresql":
         # Simulate a busy worker. A timer sweep skips the locked row and returns
@@ -529,7 +541,11 @@ def test_availability_boundaries_and_scope(db, monkeypatch):
     check_sensor_availability(db, monkeypatch)
 
 
-def test_failed_sqlite_upgrade_leaves_no_partially_applied_ddl(db):
+@pytest.mark.parametrize(
+    ("source", "index", "column"),
+    [("0001", "ix_anomaly_time", "next_check_at"), ("0003", "ix_timer_fault", "timer_fault")],
+)
+def test_failed_sqlite_upgrade_leaves_no_partially_applied_ddl(db, source, index, column):
     """A crash between ADD COLUMN and the version update must allow a retry."""
     from pathlib import Path
 
@@ -545,10 +561,10 @@ def test_failed_sqlite_upgrade_leaves_no_partially_applied_ddl(db):
     )
     with db.engine.begin() as conn:
         config.attributes["connection"] = conn
-        command.downgrade(config, "0001")
+        command.downgrade(config, source)
 
     def fail_index(_conn, _cursor, statement, *_):
-        if "CREATE INDEX ix_anomaly_time" in statement:
+        if f"CREATE INDEX {index}" in statement:
             raise RuntimeError("simulated index failure")
 
     sql_events.listen(db.engine, "before_cursor_execute", fail_index)
@@ -558,11 +574,11 @@ def test_failed_sqlite_upgrade_leaves_no_partially_applied_ddl(db):
     finally:
         sql_events.remove(db.engine, "before_cursor_execute", fail_index)
     with db.engine.connect() as conn:
-        assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0001"
-        assert "next_check_at" not in {c["name"] for c in inspect(conn).get_columns("rule_state")}
+        assert conn.scalar(text("SELECT version_num FROM alembic_version")) == source
+        assert column not in {c["name"] for c in inspect(conn).get_columns("rule_state")}
     db.initialize()
     with db.engine.connect() as conn:
-        assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0003"
+        assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0004"
         assert not compare_metadata(MigrationContext.configure(conn), metadata)
     assert db.sensor("local", "tm1") is not None
 
@@ -580,7 +596,7 @@ def test_concurrent_sdk_initialization_preserves_all_organizations(db, tmp_path)
             barrier.wait(timeout=10)
             target.initialize(f"org{i}")
             with target.engine.connect() as conn:
-                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0003"
+                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0004"
         finally:
             if target is not db:
                 target.close()

@@ -33,6 +33,7 @@ from sensorflow.api.security import BodyLimit, Limiter
 from sensorflow.api.signals import router as signal_router
 from sensorflow.auth.service import audit
 from sensorflow.core import Settings
+from sensorflow.core.ports import InvalidStoredState
 from sensorflow.core.runtime import Runtime
 from sensorflow.ingestion.journal import JournalUnavailable
 
@@ -168,6 +169,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             runtime.metrics.recent[actor.org].rejected += 1
         item = exc.errors()[0]
         return error(request, 422, f"{'.'.join(map(str, item['loc']))} {item['msg']}")
+
+    @app.exception_handler(InvalidStoredState)
+    async def damaged_rule(request: Request, _exc: InvalidStoredState) -> JSONResponse:
+        return error(
+            request, 503, "Stored rule requires operator review. Preserve the original event IDs."
+        )
 
     @app.exception_handler(JournalUnavailable)
     async def journal_error(request: Request, exc: JournalUnavailable) -> JSONResponse:

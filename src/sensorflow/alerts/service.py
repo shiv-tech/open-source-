@@ -6,13 +6,12 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import uuid4
 
-from sqlalchemy import Connection, insert, select, update
+from sqlalchemy import Connection, Text, cast, insert, select, update
 
-from sensorflow.alerts import Alert, Rule, RuleState, evaluate
+from sensorflow.alerts import Alert, Rule, RuleState, TimerFault, evaluate
+from sensorflow.alerts.locking import configuration, locked_rules
 from sensorflow.alerts.state import (
     RuleUpdate,
-    active_episodes,
-    locked_rules,
     write_occurrences,
     write_states,
 )
@@ -87,14 +86,28 @@ def seed_rules(db: Database, org: str) -> None:
 
 def list_rules(db: Database, org: str) -> list[Rule]:
     with db.engine.connect() as conn:
-        return [
-            Rule.model_validate(cfg)
-            for cfg in conn.scalars(
-                select(alert_rules.c.config)
-                .where(alert_rules.c.org_id == org)
-                .order_by(alert_rules.c.id)
-            )
-        ]
+        a = alert_rules.c
+        query = (
+            select(a.id, a.sensor_id, a.enabled, cast(a.config, Text))
+            .where(a.org_id == org)
+            .order_by(a.id)
+        )
+        return [configuration(*row) for row in conn.execute(query)]
+
+
+def timer_faults(
+    db: Database, org: str, *, after: str | None = None, limit: int = 100
+) -> list[TimerFault]:
+    """Read only the indexed marker. Never deserialize the damaged payload here."""
+    s = rule_state.c
+    query = select(s.rule_id, s.timer_fault.label("reason"), s.next_check_at).where(
+        s.org_id == org, s.timer_fault.is_not(None)
+    )
+    if after is not None:
+        query = query.where(s.rule_id > after)
+    with db.engine.connect() as conn:
+        rows = conn.execute(query.order_by(s.rule_id).limit(limit)).mappings()
+        return [TimerFault.model_validate(row) for row in rows]
 
 
 def _alert(record: Mapping[str, Any]) -> Alert:
@@ -156,12 +169,6 @@ def _save(conn: Connection, org: str, rule: Rule, item: Alert, kind: str | None)
         )
 
 
-def _active(conn: Connection, org: str, state: RuleState) -> Alert | None:
-    if not state.open_id:
-        return None
-    return active_episodes(conn, org, [state.open_id])[state.open_id]
-
-
 def _after(start: datetime, seconds: float) -> datetime:
     try:
         return start + timedelta(seconds=seconds)
@@ -185,9 +192,9 @@ def process(conn: Connection, org: str, rows: Sequence[Reading]) -> list[str]:
     updates: list[RuleUpdate] = []
     ongoing = []
     rules = locked_rules(conn, org, sensors=list(groups))
-    episodes = active_episodes(conn, org, (s.open_id for _, s, _ in rules))
-    for rule, state, _ in rules:
-        active = episodes[state.open_id] if state.open_id else None
+    for rule, snapshot, _, previous in rules:
+        state = snapshot
+        active = previous
         pending = None
         samples = groups[rule.sensor_id]
         for reading in samples:
@@ -223,18 +230,15 @@ def tick(db: Database, org: str, now: datetime | None = None) -> list[str]:
     updates: list[RuleUpdate] = []
     with db.mutation() as conn:
         rules = locked_rules(conn, org, due=now)
-        episodes = active_episodes(conn, org, (s.open_id for _, s, _ in rules))
-        ids = {r.sensor_id for r, s, _ in rules if r.kind == "offline" and not s.open_id}
+        ids = {r.sensor_id for r, s, _, _ in rules if r.kind == "offline" and not s.open_id}
         seen = {}
         if ids:
-            for sensor, stamp in conn.execute(
-                select(sensor_state.c.sensor_id, sensor_state.c.last_seen).where(
-                    sensor_state.c.org_id == org, sensor_state.c.sensor_id.in_(ids)
-                )
-            ):
-                seen[sensor] = stamp
-        for rule, state, created in rules:
-            active = episodes[state.open_id] if state.open_id else None
+            query = select(sensor_state.c.sensor_id, sensor_state.c.last_seen).where(
+                sensor_state.c.org_id == org, sensor_state.c.sensor_id.in_(ids)
+            )
+            seen = dict(conn.execute(query).all())
+        for rule, snapshot, created, active in rules:
+            state = snapshot
             due = _escalation(rule, active)
             if rule.kind == "offline" and not active:
                 last = seen.get(rule.sensor_id) or created
@@ -271,21 +275,10 @@ def transition(db: Database, org: str, key: str, actor: str, *, resolve: bool = 
         )
         if not rule_id:
             raise LookupError("alert not found")
-        rule = Rule.model_validate(
-            conn.scalar(
-                select(alert_rules.c.config)
-                .where(alert_rules.c.org_id == org, alert_rules.c.id == rule_id)
-                .with_for_update()
-            )
-        )
-        state = RuleState.model_validate(
-            conn.scalar(
-                select(rule_state.c.state)
-                .where(rule_state.c.org_id == org, rule_state.c.rule_id == rule_id)
-                .with_for_update()
-            )
-        )
-        active = _active(conn, org, state)
+        rules = locked_rules(conn, org, key=rule_id)
+        if not rules:
+            raise LookupError("rule not found")
+        rule, state, _, active = rules[0]
         if not active or active.id != key:
             raise ValueError("alert already resolved")
         now = utcnow()
@@ -318,10 +311,10 @@ def transition(db: Database, org: str, key: str, actor: str, *, resolve: bool = 
 def set_enabled(db: Database, org: str, key: str, enabled: bool) -> Rule:
     with db.mutation() as conn:
         match = (alert_rules.c.org_id == org) & (alert_rules.c.id == key)
-        record = conn.scalar(select(alert_rules.c.config).where(match).with_for_update())
-        if not record:
+        rules = locked_rules(conn, org, key=key)
+        if not rules:
             raise LookupError("rule not found")
-        previous = Rule.model_validate(record)
+        previous, _, _, active = rules[0]
         if previous.enabled == enabled:
             return previous
         rule = previous.model_copy(update={"enabled": enabled})
@@ -329,14 +322,6 @@ def set_enabled(db: Database, org: str, key: str, enabled: bool) -> Rule:
             update(alert_rules).where(match).values(enabled=enabled, config=rule.model_dump())
         )
         if not enabled:
-            state = RuleState.model_validate(
-                conn.scalar(
-                    select(rule_state.c.state)
-                    .where(rule_state.c.org_id == org, rule_state.c.rule_id == key)
-                    .with_for_update()
-                )
-            )
-            active = _active(conn, org, state)
             if active:
                 now = utcnow()
                 _save(

@@ -109,7 +109,7 @@ The server provides an offline API reference at [`/docs`](http://127.0.0.1:8765/
 
 [Read the printable report](reports/SensorFlow-architecture-review.pdf) for the full text, diagrams and evidence tables. For the interactive version, [open the offline review file](reports/SensorFlow-architecture-review.html) and select **Download raw file** on GitHub. Open the saved HTML to compare individual benchmark runs, explore all nine fleet scenarios and read the decision records without a server. To regenerate it use `make install-all architecture-report`. If local HTML files are restricted, run `python -m http.server 8766 --bind 127.0.0.1 --directory reports` in the checkout and visit the [loopback report](http://127.0.0.1:8766/SensorFlow-architecture-review.html).
 
-**Upgrading an existing installation** requires a coordinated writer pause, backup and migration to revision 0003. Follow the [upgrade and rollback procedure](docs/architecture/database-design.md#upgrade-from-0001) before starting an updated process.
+**Upgrading an existing installation** requires a coordinated writer pause, backup and migration to revision 0004. Follow the [upgrade and rollback procedure](docs/architecture/database-design.md#upgrade-from-0001) before starting an updated process.
 
 ```mermaid
 flowchart LR

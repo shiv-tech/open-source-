@@ -11,6 +11,7 @@ In a checkout use `uv run --no-sync sensorflow --help` after a locked sync. In a
 | `simulate` | Create a finite synthetic history. Use `--scenario motor --seconds 15 --seed 42` or `--file PATH` for a trusted scenario. Includes the sample at zero seconds. |
 | `collect FILE` | Subscribe to an authorized read-only adapter using a local YAML file. `--count N` bounds accepted source messages, which can include duplicate IDs. |
 | `devices list`, `sensors list` | Print the registered identifiers and labels. |
+| `alerts faults` | Inspect deferred checks for `local` as JSON lines. Use `--limit` (1–500, default 100) and `--after RULE_ID`. [Repair procedure](operations.md#repair-a-deferred-check). |
 | `alerts list` | Print current and historical episodes as JSON lines. `--limit` defaults to 100. |
 | `export --output PATH` | Create a new CSV by default. Choose `--format json` or `--format parquet`. Optional `--sensor-id`, `--start`, `--end`, `--limit` and `--compress`. |
 | `replay FILE` | Reprocess a trusted uncompressed CSV, JSON or JSONL archive. Register sensors first. Original UUIDs are retained. |
@@ -21,7 +22,7 @@ In a checkout use `uv run --no-sync sensorflow --help` after a locked sync. In a
 | `plugins list` | List local entry-point metadata without importing plugins. |
 | `version` | Print the installed version. |
 
-`simulate`, the three list commands for devices, sensors and alerts, `export`, `replay`, `retention`, `journal` and `status` accept `--demo` to select demonstration storage. Use the same current directory or absolute `SENSORFLOW_HOME` across commands. Most operations address `local`. An explicit organization on `init` does not switch other CLI commands.
+`simulate`, the three list commands for devices, sensors and alerts, `alerts faults`, `export`, `replay`, `retention`, `journal` and `status` accept `--demo` to select demonstration storage. Use the same current directory or absolute `SENSORFLOW_HOME` across commands. Most operations address `local`. An explicit organization on `init` does not switch other CLI commands.
 
 ## A bounded test
 

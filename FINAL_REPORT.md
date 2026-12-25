@@ -61,7 +61,7 @@ The [optional stream path](docs/deployment/distributed.md) accepts a stable UUID
 | Path | Contents |
 | --- | --- |
 | `src/sensorflow/` | Core ports, domain, CLI, SDK, simulator, protocols, ingestion, processing, storage, analytics, ML, alerts, auth, API, messaging and observability |
-| `src/sensorflow/storage/migrations/` | Alembic environment and packaged revisions `0001` through `0003` |
+| `src/sensorflow/storage/migrations/` | Alembic environment and packaged revisions `0001` through `0004` |
 | `src/sensorflow/simulator/scenarios/` | Six packaged YAML environments shared by source and wheel |
 | `apps/dashboard/` | React, TypeScript, Vite, Tailwind, TanStack Query, ECharts, component tests and Playwright |
 | `examples/`, `configs/` | SDK examples, plugin source, device fixtures and authorized-source configuration examples |
@@ -202,7 +202,7 @@ See the [beginner contribution backlog](docs/development/backlog.md) for work th
 
 Keep `0.1.0.dev0` as a development snapshot for review. Target `0.1.0a1` as an explicitly experimental local-monitoring alpha once the ownership, security and hosted verification gates pass. Keep distributed templates and predictive maintenance labeled experimental. Choose the final name and version with the owner. No tag or package was published.
 
-For existing databases follow the [coordinated migration and rollback guide](docs/architecture/database-design.md#upgrade-from-0001). Pause producers, writers and checkers. Drain or preserve each local journal, capture offsets and create a [verified backup](docs/deployment/backup.md). Rehearse the upgrade to `0003` on a separate copy. Compare receipts, recent IDs, indexes, scheduled deadlines, pipeline revisions and alert state. Use matching application and data versions throughout recovery. Downgrading to `base` removes every SensorFlow table.
+For existing databases follow the [coordinated migration and rollback guide](docs/architecture/database-design.md#upgrade-from-0001). Pause producers, writers and checkers. Drain or preserve each local journal, capture offsets and create a [verified backup](docs/deployment/backup.md). Rehearse the upgrade to `0004` on a separate copy. Compare receipts, recent IDs, indexes, scheduled deadlines, pipeline revisions and alert state. Use matching application and data versions throughout recovery. Downgrading to `base` removes every SensorFlow table.
 
 ## 14. Open-source readiness
 

@@ -484,3 +484,39 @@ async def test_unidentified_replays_must_never_generate_new_receipts(tmp_path, e
         assert consumer.commit.await_count == 2
     finally:
         await rt.close()
+
+
+async def test_unhealthy_destination_rule_does_not_quarantine_valid_broker_input(
+    tmp_path, event, monkeypatch
+):
+    from sensorflow.alerts import Rule, service
+    from sensorflow.core.ports import InvalidStoredState
+    from sensorflow.storage.schema import rule_state
+
+    rt = Runtime(configuration(tmp_path))
+    await rt.open(worker_only=True)
+    try:
+        prepare(rt)
+        service.create_rule(
+            rt.db,
+            "local",
+            Rule(id="watch", name="Monitor", sensor_id="tm1", kind="high", threshold=50),
+        )
+        with rt.db.engine.begin() as conn:
+            conn.execute(rule_state.update().values(state={"open_id": "missing"}))
+        worker = Worker(rt)
+        send, consumer = AsyncMock(), AsyncMock()
+        monkeypatch.setattr(worker.writer, "send", send)
+        rows = [Record(9, encode(event))]
+        with pytest.raises(InvalidStoredState):
+            await worker.consume_partition(consumer, "p", rows)
+        consumer.commit.assert_not_called()
+        send.assert_not_called()
+        assert rt.db.count("local") == 0
+        with rt.db.engine.begin() as conn:
+            conn.execute(rule_state.update().values(state={}))
+        await worker.consume_partition(consumer, "p", rows)
+        consumer.commit.assert_awaited_once_with({"p": 10})
+        assert rt.db.history("local")[0].raw == event
+    finally:
+        await rt.close()
