@@ -14,7 +14,8 @@ import {
   TooltipComponent,
   DataZoomComponent,
 } from "echarts/components";
-import { clock, type Reading } from "./api";
+import { clock } from "./format";
+import { type Reading } from "./types";
 
 registerCharts([
   CanvasRenderer,

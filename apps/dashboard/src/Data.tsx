@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, FileCheck2, Info } from "lucide-react";
-import { csrf, useResource, type Plant, type Sensor } from "./api";
+import { csrf, checkResponse, useResource } from "./api";
+import { type Plant } from "./plant";
+import { type Sensor } from "./types";
 import { Heading, Failure, Loading } from "./components";
 import { field, Form, usePost } from "./Forms";
 import { NoSensor, useSensor, TimeFields, timeRange } from "./Analysis";
@@ -293,15 +295,6 @@ type Receipt = {
   dropped: number;
   buffered: number;
 };
-async function check(response: Response) {
-  if (response.ok) return;
-  const info = await response.json().catch(() => null);
-  if (response.status === 401)
-    window.dispatchEvent(new Event("sessionexpired"));
-  throw new Error(
-    info?.error?.message ?? "Request failed (" + response.status + ")",
-  );
-}
 async function download(f: FormData) {
   const query = timeRange(f);
   const fmt = field(f, "format");
@@ -310,7 +303,7 @@ async function download(f: FormData) {
   query.set("limit", field(f, "limit"));
   query.set("compress", String(f.has("gzip")));
   const response = await fetch("/api/v1/export?" + query.toString());
-  await check(response);
+  await checkResponse(response, "export");
   const blob = await response.blob();
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -334,7 +327,7 @@ async function replay(f: FormData): Promise<Receipt> {
     headers: { ...csrf(), "Content-Type": "application/octet-stream" },
     body: file,
   });
-  await check(response);
+  await checkResponse(response, "replay");
   return response.json();
 }
 export function ReportsPage({ plant }: { plant: Plant }) {

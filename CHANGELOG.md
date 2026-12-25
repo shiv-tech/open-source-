@@ -12,6 +12,7 @@ The first local development preview starts from the repository's naming placehol
 - Bound local replay snapshots and stop parsing oversized HTTP imports early. Reject concurrent use of a source, report cleanup failures and release SQL selections on failed exports.
 - Show tenant journal age, due-rule lateness, repair counts and pending and failed notifications. Extend the privileged scrape and Grafana dashboard. Add `journal --age` for offline checks and a post-commit Kafka lag estimate with sample time. See [ADR 0010](docs/decisions/0010-backlog-age.md).
 - Separate HTTP, live and contract handling, recheck stream credentials against an absolute deadline, count rejected request bytes and reject malformed origins and webhook user information.
+- Keep newer live readings during history refresh, retain pending frames across display cadence changes and cancel abandoned reads. Bound burst handling and share HTTP error reporting across JSON, replay and export.
 - Default the source installation instructions to `main`. Compare visible help text in wheel acceptance tests on GitHub runners, including styled options.
 
 ### Architecture review

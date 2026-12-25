@@ -1,3 +1,52 @@
+export interface Device {
+  id: string;
+  name: string;
+  location: string;
+  simulated: boolean;
+}
+export interface Sensor {
+  id: string;
+  device_id: string;
+  name: string;
+  sensor_type: string;
+  unit: string;
+  interval: number;
+}
+export interface Reading {
+  readonly raw: {
+    event_id: string;
+    device_id: string;
+    sensor_id: string;
+    readonly timestamp: string;
+    value: number | null;
+    unit: string;
+    sequence_number: number;
+    source_protocol: string;
+    quality: string;
+    location: string;
+    received_at: string;
+    metadata?: Record<string, unknown>;
+  };
+  value: number | null;
+  unit: string;
+  late: boolean;
+  pipeline: string;
+  lineage: string[];
+  anomaly_score: number | null;
+  explanation: string | null;
+}
+export interface Simulator {
+  enabled: boolean;
+  state: "paused" | "running" | "stopped";
+  scenario: string;
+  name: string;
+  seed: number;
+  seconds: number;
+  scenarios: string[];
+  sensor_ids: string[];
+  last_error?: string | null;
+}
+export type Action = "start" | "stop" | "pause" | "resume" | "reset";
 export interface User {
   id: string;
   username: string;

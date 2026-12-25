@@ -27,14 +27,9 @@ import {
   Settings,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  clock,
-  request,
-  registryLimit,
-  ApiError,
-  usePlant,
-  type Plant,
-} from "./api";
+import { clock } from "./format";
+import { request, ApiError } from "./api";
+import { registryLimit, usePlant, type Plant } from "./plant";
 import { Login } from "./Forms";
 import { SystemPage, UsersPage, SettingsPage } from "./Operations";
 import { LivePage, HistoryPage, SignalsPage } from "./Analysis";
@@ -94,7 +89,7 @@ function Clock() {
 export default function App() {
   const me = useQuery({
     queryKey: ["auth/me"],
-    queryFn: () => request<User>("auth/me"),
+    queryFn: ({ signal }) => request<User>("auth/me", undefined, signal),
     retry: false,
   });
   useEffect(() => {

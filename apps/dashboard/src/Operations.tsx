@@ -14,7 +14,9 @@ import {
   Server,
   UsersRound,
 } from "lucide-react";
-import { format, request, useResource, type Plant } from "./api";
+import { format } from "./format";
+import { request, useResource } from "./api";
+import { type Plant } from "./plant";
 import type { Profile, Key, Audit } from "./types";
 import { Heading, Failure, Empty, Loading, Select, Status } from "./components";
 import { Modal, Form, field, roles, usePost } from "./Forms";

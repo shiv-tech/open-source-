@@ -2,7 +2,10 @@ import { usePalette } from "./palette";
 import { useState } from "react";
 import { Pause, Play, RefreshCw, ArrowRight } from "lucide-react";
 import { Chart, Trend } from "./Charts";
-import { clock, format, useResource, type Plant, type Sensor } from "./api";
+import { clock, format } from "./format";
+import { useResource } from "./api";
+import { type Plant } from "./plant";
+import { type Sensor } from "./types";
 import {
   Heading,
   Failure,

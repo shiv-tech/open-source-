@@ -9,18 +9,11 @@ import {
   RotateCcw,
   Square,
 } from "lucide-react";
-import {
-  clock,
-  format,
-  mergeReadings,
-  useResource,
-  request,
-  registryLimit,
-  type Sensor,
-  type Device,
-  type Plant,
-  type Reading,
-} from "./api";
+import { clock, format } from "./format";
+import { mergeReadings } from "./readings";
+import { useResource, request } from "./api";
+import { registryLimit, type Plant } from "./plant";
+import { type Sensor, type Device, type Reading } from "./types";
 import {
   Failure,
   Loading,

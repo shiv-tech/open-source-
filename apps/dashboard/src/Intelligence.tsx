@@ -1,14 +1,10 @@
 import { useState } from "react";
 import { Activity, ArrowRight, Info, Play, RefreshCw } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
-import {
-  format,
-  request,
-  useResource,
-  type Plant,
-  type Sensor,
-  type Reading,
-} from "./api";
+import { format } from "./format";
+import { request, useResource } from "./api";
+import { type Plant } from "./plant";
+import { type Sensor, type Reading } from "./types";
 import type { Projection, Version, Prediction } from "./types";
 import { NoSensor, useSensor } from "./Analysis";
 import { Heading, Loading, Empty, Failure, Select, Status } from "./components";

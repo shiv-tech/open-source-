@@ -18,7 +18,9 @@ import {
   SlidersHorizontal,
   Radio,
 } from "lucide-react";
-import { type Plant, type Sensor, format, clock } from "./api";
+import { type Plant } from "./plant";
+import { type Sensor } from "./types";
+import { format, clock } from "./format";
 import { Empty, Heading, PauseButton, Status, health } from "./components";
 import { Sparkline, Trend } from "./Charts";
 

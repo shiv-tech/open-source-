@@ -1,6 +1,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { bySensor, mergeReadings, type Reading } from "./api";
+import { bySensor, mergeReadings } from "./readings";
+import { type Reading } from "./types";
 import { Select, Failure } from "./components";
 import { Sparkline } from "./Charts";
 

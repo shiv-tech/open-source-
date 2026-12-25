@@ -28,6 +28,12 @@ Choose **Switch to light theme** in the header for a higher-brightness workspace
 | User management | Add and manage organization users and review recent mutation audit entries. Available to administrators. |
 | Settings | Set theme and update cadence in the current browser. Authenticated engineers and administrators can issue and revoke keys. |
 
+## Live display and reconnects
+
+**Settings → Live refresh** changes how often the browser paints a pending batch, from 250 ms to 5 s. The subscription stays connected. Each interval retains up to 1,200 arriving frames. The visible window keeps up to 1,200 unique event IDs in event-time order, with browser timestamp precision of one millisecond. The last version of a repeated ID wins. A slow history request preserves frames merged during the read.
+
+The dashboard requests recent history on reconnect, every minute while connected and every five seconds while disconnected in a foreground tab. An invalid frame closes the stream and starts a reconnect. Large bursts, suspended tabs and network gaps can exceed both windows. Use history or export to reconcile a time interval. The display provides no delivery guarantee.
+
 ## Browse a large registry
 
 The overview and shared selectors load up to 5,000 devices and 5,000 sensors. A banner links to **Devices** and **Sensor explorer** when either list reaches its limit. These two pages search the whole organization, display 50 entries at a time and load the next page by ID. Use **Previous** to revisit an earlier page. Changing the search restarts at page one. New entries can sort before the current page. See [the registry API](api.md#registry-pagination).

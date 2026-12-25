@@ -7,7 +7,8 @@ import {
   Pause,
   Play,
 } from "lucide-react";
-import type { Plant, Sensor, Reading } from "./api";
+import { type Plant } from "./plant";
+import { type Sensor, type Reading } from "./types";
 
 export function Heading({
   title,

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Bell, Plus, Check, ClipboardCheck } from "lucide-react";
-import { format, useResource, type Plant } from "./api";
+import { format } from "./format";
+import { useResource } from "./api";
+import { type Plant } from "./plant";
 import type { Episode, Rule, Pipeline } from "./types";
 import { Heading, Loading, Empty, Failure, Select, Status } from "./components";
 import { field, Form, Modal, usePost } from "./Forms";

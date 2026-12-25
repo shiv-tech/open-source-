@@ -7,7 +7,8 @@ import {
 } from "react";
 import { Plus, X } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { request, type Plant } from "./api";
+import { request } from "./api";
+import { type Plant } from "./plant";
 import { Failure, Empty } from "./components";
 
 export function usePost<T>(done?: (response: T) => void) {
