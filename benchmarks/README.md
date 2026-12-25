@@ -89,6 +89,17 @@ The launcher compares offset paging on `2c87de5`, offset paging on `eca8b40` and
 
 ## PostgreSQL commit groups
 
+From a full checkout or the Git bundle, use a quiet host and an output directory that does not exist. The first command uses a disposable worktree at `01127dec71566e1b0bb8696a5b7734416978da2a`. The second verifies archived results without running PostgreSQL.
+
+```sh
+bash benchmarks/reproduce_groups.sh ../commit-study
+uv run --no-sync python benchmarks/compare_groups.py --check
+```
+
+The [group comparison](results/architecture/groups/summary.md) uses three orders across nine separate PostgreSQL containers. Run 128, 256 and 512 first, then 256, 512 and 128, then 512, 128 and 256. Each size appears once in each position. The comparison checks group counts, nested timer bounds, record reconciliation, page identity, timing intervals, workload version, durability and trial order. A fast but invalid sample must fail. There is no speed requirement.
+
+If container startup fails, inspect the local daemon and free space. Run `bash benchmarks/reproduce_groups.sh ../commit-study --resume` after correcting the issue. It preserves completed JSON files, ignores unfinished temporary files and runs the missing trials. Resume only an interrupted sequence from the same host, dependencies and image. Changes to the controls, overlap or reordered completions fail verification. Start a new directory for an independent repeat.
+
 Run `uv run --no-sync python benchmarks/commit_groups.py --batch 512 --quick` after `make install-all` using the isolated Docker setup above. Omit `--quick` for the 60-tick, 10,000-sensor fixture. Supported batch sizes are 128, 256 and 512. The harness reuses `mixed.exercise` with the ID cursor and a fresh database. Each trial registers the same sensors, warms the fleet and sends the same 60,000 timed IDs with eight concurrent reads per tick.
 
 Timers cover the admission registry check once per request and journal write, destination transaction, journal acknowledgement and local fan-out once per commit. Driver execution timers for the four writes are nested inside the destination time. They include client and database time. Do not sum nested timers. Sensor registration, all warm-up calls and final verification are excluded from the stage totals. The harness verifies one observed call per expected group, empty journal and live queue, ordered frames, visible commit prefixes and matching receipt and history IDs.

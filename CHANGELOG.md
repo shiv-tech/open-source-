@@ -11,6 +11,7 @@ The first local development preview starts from the repository's naming placehol
 - Require stable IDs at journal and broker replay boundaries. Quarantine invalid entries, fence stale attempts and keep database retention on one snapshot.
 - Batch rule and registry writes, index due deadlines and sparse anomalies, preserve configured detector history, aggregate availability and correct burst-rate measurement.
 - Check [PostgreSQL reads during uploads](docs/architecture/measurements.md#reads-during-postgresql-writes) and exercise a retry after the first group committed and admission of the second group failed.
+- Add a [printable review](reports/SensorFlow-architecture-review.pdf) and [compare PostgreSQL commit groups](docs/architecture/measurements.md#postgresql-commit-groups) using matched event IDs, live frames, stage timings and concurrent reads.
 - Size live measurement queues for an individual configured batch up to 1,024 frames. The default stays at 128. Large batches can retain more data per listener. See [ADR 7](docs/decisions/0007-admission-and-deployment.md).
 - Verify an admitted simulated tick can commit after a pause response. Wait for that tick before checking journal rollback, database deltas or the first live frame in demo tests.
 - Exercise [process exits](docs/architecture/failure-handling.md#rehearse-a-process-exit-at-the-commit-boundary) inside the destination transaction and after commit with temporary WAL files and a one-entry journal.

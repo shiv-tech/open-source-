@@ -1,4 +1,4 @@
-# ADR 5 · Fence local recovery and notification attempts
+# ADR 0005 · Fence local recovery and notification attempts
 
 **Accepted on 25 December 2026.** Extends [ADR 3](0003-durable-acceptance.md) and [ADR 4](0004-separate-stream-acceptance.md).
 

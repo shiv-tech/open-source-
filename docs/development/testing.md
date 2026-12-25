@@ -36,7 +36,7 @@ make performance
 make full-test
 ```
 
-Run these on a trusted, isolated local Docker daemon. On a space-limited machine, run the Compose rehearsal separately. Check free space on both the Docker data volume and the test temporary directory. The VFS driver makes full filesystem copies for layers, so nominal image sizes can understate peak disk use. The integration marker starts disposable PostgreSQL, TimescaleDB, Redis, Mosquitto and Kafka containers. Ports bind to loopback. The serial and RTU tests use POSIX pseudo-terminals. The performance marker uses synthetic workloads, including a five-tick rehearsal of the paced HTTP and WebSocket workload with 100 active mock rules. With both markers enabled an isolated PostgreSQL check runs authenticated history and registry requests during a multi-commit upload. It verifies committed prefixes, receipt IDs and live frames. The standalone mixed benchmark requires a separate quiet run for timings. Do not point tests at an operator-managed service.
+Run these on a trusted, isolated local Docker daemon. On a space-limited machine, run the Compose rehearsal separately. Check free space on both the Docker data volume and the test temporary directory. The VFS driver makes full filesystem copies for layers, so nominal image sizes can understate peak disk use. The integration marker starts disposable PostgreSQL, TimescaleDB, Redis, Mosquitto and Kafka containers. Ports bind to loopback. The serial and RTU tests use POSIX pseudo-terminals. The performance marker uses synthetic workloads, including a five-tick rehearsal of the paced HTTP and WebSocket workload with 100 active mock rules. With both markers enabled an isolated PostgreSQL check runs authenticated history and registry requests during a multi-commit upload. It verifies committed prefixes, receipt IDs and live frames. A second check at 512 readings per commit counts driver operations and excludes warm-up calls from timing. `test_live_batches.py` checks an authenticated WebSocket against SQLite, including the 256-frame burst that overflowed the old queue. The standalone mixed benchmark requires a separate quiet run for timings. Do not point tests at an operator-managed service.
 
 `make full-test` combines the default, optional, infrastructure and performance cases and measures branch and statement coverage for all of `sensorflow`. Coverage below 85% fails the command. Inspect `coverage.xml` and missing paths in the terminal report. `make coverage` applies the same threshold without the infrastructure or load flags and may need optional libraries to reach it. A skipped integration test provides no evidence for that integration. Integration tests exercise CLI configuration failures and check that interrupted mock notification delivery leaves timed offline checks running.
 
@@ -48,6 +48,7 @@ make frontend-test
 make e2e
 make manual-test
 make review-test
+make review-pdf
 ```
 
 Use Node 24 and Chromium. If there is no executable at `/usr/bin/chromium`, set `CHROMIUM_PATH` to a compatible local executable or use Playwright's `npx --no-install playwright install chromium` from `apps/dashboard`. The optional `make browser` also requests OS dependencies and is intended for disposable Linux CI machines.
@@ -56,7 +57,9 @@ The tests run the built dashboard with three temporary servers on `127.0.0.1` po
 
 `make architecture-report` checks the archived comparisons and renders the [architecture review](../architecture/review.md), capacity model, six diagrams and related decisions into `reports/SensorFlow-architecture-review.html`. It needs the locked docs group. No server is needed to open the file. The GitHub links require connectivity. To test a browser that restricts local file URLs, run `python -m http.server 8766 --bind 127.0.0.1 --directory reports` from the checkout and visit [the report on loopback](http://127.0.0.1:8766/SensorFlow-architecture-review.html). Use Ctrl-C to stop the temporary server.
 
-`make review-test` checks that the tracked report matches its inputs and tests it with Playwright offline. Regenerate and commit the report after changing its inputs. It checks fragment navigation, chart medians and direction, all nine workload estimates and their measured schedules, diagram expansion and responsive layout at 320, 390 and 1,440 pixels. It also checks the eleven chapters on desktop with axe. Use `REVIEW_SCREENSHOTS=/tmp/sensorflow-review make review-test` to save local screenshots.
+`make review-test` checks that the tracked report matches its inputs and tests it with Playwright offline. Regenerate and commit the report after changing its inputs. It checks fragment navigation, chart medians and direction, the three PostgreSQL group profiles, all nine workload estimates and their measured schedules, diagram expansion and responsive layout at 320, 390 and 1,440 pixels. It also checks the eleven chapters on desktop with axe. Use `REVIEW_SCREENSHOTS=/tmp/sensorflow-review make review-test` to save local screenshots.
+
+`make review-pdf` regenerates the HTML and prints the same eleven chapters to `reports/SensorFlow-architecture-review.pdf` using offline Chromium. The print edition includes the full evidence tables, a linked contents page, page numbers and chapter bookmarks. The selectors remain available in the HTML version. The script checks for unexpected requests, missing diagrams and wide tables. Review the printed pages before committing either report. Browser versions and print metadata can change PDF bytes.
 
 ## Maintenance and deployment checks
 

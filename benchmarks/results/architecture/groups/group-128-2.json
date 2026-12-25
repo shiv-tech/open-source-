@@ -1,0 +1,157 @@
+{
+  "started": "2026-12-25T13:54:30.758775+00:00",
+  "finished": "2026-12-25T13:55:46.936020+00:00",
+  "quick": false,
+  "source": {
+    "harness_sha256": "a01b8897ea161e559e25c95a00d5ad5c311be43006e93fb65ac9e8a00c85fb87",
+    "commit": "01127dec71566e1b0bb8696a5b7734416978da2a",
+    "source_tree": "20bcc7336cee90ec04117c4e8dea9b15ad6c5b00",
+    "source_dirty": false,
+    "mixed_sha256": "7bb3fd3a13f545fcfdba8e3bbe97e44b0ec8355702a1f6048b6859cfe0e73006",
+    "groups_sha256": "7f905569d1760a038704e2cb33679b8b3bd0aca71386148a59b0e0c4b7f53f5b"
+  },
+  "environment": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "os": "Debian GNU/Linux 13 (trixie)",
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "packages": {
+      "sensorflow-industrial": "0.1.0.dev0",
+      "sqlalchemy": "2.1.10",
+      "pydantic": "2.14.4",
+      "fastapi": "0.168.4",
+      "uvicorn": "0.58.0",
+      "websockets": "15.0.1",
+      "psutil": "7.2.2"
+    },
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "logical_processors": 5,
+    "cgroup_cpu_max": "400000 100000",
+    "cgroup_memory_max": "17179869184",
+    "visible_memory_bytes": 18882637824
+  },
+  "server": {
+    "server_version": "17.12",
+    "fsync": "on",
+    "synchronous_commit": "on",
+    "full_page_writes": "on",
+    "shared_buffers": "128MB"
+  },
+  "psycopg": "3.3.11",
+  "image": "sha256:14ade0acda6af2a51c3d6710bc2b8a16f12e58eb147907ec754ae7c332cb8178",
+  "measurement_queue": 128,
+  "dropped": 0,
+  "result": {
+    "work": {
+      "mode": "mixed_asgi",
+      "events": 60000,
+      "sensors": 10000,
+      "batch": 128,
+      "clients": 8,
+      "seconds": 60.708037,
+      "events_per_second": 988.34,
+      "samples": 60,
+      "p50_ms": 1580.3599,
+      "p95_ms": 1921.5632,
+      "p99_ms": 2020.8116,
+      "cpu_percent_one_core": 57.67,
+      "initial_rss_mib": 131.08,
+      "sampled_peak_rss_mib": 134.76
+    },
+    "selector": "after",
+    "page_depth": 9000,
+    "page_size": 50,
+    "page_sha256": "c46d68b9b8c02d764abb0657f9629bb1701e4d8e4ce002893fc9d86cb0de1eef",
+    "verified_ids_including_warmup": 70000,
+    "verified_frames": 60000,
+    "late_ticks": 60,
+    "visible_prefix": {
+      "128": 240
+    },
+    "endpoints": {
+      "post": {
+        "samples": 60,
+        "p50_ms": 981.4985,
+        "p95_ms": 1120.4649,
+        "p99_ms": 1321.9599
+      },
+      "registry": {
+        "samples": 240,
+        "p50_ms": 105.1998,
+        "p95_ms": 191.1448,
+        "p99_ms": 514.5303
+      },
+      "history": {
+        "samples": 240,
+        "p50_ms": 120.0541,
+        "p95_ms": 318.8569,
+        "p99_ms": 531.4089
+      }
+    }
+  },
+  "stages": {
+    "ack": {
+      "samples": 480,
+      "p50_ms": 1.2741,
+      "p95_ms": 4.6668,
+      "p99_ms": 6.8048,
+      "total_ms": 914.2532
+    },
+    "broadcast": {
+      "samples": 480,
+      "p50_ms": 0.7614,
+      "p95_ms": 2.2968,
+      "p99_ms": 3.3106,
+      "total_ms": 464.6126
+    },
+    "commit": {
+      "samples": 480,
+      "p50_ms": 83.9775,
+      "p95_ms": 198.4452,
+      "p99_ms": 277.3979,
+      "total_ms": 48549.1732
+    },
+    "insert_measurements": {
+      "samples": 480,
+      "p50_ms": 19.7714,
+      "p95_ms": 30.1586,
+      "p99_ms": 54.2759,
+      "total_ms": 10193.1457
+    },
+    "insert_receipts": {
+      "samples": 480,
+      "p50_ms": 12.955,
+      "p95_ms": 24.8008,
+      "p99_ms": 41.5174,
+      "total_ms": 6806.429
+    },
+    "insert_sensor_state": {
+      "samples": 480,
+      "p50_ms": 8.1342,
+      "p95_ms": 22.4023,
+      "p99_ms": 36.1748,
+      "total_ms": 5015.075
+    },
+    "update_sensor_state": {
+      "samples": 480,
+      "p50_ms": 10.8416,
+      "p95_ms": 17.095,
+      "p99_ms": 28.3101,
+      "total_ms": 5587.892
+    },
+    "validate_submission": {
+      "samples": 60,
+      "p50_ms": 23.3299,
+      "p95_ms": 31.2822,
+      "p99_ms": 36.0426,
+      "total_ms": 1437.2875
+    },
+    "write": {
+      "samples": 480,
+      "p50_ms": 2.7075,
+      "p95_ms": 18.6003,
+      "p99_ms": 28.8956,
+      "total_ms": 2203.44
+    }
+  }
+}

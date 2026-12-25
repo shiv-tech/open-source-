@@ -15,7 +15,9 @@ Baseline `7190ef7062763fd7fc2864a6d37d39f0b039e494` and measured implementation 
 7. Added process-exit tests on both sides of the SQL commit and verified recovery of the same event and notification intent. The 285-test snapshot passed its 85% gate with 96.57% combined coverage.
 8. Checked [registry and history reads during PostgreSQL writes](benchmarks/results/architecture/mixed/summary.md) across nine trials. All 540,000 timed events reconciled. Of 540 groups, 532 missed the one-second schedule. Reproduced visibility of a committed group before HTTP completion and verified same-ID retry after rejection of the next group.
 9. Reproduced 128 missing live frames when one configured 256-reading group committed to an empty subscriber queue. Added a bounded measurement queue that follows batch size up to 1,024 frames. Verified ordered authenticated WebSocket delivery, slow-reader overflow, tenant isolation and a quick PostgreSQL profile with 512 readings per commit.
-10. Local application and packaging checks are recorded in the linked ledger. Live failover, external notifications, site SLOs and operational deployments remain independent acceptance decisions.
+10. Profiled [128, 256 and 512 readings per commit](benchmarks/results/architecture/groups/summary.md) against separate local PostgreSQL databases. The nine trials reconciled all 540,000 timed frames. The corresponding deadline misses were 180, 37 and 13 per 180 ticks. Default sizing stays at 128. Documented the change in read timing and memory cost.
+11. Added [interactive](reports/SensorFlow-architecture-review.html) and [printable](reports/SensorFlow-architecture-review.pdf) reviews with reproducible evidence checks, offline diagrams and links to the priority register.
+12. Local application and packaging checks are recorded in the linked ledger. Live failover, external notifications, site SLOs and operational deployments remain independent acceptance decisions.
 
 ## Verification log
 

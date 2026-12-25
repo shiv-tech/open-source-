@@ -331,9 +331,12 @@
         background: #627b86;
         border-radius: 4px;
       }
+      #goalbar,
       #newbar {
         background: #047967;
       }
+      #tickbar.caution,
+      #postbar.caution,
       #newbar.caution {
         background: #ab5d13;
       }
@@ -563,10 +566,60 @@
           flex-wrap: wrap;
         }
       }
+      .print-cover {
+        display: none;
+      }
+      @page {
+        size: A4;
+        margin: 18mm 16mm 19mm;
+        @top-left {
+          content: "SENSORFLOW     /     ENGINEERING";
+          font:
+            700 8pt Arial,
+            sans-serif;
+          letter-spacing: 1pt;
+          color: #006859;
+        }
+        @top-right {
+          content: "ARCHITECTURE REVIEW";
+          font:
+            700 8pt Arial,
+            sans-serif;
+          letter-spacing: 1pt;
+          color: #48616a;
+        }
+        @bottom-left {
+          content: "DEVELOPMENT PREVIEW      /      0.1.0.dev0";
+          font:
+            8pt Arial,
+            sans-serif;
+          letter-spacing: 0.7pt;
+          color: #48616a;
+        }
+        @bottom-right {
+          content: counter(page) "   /   " counter(pages);
+          font:
+            700 8.5pt Arial,
+            sans-serif;
+          color: #006859;
+        }
+      }
+      @page :first {
+        @top-left {
+          content: none;
+        }
+        @top-right {
+          content: none;
+        }
+      }
       @media print {
+        html {
+          print-color-adjust: exact;
+        }
         nav,
         header,
         .tool,
+        .observed,
         footer,
         dialog,
         .expand span {
@@ -574,24 +627,54 @@
         }
         article,
         article[hidden],
-        .layout {
+        .layout,
+        .print-cover {
           display: block !important;
         }
-        article + article {
-          break-before: page;
+        .layout {
+          padding: 0;
         }
         .frame {
           width: 100%;
         }
-        body,
-        table {
-          font-size: 10pt;
+        .print-cover {
+          break-after: page;
+        }
+        article + article {
+          break-before: page;
+        }
+        body {
+          font:
+            10pt/1.39 Arial,
+            sans-serif;
+        }
+        p,
+        ol,
+        ul {
+          margin: 7pt 0;
+          max-width: none;
+          widows: 3;
+          orphans: 3;
+        }
+        li + li {
+          margin-top: 5pt;
         }
         h1 {
-          font-size: 24pt;
+          font-size: 23pt;
+          margin: 0 0 13pt;
+          padding: 0 0 9pt;
+          border-bottom: 2pt solid #047967;
         }
         h2 {
-          font-size: 17pt;
+          font-size: 15.5pt;
+          margin: 16pt 0 8pt;
+          padding: 0;
+          border: 0;
+          color: #005647;
+        }
+        h3 {
+          font-size: 12pt;
+          margin: 12pt 0 6pt;
         }
         h1,
         h2,
@@ -599,22 +682,207 @@
           break-after: avoid;
         }
         tr,
-        figure {
+        figure,
+        pre {
           break-inside: avoid;
+        }
+        table {
+          font:
+            9pt/1.32 Arial,
+            sans-serif;
+          font-variant-numeric: tabular-nums;
         }
         th,
         td {
           min-width: 0;
-          padding: 4pt;
+          padding: 4pt 4.5pt;
+          word-break: normal;
+          overflow-wrap: normal;
+        }
+        :is(#review, #evidence, #recovery) th:first-child {
+          min-width: 74pt;
+        }
+        #review tr:has(> :nth-child(4)) th:first-child {
+          min-width: 33pt;
+        }
+        #review tr:has(> :nth-child(4)) th:nth-child(2) {
+          min-width: 61pt;
+        }
+        #review > p:has(> a[href="#tests--paced-fleet-schedules"] + a) {
+          font-size: 9pt;
+          line-height: 1.25;
+        }
+        #review--required-before-wider-deployment {
+          break-before: page;
+        }
+        :is(#review--source-and-responsibility-map, #review--what-matters-first)
+          + .scroll
+          :is(td, th) {
+          padding: 3pt 4pt;
+          line-height: 1.28;
+        }
+        #flow p,
+        #tests .scroll {
+          break-inside: avoid;
+        }
+        :is(#sizing, #recovery, #tests) {
+          line-height: 1.36;
+        }
+        :is(#sizing, #recovery, #tests) .scroll {
+          margin: 7pt 0 9pt;
+        }
+        :is(#replay, #timers, #admission, #registry) {
+          font-size: 9.6pt;
+          line-height: 1.31;
+        }
+        :is(#replay, #timers, #admission, #registry) h1 {
+          font-size: 19pt;
+          margin-bottom: 9pt;
+          padding-bottom: 6pt;
+        }
+        :is(#replay, #timers, #admission, #registry) h2 {
+          font-size: 13pt;
+          margin: 10pt 0 5pt;
+        }
+        :is(#replay, #timers, #admission, #registry) :is(ol, ul, p) {
+          margin: 5pt 0;
+        }
+        :is(#replay, #timers, #admission, #registry) li + li {
+          margin-top: 3pt;
+        }
+        tr:has(> :nth-child(7)) > * {
+          font-size: 8.2pt;
+          padding: 4pt 3pt;
+        }
+        tr:has(> :nth-child(7)) td:not(:first-child) {
+          white-space: nowrap;
+        }
+        thead {
+          break-after: avoid;
+          display: table-header-group;
         }
         .scroll {
           overflow: visible;
+          margin: 9pt 0 12pt;
+          border: 0;
+          border-radius: 0;
+        }
+        pre,
+        pre code {
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
         }
         pre {
-          white-space: pre-wrap;
-          overflow-wrap: break-word;
-          color: #102832;
-          background: #fff;
+          padding: 9pt 10pt;
+          border-left: 2pt solid #44867b;
+          border-radius: 0;
+          color: #153846;
+          background: #f2f7f6;
+          overflow: visible;
+        }
+        code,
+        pre {
+          font: 8.45pt/1.44 var(--mono);
+        }
+        code {
+          padding: 0;
+          background: none;
+          color: #254d53;
+        }
+        a {
+          text-decoration: none;
+          color: #016857;
+        }
+        figure {
+          margin: 10pt 0;
+        }
+        figure .expand {
+          padding: 6pt;
+          border: 1px solid var(--line);
+        }
+        figure img {
+          max-height: 15cm;
+          margin: 0 auto;
+        }
+        .cover-title {
+          color: white;
+          background: #0e2f39;
+          padding: 30pt 28pt;
+          border-top: 5pt solid #39bd9f;
+        }
+        .cover-title .brow {
+          color: #a0e8d6;
+          letter-spacing: 1.3pt;
+          font-size: 9pt;
+        }
+        .cover-brand {
+          display: flex;
+          gap: 10pt;
+          align-items: center;
+        }
+        .cover-title h1 {
+          font-size: 39pt;
+          margin: 18pt 0 12pt;
+          padding: 0;
+          border: 0;
+          line-height: 1.08;
+        }
+        .cover-title p {
+          color: #dceeea;
+          font-size: 12pt;
+          line-height: 1.45;
+          margin: 0;
+        }
+        .print-cover h2 {
+          font-size: 14pt;
+          color: #102f39;
+          margin-top: 21pt;
+        }
+        .print-cover .verdict {
+          font-size: 12pt;
+          line-height: 1.45;
+        }
+        .cover-facts {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 13pt;
+          margin: 15pt 0 24pt;
+        }
+        .cover-facts div {
+          border-top: 2pt solid #4bb79e;
+          padding-top: 6pt;
+        }
+        .cover-facts b {
+          display: block;
+          font-size: 19pt;
+          color: #005647;
+          letter-spacing: -0.5pt;
+        }
+        .cover-facts span {
+          font-size: 9.5pt;
+          color: #39535e;
+        }
+        .chapters {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          column-gap: 16pt;
+        }
+        .chapters a {
+          font-size: 10pt;
+          font-weight: 600;
+          border-top: 1px solid var(--line);
+          padding: 6pt 0;
+        }
+        .chapters span {
+          display: inline-block;
+          width: 22pt;
+          color: #56727b;
+          font-weight: 400;
+        }
+        .print-cover .cover-note {
+          margin-top: 19pt;
+          font-size: 9pt;
+          color: var(--muted);
         }
       }
     </style>
@@ -650,6 +918,71 @@
         ></a>
       </div>
     </header>
+    <section class="frame print-cover" aria-label="Print edition">
+      <div class="cover-title">
+        <div class="cover-brand">
+          <svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true">
+            <rect width="40" height="40" rx="9" fill="#45d3ad" />
+            <path
+              d="M5 21h7l4-11 7 21 4-10h8"
+              fill="none"
+              stroke="#10363e"
+              stroke-width="3.25"
+              stroke-linejoin="round"
+            /></svg
+          ><span class="brow">SensorFlow · December 2026</span>
+        </div>
+        <h1>Architecture review</h1>
+        <p>
+          Delivery guarantees, fleet sizing, measured bottlenecks and an
+          engineering plan for controlled pilots.
+        </p>
+      </div>
+      <h2>Deployment decision</h2>
+      <p class="verdict">
+        Keep the modular service and a single SQL transaction per group. Qualify
+        workload deadlines, storage and recovery on the intended host before
+        promising a production rate.
+      </p>
+      <div class="cover-facts">
+        <div>
+          <b>9 schedules</b
+          ><span>1,000 to 100,000 sensors at 0.1, 1 and 10 Hz</span>
+        </div>
+        <div>
+          <b>3 of 9</b
+          ><span>Schedules met in all three 20-second SQLite trials</span>
+        </div>
+        <div>
+          <b>10,000/s</b><span>Demand from 100,000 sensors at just 0.1 Hz</span>
+        </div>
+      </div>
+      <h2>Inside the review</h2>
+      <div class="chapters">
+        <a href="#review"><span>01</span>Findings and priorities</a>
+        <a href="#tests"><span>02</span>Measured performance</a>
+        <a href="#sizing"><span>03</span>Capacity and recovery model</a>
+        <a href="#flow"><span>04</span>Data flow</a>
+        <a href="#storage"><span>05</span>Storage and upgrades</a>
+        <a href="#recovery"><span>06</span>Failure handling</a>
+        <a href="#evidence"><span>07</span>Verification ledger</a>
+        <a href="#replay"><span>08</span>Replay and leases</a>
+        <a href="#timers"><span>09</span>Rule scheduling</a>
+        <a href="#admission"><span>10</span>Admission and deployment</a>
+        <a href="#registry"><span>11</span>Registry navigation</a>
+        <a href="#review--prioritized-engineering-plan"
+          ><span>→</span>Engineering plan</a
+        >
+      </div>
+      <p class="cover-note">
+        Local synthetic workloads and disposable infrastructure. No field
+        hardware or production failover. Monitoring and advisory alerts only.
+        <a
+          href="https://github.com/shiv-tech/open-source-/tree/sensorflow/initial-platform"
+          >Source, tests and raw measurements on GitHub</a
+        >
+      </p>
+    </section>
     <div class="frame layout">
       <nav aria-label="Review chapters">
         <div class="brow navtitle">In this report</div>
@@ -672,9 +1005,9 @@
       </nav>
       <main tabindex="-1"><article id="review"><h1 id="review--sensorflow-architecture-review">SensorFlow architecture review</h1><div id="widget-review"></div>
 <p><strong>Decision for the development preview</strong> · Keep the modular service and one authoritative destination transaction. Use it for the simulator and controlled pilots. Qualify a production envelope on the intended hardware before promising continuous rates, availability or recovery time. The highest risks were loss of replay identity, inconsistent receipt retention, stale completion and damaged work blocking recovery. The branch fixes those paths and reduces database work in direct tests.</p>
-<p>This review compares <a href="https://github.com/shiv-tech/open-source-/tree/7190ef7062763fd7fc2864a6d37d39f0b039e494">the original implementation</a> with <a href="https://github.com/shiv-tech/open-source-/tree/8446219d1f178f6b4a34f373e1b0a45b12dccfb2">the measured revision</a>. A <a href="https://github.com/shiv-tech/open-source-/commit/2c87de5c3d70bf513ac5c2cebebee8a9818ff54c">follow-up revision</a> adds retryable responses for journal pressure and archive staging failures. A <a href="https://github.com/shiv-tech/open-source-/commit/eca8b403c105dc15f9b294f2735f5bf0a8e2d4f0">registry update</a> adds ID-based navigation, search and scoped history. The <a href="#evidence">verification ledger</a> separates the later checks from the original performance comparison. The code, schema, deployment examples and measurements are from this repository. All workloads used simulated readings, isolated databases and mock notification destinations. No field devices or production clusters participated.</p>
-<p><a href="#tests">Measured workloads</a> · <a href="#tests--read-path-follow-up">Reader follow-up</a> · <a href="#tests--paced-fleet-schedules">Paced fleet tests</a> · <a href="#tests--follow-up-on-the-implementation-revisions">Implementation follow-up</a> · <a href="#tests--reads-during-postgresql-writes">Concurrent reads and writes</a> · <a href="#sizing">Nine sizing scenarios</a> · <a href="#storage--upgrade-from-0001">Upgrade and rollback</a> · <a href="#evidence">Verification ledger</a></p>
-<p><strong>Where to start a pilot.</strong> The local SQLite path kept up with 100 and 1,000 events/s in all three 20-second repetitions at those rates. At 10,000 events/s and above, the source skipped work in every trial. Even at 0.1 Hz, a fleet of 100,000 needs 10,000 events/s. In a separate PostgreSQL API exercise with eight concurrent reads, 172 of 180 cursor-mode groups missed the one-second test deadline at 1,000 events/s. Test source retention and recovery at the intended rate before increasing the fleet. Use the <a href="#tests--paced-fleet-schedules">schedule results</a> to inspect coverage as well as aggregate rate.</p>
+<p>This review compares <a href="https://github.com/shiv-tech/open-source-/tree/7190ef7062763fd7fc2864a6d37d39f0b039e494">the original implementation</a> with <a href="https://github.com/shiv-tech/open-source-/tree/8446219d1f178f6b4a34f373e1b0a45b12dccfb2">the measured revision</a>. A <a href="https://github.com/shiv-tech/open-source-/commit/2c87de5c3d70bf513ac5c2cebebee8a9818ff54c">follow-up revision</a> adds retryable responses for journal pressure and archive staging failures. A <a href="https://github.com/shiv-tech/open-source-/commit/eca8b403c105dc15f9b294f2735f5bf0a8e2d4f0">registry update</a> adds ID-based navigation, search and scoped history. A <a href="https://github.com/shiv-tech/open-source-/commit/01127dec71566e1b0bb8696a5b7734416978da2a">live delivery fix</a> adjusts the bounded measurement queue for larger configured groups. The <a href="#evidence">verification ledger</a> separates the later checks from the original performance comparison. The code, schema, deployment examples and measurements are from this repository. All workloads used simulated readings, isolated databases and mock notification destinations. No field devices or production clusters participated.</p>
+<p><a href="#tests">Measured workloads</a> · <a href="#tests--read-path-follow-up">Reader follow-up</a> · <a href="#tests--paced-fleet-schedules">Paced fleet tests</a> · <a href="#tests--follow-up-on-the-implementation-revisions">Implementation follow-up</a> · <a href="#tests--reads-during-postgresql-writes">Concurrent reads and writes</a> · <a href="#tests--postgresql-commit-groups">Batch size and deadlines</a> · <a href="#sizing">Nine sizing scenarios</a> · <a href="#storage--upgrade-from-0001">Upgrade and rollback</a> · <a href="#evidence">Verification ledger</a></p>
+<p><strong>Where to start a pilot.</strong> The local SQLite path kept up with 100 and 1,000 events/s in all three 20-second repetitions at those rates. At 10,000 events/s and above, the source skipped work in every trial. Even at 0.1 Hz, a fleet of 100,000 needs 10,000 events/s. In a separate PostgreSQL API exercise with eight concurrent reads, 172 of 180 cursor-mode groups missed the one-second test deadline at 1,000 events/s. In a new instrumented study the 512-reading configuration missed 13 of 180 deadlines, with a 9.36 MiB increase in median sampled peak RSS over that study's 128-reading control. A larger first group also starts reads later. Test source retention and recovery at the intended rate before increasing the fleet. Use the <a href="#tests--paced-fleet-schedules">schedule results</a> to inspect coverage as well as aggregate rate.</p>
 <h2 id="review--what-matters-first">What matters first</h2>
 <div class="scroll" tabindex="0"><table>
 <thead>
@@ -977,7 +1310,7 @@
 </tr>
 <tr>
 <td>P1.4 follow-up · API</td>
-<td>Set a reader latency target. Extend the simultaneous read and write experiment with independent clients on the intended host. Measure registration checks, journal syncs and each of the eight SQL commits separately. Include cold reads, substring search, concurrent changes and mixed languages.</td>
+<td>Set a reader latency target. Extend the simultaneous read and write experiment with independent clients on the intended host. Use the <a href="#tests--postgresql-commit-groups">commit-stage profile</a> as the local control. Instrument pool waits, lock waits and SQL plans on the target host. Include cold reads, substring search, concurrent changes and mixed languages.</td>
 <td>Report endpoint tails, resource use, connection acquisition and loop delay under load. Validate any search index at realistic update density before deployment.</td>
 </tr>
 <tr>
@@ -1003,7 +1336,7 @@
 </tbody>
 </table></div>
 <h2 id="review--limits-of-the-evidence">Limits of the evidence</h2>
-<p>The comparison includes synthetic SQLite sweeps, independent PostgreSQL transactions, a two-minute live run, 27 bounded source windows, local broker and restore tests, and offline chart validation. One virtual machine, a finite number of batches and short authenticated reader runs cannot establish an availability percentage, production RPO/RTO, a hardware envelope or sustained operation at any of the nine proposed rates. The site still needs operational objectives, real distributions and a failover rehearsal. See <a href="#tests">observations and regressions</a> and <a href="#evidence">test scope</a>.</p></article>
+<p>The comparison includes synthetic SQLite sweeps, independent PostgreSQL transactions, a two-minute live run, 27 bounded source windows, two sets of nine simultaneous read and write trials, local broker and restore tests and offline chart validation. One virtual machine, a finite number of batches and short authenticated reader runs cannot establish an availability percentage, production RPO/RTO, a hardware envelope or sustained operation at any of the nine proposed rates. The site still needs operational objectives, real distributions and a failover rehearsal. See <a href="#tests">observations and regressions</a> and <a href="#evidence">test scope</a>.</p></article>
 <article id="tests"><h1 id="tests--paired-performance-measurements">Paired performance measurements</h1>
 <p>These are local synthetic observations for the <a href="#review">architecture review</a>. The <a href="#sizing">fleet model</a> is a separate calculation. The fastest result in this report does not establish a supported deployment size.</p>
 <h2 id="tests--reproduce-or-inspect">Reproduce or inspect</h2>
@@ -1610,7 +1943,175 @@ uv run --no-sync python benchmarks/compare_mixed.py --check
 </table></div>
 <p>All nine databases used the same PostgreSQL 17.12 image and durability settings as the original writer comparison. The test checked <strong>540,000 timed frames</strong> in order. Including one warm-up fleet per database, all 630,000 submitted IDs reconciled in history and receipts. Each committed ID is counted once per isolated database. All 2,160 timed registry calls returned the same bytes. All 2,160 history calls saw exactly the first 128 readings of that POST committed, as inferred from the newest ID in the 50-row page. This intentionally triggered read demonstrates intermediate visibility. It does not estimate how often an ordinary dashboard will see it.</p>
 <p>On the same revision, the median registry p95 was about 36% lower for the cursor than for the deep offset. History and POST tails remained higher than on the earlier revision with its offset path. Keeping the updated offset path as a comparison reveals a slowdown that a single baseline-to-cursor comparison would obscure. Use a cursor to navigate a large changing registry. An existing client using offsets should be tested on its actual page depths. Three short runs do not isolate the causes of the differences.</p>
-<p><strong>Meeting a rate and meeting a deadline are separate checks.</strong> Across all runs, 532 of 540 ticks finished late. The cursor runs had a median of 998.21 events/s including drain, while 172 of 180 ticks missed the next second. A late first group consumes the following group's time budget. A tick p95 above two seconds can therefore coexist with POST p95 near 1.1 seconds. This setup has no demonstrated margin for uninterrupted 1,000 events/s with those deadlines. Before changing the batch size, profile the per-group journal and SQL time, verify the subscriber queue can absorb the resulting burst and repeat under realistic rule and retention activity.</p></article>
+<p><strong>Meeting a rate and meeting a deadline are separate checks.</strong> Across all runs, 532 of 540 ticks finished late. The cursor runs had a median of 998.21 events/s including drain, while 172 of 180 ticks missed the next second. A late first group consumes the following group's time budget. A tick p95 above two seconds can therefore coexist with POST p95 near 1.1 seconds. This setup has no demonstrated margin for uninterrupted 1,000 events/s with those deadlines. The following experiment separates journal and transaction time and checks whether the subscriber queue can absorb a larger burst. Repeating the workload with realistic rule and retention activity remains a site requirement.</p>
+<h2 id="tests--postgresql-commit-groups">PostgreSQL commit groups</h2>
+<p>How much of a one-second interval goes to the journal, and how much to the destination? The <a href="https://github.com/shiv-tech/open-source-/commit/01127dec71566e1b0bb8696a5b7734416978da2a">live queue revision</a> made that comparison possible at larger batch sizes. With the old fixed queue, one 256-event transaction dropped 128 live frames even with an empty queue and a subscriber already connected. The updated service allows one configured measurement batch between 128 and 1,024 frames. The default remains 128. <a href="#admission">ADR 7</a> describes the memory and delivery trade-off.</p>
+<p>The new profile reuses the earlier 10,000-sensor, 0.1 Hz fixture with a registry cursor and eight concurrent GETs per POST. It uses a new database and process per run. It rotates the order of the three group sizes. Each 1,000-reading POST produces eight, four or two transactions, including the last partially filled group. The live observer triggers the simultaneous reads on the first frame. A larger group therefore starts reads later in the transaction sequence. The batch size, trigger time and queue bound change together. This study cannot separate their effects.</p>
+<p>Use CPython 3.12, the locked environment and an isolated local Docker daemon. Run from a full checkout. The first command starts nine trials and writes new data to a separate directory. The second checks the <a href="https://github.com/shiv-tech/open-source-/tree/sensorflow/initial-platform/benchmarks/results/architecture/groups">archived runs</a> without starting a database.</p>
+<pre tabindex="0"><code class="language-sh">bash benchmarks/reproduce_groups.sh ../commit-study
+uv run --no-sync python benchmarks/compare_groups.py --check
+</code></pre>
+<p>The tables use medians of three run-level observations except where the individual counts are shown. The 60-second schedule, arrival rates, eight readers, PostgreSQL durability settings and 60,000 timed IDs were the same for every run. CPU and peak RSS cover the Python application, observer and clients together. They exclude the PostgreSQL process. Latencies are in milliseconds.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align: right;">Batch</th>
+<th style="text-align: right;">Commits per POST</th>
+<th style="text-align: right;">Stored/s</th>
+<th>Late ticks by run</th>
+<th style="text-align: right;">POST</th>
+<th style="text-align: right;">Registry</th>
+<th style="text-align: right;">History</th>
+<th style="text-align: right;">Tick p95</th>
+<th style="text-align: right;">CPU %</th>
+<th style="text-align: right;">Peak MiB</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">128</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">975.47</td>
+<td>60 / 60 / 60</td>
+<td style="text-align: right;">1,130.64</td>
+<td style="text-align: right;">191.145</td>
+<td style="text-align: right;">305.738</td>
+<td style="text-align: right;">2,548.204</td>
+<td style="text-align: right;">58.45</td>
+<td style="text-align: right;">134.46</td>
+</tr>
+<tr>
+<td style="text-align: right;">256</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">999.99</td>
+<td>14 / 14 / 9</td>
+<td style="text-align: right;">1,025.194</td>
+<td style="text-align: right;">194.23</td>
+<td style="text-align: right;">311.692</td>
+<td style="text-align: right;">1,086.26</td>
+<td style="text-align: right;">55.68</td>
+<td style="text-align: right;">137.88</td>
+</tr>
+<tr>
+<td style="text-align: right;">512</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">999.99</td>
+<td>1 / 7 / 5</td>
+<td style="text-align: right;">990.772</td>
+<td style="text-align: right;">190.832</td>
+<td style="text-align: right;">307.786</td>
+<td style="text-align: right;">1,012.126</td>
+<td style="text-align: right;">54.86</td>
+<td style="text-align: right;">143.82</td>
+</tr>
+</tbody>
+</table></div>
+<p>At 128 readings per commit, all 180 ticks finished after their scheduled second. At 512, the three counts were 1, 7 and 5, or <strong>13 of 180 late</strong>. Median sampled peak RSS increased by 9.36 MiB. The median POST p95 at 512 was below a second, but the median full-tick p95 still exceeded one second. History latency remained close to 306–308 ms for the two endpoints of this comparison. The result supports trying 512 for a controlled pilot with sufficient memory. Keep 128 as the default. The experiment provides no margin guarantee for a real dashboard or an installation with active alarms.</p>
+<h3 id="tests--time-spent-inside-the-upload">Time spent inside the upload</h3>
+<p>For each run, sum each stage across all the timed groups and divide by 60 POSTs. The cells below are medians of those averages in milliseconds. Validation runs once per POST. Each of the other stages runs once per commit. The ten warm-up uploads are excluded. The time in destination transactions includes connection checkout, SQL reads and locks, domain processing, writes and commit. Client scheduling, HTTP parsing, authorization and gaps between stages are outside these measurements.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align: right;">Batch</th>
+<th style="text-align: right;">Registry validation</th>
+<th style="text-align: right;">Journal write</th>
+<th style="text-align: right;">Destination</th>
+<th style="text-align: right;">Journal ack</th>
+<th style="text-align: right;">Local broadcast</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">128</td>
+<td style="text-align: right;">29.455</td>
+<td style="text-align: right;">40.27</td>
+<td style="text-align: right;">809.334</td>
+<td style="text-align: right;">15.749</td>
+<td style="text-align: right;">8.564</td>
+</tr>
+<tr>
+<td style="text-align: right;">256</td>
+<td style="text-align: right;">28.791</td>
+<td style="text-align: right;">28.921</td>
+<td style="text-align: right;">710.846</td>
+<td style="text-align: right;">8.073</td>
+<td style="text-align: right;">8.235</td>
+</tr>
+<tr>
+<td style="text-align: right;">512</td>
+<td style="text-align: right;">23.557</td>
+<td style="text-align: right;">25.987</td>
+<td style="text-align: right;">662.276</td>
+<td style="text-align: right;">4.583</td>
+<td style="text-align: right;">9.973</td>
+</tr>
+</tbody>
+</table></div>
+<p>The destination dominated the measured work. It went from 809.33 to 662.28 ms per upload. Journal writing and acknowledgement together went from 56.37 to 31.09 ms, using the median of the combined totals. These measurements support reducing fixed transaction work before changing durability. SQLite journal synchronization and PostgreSQL synchronous commit stayed enabled.</p>
+<p>These four driver timers are <strong>inside</strong> destination time. They include server processing, waiting and driver work. They do not measure server CPU or all SQL statements. Initialization attempts use conflict handling when a state row already exists. Their counts reflect attempts, even when nothing is inserted. In these trials every 1,000-reading POST touched distinct sensor IDs. A hot key or active rule can change the lock and update costs.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align: right;">Batch</th>
+<th style="text-align: right;">Insert history</th>
+<th style="text-align: right;">Insert receipts</th>
+<th style="text-align: right;">Initialize state</th>
+<th style="text-align: right;">Update state</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">128</td>
+<td style="text-align: right;">170.712</td>
+<td style="text-align: right;">116.412</td>
+<td style="text-align: right;">85.039</td>
+<td style="text-align: right;">93.132</td>
+</tr>
+<tr>
+<td style="text-align: right;">256</td>
+<td style="text-align: right;">156.161</td>
+<td style="text-align: right;">105.719</td>
+<td style="text-align: right;">81.124</td>
+<td style="text-align: right;">80.878</td>
+</tr>
+<tr>
+<td style="text-align: right;">512</td>
+<td style="text-align: right;">141.355</td>
+<td style="text-align: right;">94.599</td>
+<td style="text-align: right;">81.184</td>
+<td style="text-align: right;">72.814</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="tests--what-concurrent-readers-observed">What concurrent readers observed</h3>
+<p>The profile verified 540,000 timed live frames and reconciled 630,000 IDs including warm-up with both destination tables. All 2,160 registry pages matched the same digest. Each of the 2,160 history GETs returned the latest 50 rows. The newest ID indicated the following committed prefix lengths.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align: right;">Batch</th>
+<th style="text-align: right;">History GETs</th>
+<th>Readings already committed in N history calls</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">128</td>
+<td style="text-align: right;">720</td>
+<td>128 in 720</td>
+</tr>
+<tr>
+<td style="text-align: right;">256</td>
+<td style="text-align: right;">720</td>
+<td>256 in 720</td>
+</tr>
+<tr>
+<td style="text-align: right;">512</td>
+<td style="text-align: right;">720</td>
+<td>512 in 720</td>
+</tr>
+</tbody>
+</table></div>
+<p>A larger first commit changes the first visible prefix. Keep stable IDs, preserve the original request through ambiguous completion and consult <a href="https://github.com/shiv-tech/open-source-/blob/sensorflow/initial-platform/docs/architecture/scalability.md#test-a-larger-commit-group">batch tuning and rollback</a>. Test actual sockets, different frequencies, slow readers, live relay traffic, hot sensors, backlogs and restarts on the intended host before selecting a site configuration.</p></article>
 <article id="sizing"><h1 id="sizing--capacity-planning">Capacity planning</h1><div id="widget-sizing"></div>
 <p><strong>The sizing calculations below are hypothetical.</strong> <a href="#tests--paced-fleet-schedules">Short paced experiments</a> use the same schedules and report how much work actually reached SQLite. For the deployment gates, see the <a href="#review">engineering review</a>. A one-pass sweep of 100,000 sensors measures a finite transaction workload. It cannot establish continuous service at 100,000 events per second.</p>
 <h2 id="sizing--reproduce-the-model">Reproduce the model</h2>
@@ -1929,7 +2430,7 @@ python benchmarks/capacity.py --sensors 1000 10000 100000 --hz 0.1 1 10 --json
 <li>Measurement queues default to 128 frames per subscriber. A stalled client can fill that many slots in 128 ms at 1,000 frames/s. Raising <code>BATCH_SIZE</code> also raises that limit through 1,024. At the ceiling, 100 clients can hold up to 102,400 frame references. A client can keep serialized frames alive, though local clients may share the same strings. Count payloads and socket buffers separately. When increasing the group size also revisit the pending batch budget. A group size of 512 would allow up to 524,288 pending events with 1,024 queue slots. Plan history reconciliation by time and ID. Measure slow subscribers independently.</li>
 </ul>
 <h2 id="sizing--deployment-gates">Deployment gates</h2>
-<p>The <a href="#tests--paced-fleet-schedules">bounded direct tests</a> and <a href="#tests--reads-during-postgresql-writes">PostgreSQL API tests</a> both include the 10,000-sensor, 0.1 Hz schedule. Only the second has simultaneous authenticated reads. It also changes database, group size, transport and pacing. The API cursor runs stored all 180,000 timed events but 172 of their 180 groups finished late. The one-second test deadline came from the schedule. A site must qualify its actual path against its own deadline. Meeting a short direct ingestion rate cannot establish the latency of a dashboard during writes.</p>
+<p>The <a href="#tests--paced-fleet-schedules">bounded direct tests</a> and <a href="#tests--reads-during-postgresql-writes">PostgreSQL API tests</a> both include the 10,000-sensor, 0.1 Hz schedule. Only the second has simultaneous authenticated reads. It also changes database, group size, transport and pacing. The API cursor runs stored all 180,000 timed events but 172 of their 180 groups finished late. The one-second test deadline came from the schedule. The <a href="#tests--postgresql-commit-groups">commit size follow-up</a> checks this same target with two, four or eight commits per POST. Even the 512-reading group missed some deadlines. A site must qualify its actual path against its own deadline. Meeting a short direct ingestion rate cannot establish the latency of a dashboard during writes.</p>
 <p>At 1,000 sensors, test batching and disk latency on the intended edge host, then exercise a full outage. At 10,000, add a paced PostgreSQL test with real rule density, hot keys, dashboards and concurrent retention. At 100,000, first validate ingestion partitions, per-key ordering, metadata cardinality, tiered retention and bounded fan-out on a representative pilot. Qualify each frequency separately with an observed latency distribution, recovery rehearsal and failure budget. The <a href="https://github.com/shiv-tech/open-source-/blob/sensorflow/initial-platform/docs/architecture/scalability.md">scaling guide</a> describes where to add capacity.</p></article>
 <article id="flow"><h1 id="flow--data-flow">Data flow</h1>
 <h2 id="flow--one-write">One write</h2>
@@ -2162,6 +2663,7 @@ bash benchmarks/reproduce_architecture.sh ../replay-smoke --smoke
 bash benchmarks/reproduce_readers.sh ../readers-smoke --smoke
 uv run --no-sync python benchmarks/sampling.py --quick
 uv run --no-sync python benchmarks/mixed.py --quick
+uv run --no-sync python benchmarks/commit_groups.py --batch 512 --quick
 make review-evidence review-test
 </code></pre>
 <p>Checks include migration round trips with existing rules in multiple tenants, SQLite query plans, PostgreSQL <code>SKIP LOCKED</code> and unique-ID races, a TimescaleDB hypertable, logical restores, bounded window equivalence, sparse and missing sensor states, a disabled rule, a populated journal and local Kafka consumers. The 45-case database, backup, rule and window run and the 23-case infrastructure-enabled Kafka, resource and alert run passed. A separate API run passed 56 tests with two container cases deselected by the default marker. Both were run with infrastructure enabled. Focused counts overlap and must not be added together.</p>
@@ -2190,13 +2692,44 @@ uv run --no-sync pytest -q --infrastructure --performance tests/unit/test_archit
 <p>The subsequent 3.13.5 run with all runtime extras exposed a race in the page-quota test. The API correctly returned 503 and the journal was empty, yet the database had grown from 732 to 744 rows. The same failure reproduced in isolation. A simulator tick containing 12 readings had entered ingestion before the pause response. The fixture now waits on the application loop for queued work before recording its baseline. A separate regression deliberately holds a simulated tick in the journal, pauses, releases the destination and verifies exactly 24 committed IDs across two ticks. The original quota assertions remain. Both tests passed five consecutive paired runs on CPython 3.13.5 with SQLite 3.46.1.</p>
 <p>A later Compose run exhausted the host disk while the VFS driver copied a container layer. Four tests in the overlapping Python follow-up could not create temporary directories. After clearing temporary SensorFlow build layers, the lab ran separately and passed TLS, authentication, authorization, PostgreSQL registry paging and literal search over HTTPS, live MQTT readings, restart and session persistence, Prometheus scraping and all eight Grafana panels. The project network and volumes were removed. The affected Python run was expanded to 90 tests and passed in 37.28 seconds.</p>
 <p>On <code>ab0e298</code> a connected authenticated WebSocket missed 128 of 256 frames even though all 256 rows reached SQLite. The server published the whole commit before a waiting reader could resume. A regression now checks every frame ID in order. Queue bounds cover configured groups of 1, 128, 256, 1,000 and 10,000 events, with separate tenant and topic checks. The first run of the seven new cases had five failures. All seven passed in a 42-test run after the queue change.</p>
+<p>A subsequent full commit-group profile used separately started PostgreSQL containers. The first attempt to start the eighth database failed when the rootless Docker port manager selected a loopback port in use. The fixture had not started. The launcher preserved the seven completed JSON files and retried that position with a fresh container. There was no failed timing sample to discard.</p>
+<h3 id="evidence--commit-group-profiles">Commit group profiles</h3>
+<p>At <a href="https://github.com/shiv-tech/open-source-/commit/01127dec71566e1b0bb8696a5b7734416978da2a"><code>01127de</code></a>, the nine recorded profiles reconciled 540,000 ordered live frames and 630,000 IDs including warm-up against both SQL tables. The <a href="#tests--postgresql-commit-groups">comparison</a> reports all nine schedule results and stage timings. <code>make review-evidence</code> rebuilds the expected summaries in memory. The regression tests reject altered timer totals, inconsistent commit counts, unexpected queue limits and changes in published tables. The deployment checks cover the default of 128 and a matching worker and API setting of 512. They reject 0 and 513 in this chart.</p>
+<h3 id="evidence--interpreter-matrix-before-queue-tuning">Interpreter matrix before queue tuning</h3>
+<p>After the pause fix, the <a href="https://github.com/shiv-tech/open-source-/commit/ab0e298f0a26249b0c89a3ad0ea442b39c21138b"><code>ab0e298</code> checkout</a> passed all six default runs. Each core install passed 254 tests with 29 skips. Each all-extras install passed 270 tests with 20 skips. Those runs excluded opt-in performance and infrastructure coverage. Times below are in seconds. The virtual environments, interpreter paths and pytest caches were separate from the full gate.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Interpreter</th>
+<th style="text-align: right;">Core and development dependencies</th>
+<th style="text-align: right;">All runtime extras</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CPython 3.12.14</td>
+<td style="text-align: right;">51.50</td>
+<td style="text-align: right;">69.76</td>
+</tr>
+<tr>
+<td>CPython 3.13.5</td>
+<td style="text-align: right;">46.84</td>
+<td style="text-align: right;">61.97</td>
+</tr>
+<tr>
+<td>CPython 3.14.10</td>
+<td style="text-align: right;">50.59</td>
+<td style="text-align: right;">66.68</td>
+</tr>
+</tbody>
+</table></div>
 <h2 id="evidence--clean-checkout-rehearsal">Clean-checkout rehearsal</h2>
-<p>A separate clone of <a href="https://github.com/shiv-tech/open-source-/commit/d31e8b61d1d14df943c4374c62209586304c809b"><code>d31e8b6</code></a> had the same product source tree. <code>make install check</code> with CPython 3.12.14 passed 253 tests with 29 skips in 69.22 seconds. This configuration omits optional packages and opt-in tests. It is distinct from the infrastructure and performance gate.</p>
+<p>A separate clone of <a href="https://github.com/shiv-tech/open-source-/commit/d31e8b61d1d14df943c4374c62209586304c809b"><code>d31e8b6</code></a> used the registry source tree from <code>eca8b40</code>. <code>make install check</code> with CPython 3.12.14 passed 253 tests with 29 skips in 69.22 seconds. This configuration omits optional packages and opt-in tests. It is distinct from the infrastructure and performance gate.</p>
 <p>With Node 24, Chromium and <code>make install-all</code>, <code>make package verify-package inventory</code> built the source archive and wheel, passed Twine 7.0.0 strict checks and verified the contents. A fresh environment contained 35 compatible packages including SensorFlow. The installed dashboard displayed live data and the configured alert. The seeded simulation crossed the 4.5 mm/s vibration limit at 4.567 mm/s. Shutdown, replay and restart preserved 984 rows. A separately installed dew point plugin stored three observations. The inventory checks found 35 Python and 12 dashboard components in connected dependency graphs. These are local, unpublished artifacts.</p>
 <p>The managed Chromium environment rejected direct <code>file://</code> navigation. For a separate check, a loopback server returned only the generated HTML. With the browser switched offline after loading, the mixed scenario, chapter links and back navigation worked. Print mode exposed all 11 chapters and six diagrams. The <a href="https://github.com/shiv-tech/open-source-/blob/sensorflow/initial-platform/docs/development/testing.md#browser-and-component-tests">browser guide</a> includes the local HTTP method. Direct file opening on that managed browser remains unverified.</p>
 <h2 id="evidence--external-evidence-still-required">External evidence still required</h2>
 <p>The test database and message brokers run on one local host. The cluster templates have no observed production drain, zone failure, storage reattachment, high-availability failover, field-hardware or provider-delivery evidence. No public package was released, deployment triggered or notification sent. These checks do not stand in for a hosted CI run or site acceptance. Follow the <a href="#review--prioritized-engineering-plan">engineering gates</a>.</p></article>
-<article id="replay"><h1 id="replay--adr-5-fence-local-recovery-and-notification-attempts">ADR 5 · Fence local recovery and notification attempts</h1>
+<article id="replay"><h1 id="replay--adr-0005-fence-local-recovery-and-notification-attempts">ADR 0005 · Fence local recovery and notification attempts</h1>
 <p><strong>Accepted on 25 December 2026.</strong> Extends <a href="https://github.com/shiv-tech/open-source-/blob/sensorflow/initial-platform/docs/decisions/0003-durable-acceptance.md">ADR 3</a> and <a href="https://github.com/shiv-tech/open-source-/blob/sensorflow/initial-platform/docs/decisions/0004-separate-stream-acceptance.md">ADR 4</a>.</p>
 <h2 id="replay--evidence">Evidence</h2>
 <p>On <code>7190ef7</code>, replaying a pair of Kafka records twice stored three rows. One record lacked an ID and validation created a different UUID on each pass. With a damaged journal record, validation could roll back the lease and select that same record indefinitely. A simulated late sender also changed a newer successful notification back to pending. See <code>tests/integration/test_architecture_recovery.py</code> and <code>tests/integration/test_kafka.py</code>.</p>
@@ -2310,9 +2843,52 @@ uv run --no-sync pytest -q --infrastructure --performance tests/unit/test_archit
             <a href="#tests--reads-during-postgresql-writes"
               >PostgreSQL during writes</a
             >
+            ·
+            <a href="#tests--postgresql-commit-groups"
+              >Batch size and deadlines</a
+            >
             · <a href="#sizing">Explore nine fleet schedules</a>
           </p>
         </div>
+      </div>
+    </template>
+    <template id="group-chart">
+      <div class="tool">
+        <div class="tooltop">
+          <div>
+            <div class="brow">Measured · 10,000 sensors · 0.1&nbsp;Hz</div>
+            <div class="tooltitle">Batch size and deadlines</div>
+          </div>
+          <div class="controls">
+            <label
+              >Readings per commit, up to<select id="groupSize"></select
+            ></label>
+          </div>
+        </div>
+        <div aria-live="polite">
+          <div class="ruler">
+            <span>Deadline</span>
+            <div class="track"><div class="fill" id="goalbar"></div></div>
+            <b>1,000 ms</b>
+          </div>
+          <div class="ruler">
+            <span>POST p95</span>
+            <div class="track"><div class="fill" id="postbar"></div></div>
+            <b id="postTime"></b>
+          </div>
+          <div class="ruler">
+            <span>Tick p95</span>
+            <div class="track"><div class="fill" id="tickbar"></div></div>
+            <b id="tickTime"></b>
+          </div>
+          <div class="hair"><strong id="groupSchedule"></strong></div>
+          <p class="footnote" id="phaseDetail"></p>
+        </div>
+        <p class="footnote">
+          POST timing starts when the client calls the API. Tick timing starts
+          at the scheduled release and includes waiting, eight reads and all
+          1,000 live frames. Times show medians of three runs on one host.
+        </p>
       </div>
     </template>
     <template id="model">
@@ -2359,20 +2935,63 @@ uv run --no-sync pytest -q --infrastructure --performance tests/unit/test_archit
           <a href="#tests--reads-during-postgresql-writes"
             >Compare all three methods</a
           >
+          ·
+          <a href="#tests--postgresql-commit-groups"
+            >Check different batch sizes</a
+          >
         </p>
       </div>
     </template>
     <!-- prettier-ignore -->
-    <script type="application/json" id="metrics-data">{"plots": [{"label": "100,000 sensors \u00b7 SQLite sweep", "unit": "events/s", "note": "One reading per sensor in groups of 256. This is a finite sweep without subscribers or rules.", "before": 4625.79, "after": 5341.1, "runs": [[4592.12, 4625.79, 4756.24], [5553.59, 5341.1, 5268.93]]}, {"label": "PostgreSQL \u00b7 four writers", "unit": "events/s", "note": "Each writer handles 32 different sensors with active episodes. Counts include only timed submissions.", "before": 230.89, "after": 794.15, "runs": [[230.89, 228.93, 234.14], [802.85, 789.99, 794.15]]}, {"label": "100 ongoing alerts \u00b7 batch p95", "unit": "ms", "note": "Each batch updates 100 already open episodes. Opening and resolution are outside this timing.", "before": 164.2806, "after": 38.7114, "runs": [[151.7989, 164.2806, 192.2394], [43.03, 38.7114, 35.0009]]}, {"label": "90,000 journal entries \u00b7 p95", "unit": "ms", "note": "Time to submit one new event while existing entries are leased. This excludes draining the backlog.", "before": 41.2008, "after": 11.3776, "runs": [[41.2008, 46.0573, 39.4045], [11.5327, 11.3776, 11.232]]}, {"label": "100,000 sensors \u00b7 availability p95", "unit": "ms", "note": "One SQL availability calculation per observation. Half the sensors are online.", "before": 523.565, "after": 189.637, "runs": [[523.565, 511.7871, 543.0517], [189.637, 174.9058, 194.6674]]}, {"label": "Eight HTTP readers \u00b7 p95", "unit": "ms", "note": "Three short Locust runs. The updated median worsened. The samples overlap and do not isolate a cause.", "before": 120, "after": 140, "runs": [[100, 120, 130], [120, 150, 140]]}], "capacity": {"kind": "hypothetical", "assumptions": {"wire_bytes": 600, "stored_bytes": 1400, "days": 30, "burst": 2, "worker_rate": 1500, "utilization": 0.6, "journal": 100000, "outage_seconds": 600, "recovery_rate": 1500, "readers": 4}, "scenarios": [{"Hz": 0.1, "Sensors": 1000, "Events/s": 100.0, "Peak events/s": 200.0, "Mbit/s": 0.48, "GB/day": 12.096, "GB/30 days": 362.88, "3 copies GB": 1088.6399999999999, "Workers": 1, "Fan-out Mbit/s": 1.92, "Journal s": 1000.0, "Burst s": 500.0, "Outage events": 60000, "Beyond journal": 0, "Drain s": 42.857142857142854}, {"Hz": 1.0, "Sensors": 1000, "Events/s": 1000.0, "Peak events/s": 2000.0, "Mbit/s": 4.8, "GB/day": 120.96, "GB/30 days": 3628.7999999999997, "3 copies GB": 10886.4, "Workers": 3, "Fan-out Mbit/s": 19.2, "Journal s": 100.0, "Burst s": 50.0, "Outage events": 600000, "Beyond journal": 500000, "Drain s": 1200.0}, {"Hz": 10.0, "Sensors": 1000, "Events/s": 10000.0, "Peak events/s": 20000.0, "Mbit/s": 48.0, "GB/day": 1209.6, "GB/30 days": 36288.0, "3 copies GB": 108864.0, "Workers": 23, "Fan-out Mbit/s": 192.0, "Journal s": 10.0, "Burst s": 5.0, "Outage events": 6000000, "Beyond journal": 5900000, "Drain s": null}, {"Hz": 0.1, "Sensors": 10000, "Events/s": 1000.0, "Peak events/s": 2000.0, "Mbit/s": 4.8, "GB/day": 120.96, "GB/30 days": 3628.7999999999997, "3 copies GB": 10886.4, "Workers": 3, "Fan-out Mbit/s": 19.2, "Journal s": 100.0, "Burst s": 50.0, "Outage events": 600000, "Beyond journal": 500000, "Drain s": 1200.0}, {"Hz": 1.0, "Sensors": 10000, "Events/s": 10000.0, "Peak events/s": 20000.0, "Mbit/s": 48.0, "GB/day": 1209.6, "GB/30 days": 36288.0, "3 copies GB": 108864.0, "Workers": 23, "Fan-out Mbit/s": 192.0, "Journal s": 10.0, "Burst s": 5.0, "Outage events": 6000000, "Beyond journal": 5900000, "Drain s": null}, {"Hz": 10.0, "Sensors": 10000, "Events/s": 100000.0, "Peak events/s": 200000.0, "Mbit/s": 480.0, "GB/day": 12096.0, "GB/30 days": 362880.0, "3 copies GB": 1088640.0, "Workers": 223, "Fan-out Mbit/s": 1920.0, "Journal s": 1.0, "Burst s": 0.5, "Outage events": 60000000, "Beyond journal": 59900000, "Drain s": null}, {"Hz": 0.1, "Sensors": 100000, "Events/s": 10000.0, "Peak events/s": 20000.0, "Mbit/s": 48.0, "GB/day": 1209.6, "GB/30 days": 36288.0, "3 copies GB": 108864.0, "Workers": 23, "Fan-out Mbit/s": 192.0, "Journal s": 10.0, "Burst s": 5.0, "Outage events": 6000000, "Beyond journal": 5900000, "Drain s": null}, {"Hz": 1.0, "Sensors": 100000, "Events/s": 100000.0, "Peak events/s": 200000.0, "Mbit/s": 480.0, "GB/day": 12096.0, "GB/30 days": 362880.0, "3 copies GB": 1088640.0, "Workers": 223, "Fan-out Mbit/s": 1920.0, "Journal s": 1.0, "Burst s": 0.5, "Outage events": 60000000, "Beyond journal": 59900000, "Drain s": null}, {"Hz": 10.0, "Sensors": 100000, "Events/s": 1000000.0, "Peak events/s": 2000000.0, "Mbit/s": 4800.0, "GB/day": 120960.0, "GB/30 days": 3628800.0, "3 copies GB": 10886400.0, "Workers": 2223, "Fan-out Mbit/s": 19200.0, "Journal s": 0.1, "Burst s": 0.05, "Outage events": 600000000, "Beyond journal": 599900000, "Drain s": null}]}, "observed": [{"sensors": 1000, "hz": 0.1, "scheduled": 2000, "submitted": 2000, "seconds": 20, "covered": 1000}, {"sensors": 1000, "hz": 1, "scheduled": 20000, "submitted": 20000, "seconds": 20, "covered": 1000}, {"sensors": 1000, "hz": 10, "scheduled": 200000, "submitted": 75000, "seconds": 20, "covered": 1000}, {"sensors": 10000, "hz": 0.1, "scheduled": 20000, "submitted": 20000, "seconds": 20, "covered": 10000}, {"sensors": 10000, "hz": 1, "scheduled": 200000, "submitted": 93250, "seconds": 20, "covered": 10000}, {"sensors": 10000, "hz": 10, "scheduled": 2000000, "submitted": 92000, "seconds": 20, "covered": 10000}, {"sensors": 100000, "hz": 0.1, "scheduled": 200000, "submitted": 100500, "seconds": 20, "covered": 74500}, {"sensors": 100000, "hz": 1, "scheduled": 2000000, "submitted": 100750, "seconds": 20, "covered": 64750}, {"sensors": 100000, "hz": 10, "scheduled": 20000000, "submitted": 98750, "seconds": 20, "covered": 64000}], "mixed": {"sensors": 10000, "hz": 0.1, "late": [53, 59, 60], "ticks": 60, "events": 60000, "clients": 8}}</script>
+    <script type="application/json" id="metrics-data">{"plots": [{"label": "100,000 sensors \u00b7 SQLite sweep", "unit": "events/s", "note": "One reading per sensor in groups of 256. This is a finite sweep without subscribers or rules.", "before": 4625.79, "after": 5341.1, "runs": [[4592.12, 4625.79, 4756.24], [5553.59, 5341.1, 5268.93]]}, {"label": "PostgreSQL \u00b7 four writers", "unit": "events/s", "note": "Each writer handles 32 different sensors with active episodes. Counts include only timed submissions.", "before": 230.89, "after": 794.15, "runs": [[230.89, 228.93, 234.14], [802.85, 789.99, 794.15]]}, {"label": "100 ongoing alerts \u00b7 batch p95", "unit": "ms", "note": "Each batch updates 100 already open episodes. Opening and resolution are outside this timing.", "before": 164.2806, "after": 38.7114, "runs": [[151.7989, 164.2806, 192.2394], [43.03, 38.7114, 35.0009]]}, {"label": "90,000 journal entries \u00b7 p95", "unit": "ms", "note": "Time to submit one new event while existing entries are leased. This excludes draining the backlog.", "before": 41.2008, "after": 11.3776, "runs": [[41.2008, 46.0573, 39.4045], [11.5327, 11.3776, 11.232]]}, {"label": "100,000 sensors \u00b7 availability p95", "unit": "ms", "note": "One SQL availability calculation per observation. Half the sensors are online.", "before": 523.565, "after": 189.637, "runs": [[523.565, 511.7871, 543.0517], [189.637, 174.9058, 194.6674]]}, {"label": "Eight HTTP readers \u00b7 p95", "unit": "ms", "note": "Three short Locust runs. The updated median worsened. The samples overlap and do not isolate a cause.", "before": 120, "after": 140, "runs": [[100, 120, 130], [120, 150, 140]]}], "capacity": {"kind": "hypothetical", "assumptions": {"wire_bytes": 600, "stored_bytes": 1400, "days": 30, "burst": 2, "worker_rate": 1500, "utilization": 0.6, "journal": 100000, "outage_seconds": 600, "recovery_rate": 1500, "readers": 4}, "scenarios": [{"Hz": 0.1, "Sensors": 1000, "Events/s": 100.0, "Peak events/s": 200.0, "Mbit/s": 0.48, "GB/day": 12.096, "GB/30 days": 362.88, "3 copies GB": 1088.6399999999999, "Workers": 1, "Fan-out Mbit/s": 1.92, "Journal s": 1000.0, "Burst s": 500.0, "Outage events": 60000, "Beyond journal": 0, "Drain s": 42.857142857142854}, {"Hz": 1.0, "Sensors": 1000, "Events/s": 1000.0, "Peak events/s": 2000.0, "Mbit/s": 4.8, "GB/day": 120.96, "GB/30 days": 3628.7999999999997, "3 copies GB": 10886.4, "Workers": 3, "Fan-out Mbit/s": 19.2, "Journal s": 100.0, "Burst s": 50.0, "Outage events": 600000, "Beyond journal": 500000, "Drain s": 1200.0}, {"Hz": 10.0, "Sensors": 1000, "Events/s": 10000.0, "Peak events/s": 20000.0, "Mbit/s": 48.0, "GB/day": 1209.6, "GB/30 days": 36288.0, "3 copies GB": 108864.0, "Workers": 23, "Fan-out Mbit/s": 192.0, "Journal s": 10.0, "Burst s": 5.0, "Outage events": 6000000, "Beyond journal": 5900000, "Drain s": null}, {"Hz": 0.1, "Sensors": 10000, "Events/s": 1000.0, "Peak events/s": 2000.0, "Mbit/s": 4.8, "GB/day": 120.96, "GB/30 days": 3628.7999999999997, "3 copies GB": 10886.4, "Workers": 3, "Fan-out Mbit/s": 19.2, "Journal s": 100.0, "Burst s": 50.0, "Outage events": 600000, "Beyond journal": 500000, "Drain s": 1200.0}, {"Hz": 1.0, "Sensors": 10000, "Events/s": 10000.0, "Peak events/s": 20000.0, "Mbit/s": 48.0, "GB/day": 1209.6, "GB/30 days": 36288.0, "3 copies GB": 108864.0, "Workers": 23, "Fan-out Mbit/s": 192.0, "Journal s": 10.0, "Burst s": 5.0, "Outage events": 6000000, "Beyond journal": 5900000, "Drain s": null}, {"Hz": 10.0, "Sensors": 10000, "Events/s": 100000.0, "Peak events/s": 200000.0, "Mbit/s": 480.0, "GB/day": 12096.0, "GB/30 days": 362880.0, "3 copies GB": 1088640.0, "Workers": 223, "Fan-out Mbit/s": 1920.0, "Journal s": 1.0, "Burst s": 0.5, "Outage events": 60000000, "Beyond journal": 59900000, "Drain s": null}, {"Hz": 0.1, "Sensors": 100000, "Events/s": 10000.0, "Peak events/s": 20000.0, "Mbit/s": 48.0, "GB/day": 1209.6, "GB/30 days": 36288.0, "3 copies GB": 108864.0, "Workers": 23, "Fan-out Mbit/s": 192.0, "Journal s": 10.0, "Burst s": 5.0, "Outage events": 6000000, "Beyond journal": 5900000, "Drain s": null}, {"Hz": 1.0, "Sensors": 100000, "Events/s": 100000.0, "Peak events/s": 200000.0, "Mbit/s": 480.0, "GB/day": 12096.0, "GB/30 days": 362880.0, "3 copies GB": 1088640.0, "Workers": 223, "Fan-out Mbit/s": 1920.0, "Journal s": 1.0, "Burst s": 0.5, "Outage events": 60000000, "Beyond journal": 59900000, "Drain s": null}, {"Hz": 10.0, "Sensors": 100000, "Events/s": 1000000.0, "Peak events/s": 2000000.0, "Mbit/s": 4800.0, "GB/day": 120960.0, "GB/30 days": 3628800.0, "3 copies GB": 10886400.0, "Workers": 2223, "Fan-out Mbit/s": 19200.0, "Journal s": 0.1, "Burst s": 0.05, "Outage events": 600000000, "Beyond journal": 599900000, "Drain s": null}]}, "observed": [{"sensors": 1000, "hz": 0.1, "scheduled": 2000, "submitted": 2000, "seconds": 20, "covered": 1000}, {"sensors": 1000, "hz": 1, "scheduled": 20000, "submitted": 20000, "seconds": 20, "covered": 1000}, {"sensors": 1000, "hz": 10, "scheduled": 200000, "submitted": 75000, "seconds": 20, "covered": 1000}, {"sensors": 10000, "hz": 0.1, "scheduled": 20000, "submitted": 20000, "seconds": 20, "covered": 10000}, {"sensors": 10000, "hz": 1, "scheduled": 200000, "submitted": 93250, "seconds": 20, "covered": 10000}, {"sensors": 10000, "hz": 10, "scheduled": 2000000, "submitted": 92000, "seconds": 20, "covered": 10000}, {"sensors": 100000, "hz": 0.1, "scheduled": 200000, "submitted": 100500, "seconds": 20, "covered": 74500}, {"sensors": 100000, "hz": 1, "scheduled": 2000000, "submitted": 100750, "seconds": 20, "covered": 64750}, {"sensors": 100000, "hz": 10, "scheduled": 20000000, "submitted": 98750, "seconds": 20, "covered": 64000}], "mixed": {"sensors": 10000, "hz": 0.1, "late": [53, 59, 60], "ticks": 60, "events": 60000, "clients": 8}, "groups": [{"batch": 128, "commits": 8, "ticks": 180, "late": 180, "post": 1130.6401, "tick": 2548.2035, "destination": 809.3335583333334, "journal": 56.370675}, {"batch": 256, "commits": 4, "ticks": 180, "late": 37, "post": 1025.194, "tick": 1086.2597, "destination": 710.8459516666667, "journal": 36.90453333333333}, {"batch": 512, "commits": 2, "ticks": 180, "late": 13, "post": 990.7724, "tick": 1012.1265, "destination": 662.276125, "journal": 31.092561666666665}]}</script>
     <script>
       const model = JSON.parse(
         document.getElementById("metrics-data").textContent,
       );
       const find = (id) => document.getElementById(id);
       const format = (value) =>
-        value.toLocaleString("en-US", { maximumFractionDigits: 3 });
+        // Match the Markdown tables before applying locale grouping.
+        Number(value.toFixed(3)).toLocaleString("en-US", {
+          maximumFractionDigits: 3,
+        });
       find("widget-review").append(find("compare").content.cloneNode(true));
       find("widget-sizing").append(find("model").content.cloneNode(true));
+      find("tests--postgresql-commit-groups").after(
+        find("group-chart").content.cloneNode(true),
+      );
+      const sizes = find("groupSize");
+      for (const row of model.groups)
+        sizes.add(new Option(format(row.batch), String(row.batch)));
+      const groupScale = Math.max(
+        1000,
+        ...model.groups.flatMap((row) => [row.post, row.tick]),
+      );
+      find("goalbar").style.width = (1000 / groupScale) * 100 + "%";
+      function showGroup() {
+        const row = model.groups[sizes.selectedIndex];
+        for (const name of ["post", "tick"]) {
+          const ms = row[name];
+          const bar = find(name + "bar");
+          bar.style.width = (ms / groupScale) * 100 + "%";
+          bar.classList.toggle("caution", ms > 1000);
+          find(name + "Time").textContent = format(ms) + " ms";
+        }
+        find("groupSchedule").textContent =
+          format(row.late) +
+          " of " +
+          format(row.ticks) +
+          " ticks finished late";
+        find("phaseDetail").textContent =
+          "Each 1,000-reading POST needed " +
+          row.commits +
+          " commits. Per upload, destination transactions averaged " +
+          format(row.destination) +
+          " ms and journal writes and acknowledgements averaged " +
+          format(row.journal) +
+          " ms.";
+      }
+      sizes.addEventListener("change", showGroup);
+      showGroup();
       const picker = find("benchmark");
       for (const item of model.plots) picker.add(new Option(item.label));
       function compare() {

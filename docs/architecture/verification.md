@@ -35,6 +35,7 @@ bash benchmarks/reproduce_architecture.sh ../replay-smoke --smoke
 bash benchmarks/reproduce_readers.sh ../readers-smoke --smoke
 uv run --no-sync python benchmarks/sampling.py --quick
 uv run --no-sync python benchmarks/mixed.py --quick
+uv run --no-sync python benchmarks/commit_groups.py --batch 512 --quick
 make review-evidence review-test
 ```
 
@@ -82,9 +83,25 @@ A later Compose run exhausted the host disk while the VFS driver copied a contai
 
 On `ab0e298` a connected authenticated WebSocket missed 128 of 256 frames even though all 256 rows reached SQLite. The server published the whole commit before a waiting reader could resume. A regression now checks every frame ID in order. Queue bounds cover configured groups of 1, 128, 256, 1,000 and 10,000 events, with separate tenant and topic checks. The first run of the seven new cases had five failures. All seven passed in a 42-test run after the queue change.
 
+A subsequent full commit-group profile used separately started PostgreSQL containers. The first attempt to start the eighth database failed when the rootless Docker port manager selected a loopback port in use. The fixture had not started. The launcher preserved the seven completed JSON files and retried that position with a fresh container. There was no failed timing sample to discard.
+
+### Commit group profiles
+
+At [`01127de`](https://github.com/shiv-tech/open-source-/commit/01127dec71566e1b0bb8696a5b7734416978da2a), the nine recorded profiles reconciled 540,000 ordered live frames and 630,000 IDs including warm-up against both SQL tables. The [comparison](measurements.md#postgresql-commit-groups) reports all nine schedule results and stage timings. `make review-evidence` rebuilds the expected summaries in memory. The regression tests reject altered timer totals, inconsistent commit counts, unexpected queue limits and changes in published tables. The deployment checks cover the default of 128 and a matching worker and API setting of 512. They reject 0 and 513 in this chart.
+
+### Interpreter matrix before queue tuning
+
+After the pause fix, the [`ab0e298` checkout](https://github.com/shiv-tech/open-source-/commit/ab0e298f0a26249b0c89a3ad0ea442b39c21138b) passed all six default runs. Each core install passed 254 tests with 29 skips. Each all-extras install passed 270 tests with 20 skips. Those runs excluded opt-in performance and infrastructure coverage. Times below are in seconds. The virtual environments, interpreter paths and pytest caches were separate from the full gate.
+
+| Interpreter | Core and development dependencies | All runtime extras |
+| --- | ---: | ---: |
+| CPython 3.12.14 | 51.50 | 69.76 |
+| CPython 3.13.5 | 46.84 | 61.97 |
+| CPython 3.14.10 | 50.59 | 66.68 |
+
 ## Clean-checkout rehearsal
 
-A separate clone of [`d31e8b6`](https://github.com/shiv-tech/open-source-/commit/d31e8b61d1d14df943c4374c62209586304c809b) had the same product source tree. `make install check` with CPython 3.12.14 passed 253 tests with 29 skips in 69.22 seconds. This configuration omits optional packages and opt-in tests. It is distinct from the infrastructure and performance gate.
+A separate clone of [`d31e8b6`](https://github.com/shiv-tech/open-source-/commit/d31e8b61d1d14df943c4374c62209586304c809b) used the registry source tree from `eca8b40`. `make install check` with CPython 3.12.14 passed 253 tests with 29 skips in 69.22 seconds. This configuration omits optional packages and opt-in tests. It is distinct from the infrastructure and performance gate.
 
 With Node 24, Chromium and `make install-all`, `make package verify-package inventory` built the source archive and wheel, passed Twine 7.0.0 strict checks and verified the contents. A fresh environment contained 35 compatible packages including SensorFlow. The installed dashboard displayed live data and the configured alert. The seeded simulation crossed the 4.5 mm/s vibration limit at 4.567 mm/s. Shutdown, replay and restart preserved 984 rows. A separately installed dew point plugin stored three observations. The inventory checks found 35 Python and 12 dashboard components in connected dependency graphs. These are local, unpublished artifacts.
 

@@ -172,6 +172,37 @@ def mixed_schedule():
     }
 
 
+def group_profiles():
+    """The commit study is separate from the earlier cursor comparison."""
+    rows = []
+    for batch in (128, 256, 512):
+        samples = [
+            json.loads((DATA / f"groups/group-{batch}-{i}.json").read_text(encoding="utf-8"))
+            for i in range(1, 4)
+        ]
+        cases = [item["result"] for item in samples]
+        ticks = cases[0]["work"]["samples"]
+        rows.append(
+            {
+                "batch": batch,
+                "commits": samples[0]["stages"]["commit"]["samples"] // ticks,
+                "ticks": ticks * len(cases),
+                "late": sum(item["late_ticks"] for item in cases),
+                "post": median(item["endpoints"]["post"]["p95_ms"] for item in cases),
+                "tick": median(item["work"]["p95_ms"] for item in cases),
+                "destination": median(
+                    item["stages"]["commit"]["total_ms"] / ticks for item in samples
+                ),
+                "journal": median(
+                    (item["stages"]["write"]["total_ms"] + item["stages"]["ack"]["total_ms"])
+                    / ticks
+                    for item in samples
+                ),
+            }
+        )
+    return rows
+
+
 def render() -> str:
     template = Path(__file__).with_name("architecture-report.html").read_text(encoding="utf-8")
     capacity = json.loads((DATA / "capacity.json").read_text(encoding="utf-8"))
@@ -191,6 +222,7 @@ def render() -> str:
                 "capacity": capacity,
                 "observed": scheduled_samples(),
                 "mixed": mixed_schedule(),
+                "groups": group_profiles(),
             },
             allow_nan=False,
         ).replace("<", r"\u003c"),

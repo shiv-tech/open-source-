@@ -12,7 +12,10 @@ ROOT = Path(__file__).resolve().parents[1]
 CHART = ROOT / "infrastructure/kubernetes/sensorflow"
 MONITOR_CRD_DIGEST = "df0799848d7fcb2beb7c58fbb9443f532a472f55ea12935344c5af8737a3ca75"
 INGRESS = "ingress.enabled=true,ingress.host=lab.example.org,ingress.tlsSecret=lab-tls"
-FEATURES = INGRESS + ",caSecret=lab-ca,monitoring.serviceMonitor=true,worker.replicas=3"
+FEATURES = (
+    INGRESS
+    + ",caSecret=lab-ca,monitoring.serviceMonitor=true,worker.replicas=3,kafka.batchSize=512"
+)
 
 
 def render(settings: str = "", *, reject: str = "") -> list[dict]:
@@ -27,7 +30,9 @@ def render(settings: str = "", *, reject: str = "") -> list[dict]:
     return [doc for doc in yaml.safe_load_all(response.stdout) if doc]
 
 
-def validate(documents: list[dict], *, features: bool, workers: int = 2) -> None:
+def validate(
+    documents: list[dict], *, features: bool, workers: int = 2, batch_size: int = 128
+) -> None:
     kinds = [doc["kind"] for doc in documents]
     assert kinds.count("NetworkPolicy") == 3 and kinds.count("Service") == 4
     assert "Secret" not in kinds and "ClusterRole" not in kinds
@@ -92,6 +97,7 @@ def validate(documents: list[dict], *, features: bool, workers: int = 2) -> None
                 env = {v["name"]: v for v in container["env"]}
                 assert env["SENSORFLOW_SIMULATOR_ENABLED"]["value"] == "false"
                 assert env["SENSORFLOW_KAFKA_SECURITY"]["value"] == "SASL_SSL"
+                assert env["SENSORFLOW_BATCH_SIZE"]["value"] == str(batch_size)
                 assert ("SENSORFLOW_KAFKA_CA" in env) == features
                 for key in ("KAFKA_PASSWORD", "REDIS_URL", "DATABASE_URL", "METRICS_TOKEN"):
                     ref = env["SENSORFLOW_" + key]["valueFrom"]["secretKeyRef"]
@@ -138,7 +144,7 @@ def main() -> None:
     subprocess.run(["helm", "lint", "--strict", str(CHART)], check=True)
     base, full = render(), render(FEATURES)
     validate(base, features=False)
-    validate(full, features=True, workers=3)
+    validate(full, features=True, workers=3, batch_size=512)
     validate(
         render("api.replicas=1,worker.replicas=1,dashboard.replicas=1"), features=False, workers=1
     )
@@ -146,6 +152,7 @@ def main() -> None:
     render("worker.replicas=7", reject="partition count")
     render("ingress.enabled=true", reject="TLS secret")
     render("ingress.host=bad/path", reject="DNS name")
+    render("kafka.batchSize=0", reject="batchSize")
     render("kafka.batchSize=513", reject="batchSize")
     if args.service_monitor_crd:
         check_service_monitor(args.service_monitor_crd, full)

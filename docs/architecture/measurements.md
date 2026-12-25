@@ -236,4 +236,60 @@ All nine databases used the same PostgreSQL 17.12 image and durability settings 
 
 On the same revision, the median registry p95 was about 36% lower for the cursor than for the deep offset. History and POST tails remained higher than on the earlier revision with its offset path. Keeping the updated offset path as a comparison reveals a slowdown that a single baseline-to-cursor comparison would obscure. Use a cursor to navigate a large changing registry. An existing client using offsets should be tested on its actual page depths. Three short runs do not isolate the causes of the differences.
 
-**Meeting a rate and meeting a deadline are separate checks.** Across all runs, 532 of 540 ticks finished late. The cursor runs had a median of 998.21 events/s including drain, while 172 of 180 ticks missed the next second. A late first group consumes the following group's time budget. A tick p95 above two seconds can therefore coexist with POST p95 near 1.1 seconds. This setup has no demonstrated margin for uninterrupted 1,000 events/s with those deadlines. Before changing the batch size, profile the per-group journal and SQL time, verify the subscriber queue can absorb the resulting burst and repeat under realistic rule and retention activity.
+**Meeting a rate and meeting a deadline are separate checks.** Across all runs, 532 of 540 ticks finished late. The cursor runs had a median of 998.21 events/s including drain, while 172 of 180 ticks missed the next second. A late first group consumes the following group's time budget. A tick p95 above two seconds can therefore coexist with POST p95 near 1.1 seconds. This setup has no demonstrated margin for uninterrupted 1,000 events/s with those deadlines. The following experiment separates journal and transaction time and checks whether the subscriber queue can absorb a larger burst. Repeating the workload with realistic rule and retention activity remains a site requirement.
+
+
+## PostgreSQL commit groups
+
+How much of a one-second interval goes to the journal, and how much to the destination? The [live queue revision](https://github.com/shiv-tech/open-source-/commit/01127dec71566e1b0bb8696a5b7734416978da2a) made that comparison possible at larger batch sizes. With the old fixed queue, one 256-event transaction dropped 128 live frames even with an empty queue and a subscriber already connected. The updated service allows one configured measurement batch between 128 and 1,024 frames. The default remains 128. [ADR 7](../decisions/0007-admission-and-deployment.md) describes the memory and delivery trade-off.
+
+The new profile reuses the earlier 10,000-sensor, 0.1 Hz fixture with a registry cursor and eight concurrent GETs per POST. It uses a new database and process per run. It rotates the order of the three group sizes. Each 1,000-reading POST produces eight, four or two transactions, including the last partially filled group. The live observer triggers the simultaneous reads on the first frame. A larger group therefore starts reads later in the transaction sequence. The batch size, trigger time and queue bound change together. This study cannot separate their effects.
+
+Use CPython 3.12, the locked environment and an isolated local Docker daemon. Run from a full checkout. The first command starts nine trials and writes new data to a separate directory. The second checks the [archived runs](https://github.com/shiv-tech/open-source-/tree/sensorflow/initial-platform/benchmarks/results/architecture/groups) without starting a database.
+
+```sh
+bash benchmarks/reproduce_groups.sh ../commit-study
+uv run --no-sync python benchmarks/compare_groups.py --check
+```
+
+The tables use medians of three run-level observations except where the individual counts are shown. The 60-second schedule, arrival rates, eight readers, PostgreSQL durability settings and 60,000 timed IDs were the same for every run. CPU and peak RSS cover the Python application, observer and clients together. They exclude the PostgreSQL process. Latencies are in milliseconds.
+
+| Batch | Commits per POST | Stored/s | Late ticks by run | POST | Registry | History | Tick p95 | CPU % | Peak MiB |
+| ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 128 | 8 | 975.47 | 60 / 60 / 60 | 1,130.64 | 191.145 | 305.738 | 2,548.204 | 58.45 | 134.46 |
+| 256 | 4 | 999.99 | 14 / 14 / 9 | 1,025.194 | 194.23 | 311.692 | 1,086.26 | 55.68 | 137.88 |
+| 512 | 2 | 999.99 | 1 / 7 / 5 | 990.772 | 190.832 | 307.786 | 1,012.126 | 54.86 | 143.82 |
+
+At 128 readings per commit, all 180 ticks finished after their scheduled second. At 512, the three counts were 1, 7 and 5, or **13 of 180 late**. Median sampled peak RSS increased by 9.36 MiB. The median POST p95 at 512 was below a second, but the median full-tick p95 still exceeded one second. History latency remained close to 306–308 ms for the two endpoints of this comparison. The result supports trying 512 for a controlled pilot with sufficient memory. Keep 128 as the default. The experiment provides no margin guarantee for a real dashboard or an installation with active alarms.
+
+### Time spent inside the upload
+
+For each run, sum each stage across all the timed groups and divide by 60 POSTs. The cells below are medians of those averages in milliseconds. Validation runs once per POST. Each of the other stages runs once per commit. The ten warm-up uploads are excluded. The time in destination transactions includes connection checkout, SQL reads and locks, domain processing, writes and commit. Client scheduling, HTTP parsing, authorization and gaps between stages are outside these measurements.
+
+| Batch | Registry validation | Journal write | Destination | Journal ack | Local broadcast |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 128 | 29.455 | 40.27 | 809.334 | 15.749 | 8.564 |
+| 256 | 28.791 | 28.921 | 710.846 | 8.073 | 8.235 |
+| 512 | 23.557 | 25.987 | 662.276 | 4.583 | 9.973 |
+
+The destination dominated the measured work. It went from 809.33 to 662.28 ms per upload. Journal writing and acknowledgement together went from 56.37 to 31.09 ms, using the median of the combined totals. These measurements support reducing fixed transaction work before changing durability. SQLite journal synchronization and PostgreSQL synchronous commit stayed enabled.
+
+These four driver timers are **inside** destination time. They include server processing, waiting and driver work. They do not measure server CPU or all SQL statements. Initialization attempts use conflict handling when a state row already exists. Their counts reflect attempts, even when nothing is inserted. In these trials every 1,000-reading POST touched distinct sensor IDs. A hot key or active rule can change the lock and update costs.
+
+| Batch | Insert history | Insert receipts | Initialize state | Update state |
+| ---: | ---: | ---: | ---: | ---: |
+| 128 | 170.712 | 116.412 | 85.039 | 93.132 |
+| 256 | 156.161 | 105.719 | 81.124 | 80.878 |
+| 512 | 141.355 | 94.599 | 81.184 | 72.814 |
+
+### What concurrent readers observed
+
+The profile verified 540,000 timed live frames and reconciled 630,000 IDs including warm-up with both destination tables. All 2,160 registry pages matched the same digest. Each of the 2,160 history GETs returned the latest 50 rows. The newest ID indicated the following committed prefix lengths.
+
+| Batch | History GETs | Readings already committed in N history calls |
+| ---: | ---: | --- |
+| 128 | 720 | 128 in 720 |
+| 256 | 720 | 256 in 720 |
+| 512 | 720 | 512 in 720 |
+
+A larger first commit changes the first visible prefix. Keep stable IDs, preserve the original request through ambiguous completion and consult [batch tuning and rollback](scalability.md#test-a-larger-commit-group). Test actual sockets, different frequencies, slow readers, live relay traffic, hot sensors, backlogs and restarts on the intended host before selecting a site configuration.

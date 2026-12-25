@@ -137,3 +137,39 @@ def test_fleet_schedule_table_matches_the_reconciled_ids_and_commit_times():
         assert "| " + " | ".join(cells) + " |" in report
     verified = sum(row["verified_ids"] for samples in windows for row in samples)
     assert f"{verified:,} submitted event IDs" in report
+
+
+def test_commit_group_profiles_match_published_latency_and_stage_tables():
+    script = COMPARE.with_name("compare_groups.py")
+    subprocess.run([sys.executable, script, "--check"], check=True)
+    source = (ARCHIVE / "groups" / "summary.md").read_text()
+    report = (ROOT / "docs/architecture/measurements.md").read_text()
+    tables = [section for section in source.split("\n\n") if section.startswith("| Batch |")]
+    assert len(tables) == 4
+    for table in tables:
+        assert table.strip() in report
+
+
+def test_commit_groups_reject_missing_frames_and_inconsistent_timing(tmp_path):
+    script = COMPARE.with_name("compare_groups.py")
+    folder = tmp_path / "groups"
+    shutil.copytree(ARCHIVE / "groups", folder)
+    path = folder / "group-512-2.json"
+    original = path.read_text()
+    for fields, value, error in (
+        (("dropped",), 1, "missing IDs, frames or readers"),
+        (("result", "visible_prefix"), {"128": 240}, "invalid committed prefix"),
+        (("stages", "commit", "samples"), 121, "wrong sample count"),
+        (("stages", "insert_receipts", "total_ms"), 1_000_000, "nested stage totals"),
+        (("server", "fsync"), "off", "changed server"),
+    ):
+        run = json.loads(original)
+        selected = run
+        for field in fields[:-1]:
+            selected = selected[field]
+        selected[fields[-1]] = value
+        path.write_text(json.dumps(run))
+        result = subprocess.run(
+            [sys.executable, script, folder], capture_output=True, text=True, check=False
+        )
+        assert result.returncode != 0 and error in result.stderr

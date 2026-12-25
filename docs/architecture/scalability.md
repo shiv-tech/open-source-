@@ -16,6 +16,20 @@ Use the [paired results](measurements.md) to identify the measured constraints a
 
 Larger instances and fast local disks improve vertical capacity without adding coordination. Horizontal replicas add scheduling, memory, connection and network overhead. A Kubernetes Service can distribute new requests across API replicas. Established WebSockets stay with one process until reconnect. Sessions, accounts, sensor configuration and measurement history reside in SQL, so requests do not require session affinity. In-memory limits, live subscribers, simulator clocks and recent performance counters belong to one process. Simulators are disabled in the distributed chart. One API process per journal volume simplifies ownership and recovery.
 
+## Test a larger commit group
+
+Keep the input trace, number of readers, durability settings and storage fixed. Start at the default 128. Run the [commit group comparison](measurements.md#postgresql-commit-groups) before considering 256 or 512. Check the first visible reading and the final response separately. Longer transactions hold sensor locks for longer and can block overlapping writers. A larger group can also delay the first frame. Test hot keys, slow readers and a restart at a group boundary.
+
+An initial way to hold the **pending event count** constant is to reduce `SENSORFLOW_QUEUE_SIZE` in proportion to the change in `SENSORFLOW_BATCH_SIZE`. This arithmetic assumes full batches and a journal limit at least as large as the chosen batch. It excludes active work, clients, the journal and parsed requests.
+
+| Batch size | Pending batches for the same event budget | Maximum events waiting | Measurement slots per subscriber | Commits per 1,000 readings |
+| ---: | ---: | ---: | ---: | ---: |
+| 128 | 1,024 | 131,072 | 128 | 8 |
+| 256 | 512 | 131,072 | 256 | 4 |
+| 512 | 256 | 131,072 | 512 | 2 |
+
+These are planning values. The timed fixture left the pending batch limit at its default and issued a single upload at a time. A smaller queue may reject bursts sooner. Before a rollout compare per-process `sensorflow_queue_depth`, `sensorflow_resident_memory_bytes`, `sensorflow_stream_drops`, `sensorflow_relay_drops_total` and `sensorflow_processing_seconds` histogram tails. A stream drop is distinct from a reading dropped by the late-data policy. Keep SQL receipts and consumer offsets for reconciliation. Revert the settings together if frame gaps, lock waits, memory use, alert lateness or retry time exceed the agreed limits.
+
 ## Consistency and contention
 
 - The committed measurement, receipt, processing state, alert state and outbox mutation share a transaction. PostgreSQL locks sensor and rule rows in stable key order. Repeated writes to one sensor serialize even on different workers. Stable event IDs deduplicate redelivery inside the receipt horizon. Conflicting payloads must have distinct IDs. A reused ID preserves the first accepted observation.

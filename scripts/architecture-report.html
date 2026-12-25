@@ -331,9 +331,12 @@
         background: #627b86;
         border-radius: 4px;
       }
+      #goalbar,
       #newbar {
         background: #047967;
       }
+      #tickbar.caution,
+      #postbar.caution,
       #newbar.caution {
         background: #ab5d13;
       }
@@ -563,10 +566,60 @@
           flex-wrap: wrap;
         }
       }
+      .print-cover {
+        display: none;
+      }
+      @page {
+        size: A4;
+        margin: 18mm 16mm 19mm;
+        @top-left {
+          content: "SENSORFLOW     /     ENGINEERING";
+          font:
+            700 8pt Arial,
+            sans-serif;
+          letter-spacing: 1pt;
+          color: #006859;
+        }
+        @top-right {
+          content: "ARCHITECTURE REVIEW";
+          font:
+            700 8pt Arial,
+            sans-serif;
+          letter-spacing: 1pt;
+          color: #48616a;
+        }
+        @bottom-left {
+          content: "DEVELOPMENT PREVIEW      /      0.1.0.dev0";
+          font:
+            8pt Arial,
+            sans-serif;
+          letter-spacing: 0.7pt;
+          color: #48616a;
+        }
+        @bottom-right {
+          content: counter(page) "   /   " counter(pages);
+          font:
+            700 8.5pt Arial,
+            sans-serif;
+          color: #006859;
+        }
+      }
+      @page :first {
+        @top-left {
+          content: none;
+        }
+        @top-right {
+          content: none;
+        }
+      }
       @media print {
+        html {
+          print-color-adjust: exact;
+        }
         nav,
         header,
         .tool,
+        .observed,
         footer,
         dialog,
         .expand span {
@@ -574,24 +627,54 @@
         }
         article,
         article[hidden],
-        .layout {
+        .layout,
+        .print-cover {
           display: block !important;
         }
-        article + article {
-          break-before: page;
+        .layout {
+          padding: 0;
         }
         .frame {
           width: 100%;
         }
-        body,
-        table {
-          font-size: 10pt;
+        .print-cover {
+          break-after: page;
+        }
+        article + article {
+          break-before: page;
+        }
+        body {
+          font:
+            10pt/1.39 Arial,
+            sans-serif;
+        }
+        p,
+        ol,
+        ul {
+          margin: 7pt 0;
+          max-width: none;
+          widows: 3;
+          orphans: 3;
+        }
+        li + li {
+          margin-top: 5pt;
         }
         h1 {
-          font-size: 24pt;
+          font-size: 23pt;
+          margin: 0 0 13pt;
+          padding: 0 0 9pt;
+          border-bottom: 2pt solid #047967;
         }
         h2 {
-          font-size: 17pt;
+          font-size: 15.5pt;
+          margin: 16pt 0 8pt;
+          padding: 0;
+          border: 0;
+          color: #005647;
+        }
+        h3 {
+          font-size: 12pt;
+          margin: 12pt 0 6pt;
         }
         h1,
         h2,
@@ -599,22 +682,207 @@
           break-after: avoid;
         }
         tr,
-        figure {
+        figure,
+        pre {
           break-inside: avoid;
+        }
+        table {
+          font:
+            9pt/1.32 Arial,
+            sans-serif;
+          font-variant-numeric: tabular-nums;
         }
         th,
         td {
           min-width: 0;
-          padding: 4pt;
+          padding: 4pt 4.5pt;
+          word-break: normal;
+          overflow-wrap: normal;
+        }
+        :is(#review, #evidence, #recovery) th:first-child {
+          min-width: 74pt;
+        }
+        #review tr:has(> :nth-child(4)) th:first-child {
+          min-width: 33pt;
+        }
+        #review tr:has(> :nth-child(4)) th:nth-child(2) {
+          min-width: 61pt;
+        }
+        #review > p:has(> a[href="#tests--paced-fleet-schedules"] + a) {
+          font-size: 9pt;
+          line-height: 1.25;
+        }
+        #review--required-before-wider-deployment {
+          break-before: page;
+        }
+        :is(#review--source-and-responsibility-map, #review--what-matters-first)
+          + .scroll
+          :is(td, th) {
+          padding: 3pt 4pt;
+          line-height: 1.28;
+        }
+        #flow p,
+        #tests .scroll {
+          break-inside: avoid;
+        }
+        :is(#sizing, #recovery, #tests) {
+          line-height: 1.36;
+        }
+        :is(#sizing, #recovery, #tests) .scroll {
+          margin: 7pt 0 9pt;
+        }
+        :is(#replay, #timers, #admission, #registry) {
+          font-size: 9.6pt;
+          line-height: 1.31;
+        }
+        :is(#replay, #timers, #admission, #registry) h1 {
+          font-size: 19pt;
+          margin-bottom: 9pt;
+          padding-bottom: 6pt;
+        }
+        :is(#replay, #timers, #admission, #registry) h2 {
+          font-size: 13pt;
+          margin: 10pt 0 5pt;
+        }
+        :is(#replay, #timers, #admission, #registry) :is(ol, ul, p) {
+          margin: 5pt 0;
+        }
+        :is(#replay, #timers, #admission, #registry) li + li {
+          margin-top: 3pt;
+        }
+        tr:has(> :nth-child(7)) > * {
+          font-size: 8.2pt;
+          padding: 4pt 3pt;
+        }
+        tr:has(> :nth-child(7)) td:not(:first-child) {
+          white-space: nowrap;
+        }
+        thead {
+          break-after: avoid;
+          display: table-header-group;
         }
         .scroll {
           overflow: visible;
+          margin: 9pt 0 12pt;
+          border: 0;
+          border-radius: 0;
+        }
+        pre,
+        pre code {
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
         }
         pre {
-          white-space: pre-wrap;
-          overflow-wrap: break-word;
-          color: #102832;
-          background: #fff;
+          padding: 9pt 10pt;
+          border-left: 2pt solid #44867b;
+          border-radius: 0;
+          color: #153846;
+          background: #f2f7f6;
+          overflow: visible;
+        }
+        code,
+        pre {
+          font: 8.45pt/1.44 var(--mono);
+        }
+        code {
+          padding: 0;
+          background: none;
+          color: #254d53;
+        }
+        a {
+          text-decoration: none;
+          color: #016857;
+        }
+        figure {
+          margin: 10pt 0;
+        }
+        figure .expand {
+          padding: 6pt;
+          border: 1px solid var(--line);
+        }
+        figure img {
+          max-height: 15cm;
+          margin: 0 auto;
+        }
+        .cover-title {
+          color: white;
+          background: #0e2f39;
+          padding: 30pt 28pt;
+          border-top: 5pt solid #39bd9f;
+        }
+        .cover-title .brow {
+          color: #a0e8d6;
+          letter-spacing: 1.3pt;
+          font-size: 9pt;
+        }
+        .cover-brand {
+          display: flex;
+          gap: 10pt;
+          align-items: center;
+        }
+        .cover-title h1 {
+          font-size: 39pt;
+          margin: 18pt 0 12pt;
+          padding: 0;
+          border: 0;
+          line-height: 1.08;
+        }
+        .cover-title p {
+          color: #dceeea;
+          font-size: 12pt;
+          line-height: 1.45;
+          margin: 0;
+        }
+        .print-cover h2 {
+          font-size: 14pt;
+          color: #102f39;
+          margin-top: 21pt;
+        }
+        .print-cover .verdict {
+          font-size: 12pt;
+          line-height: 1.45;
+        }
+        .cover-facts {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 13pt;
+          margin: 15pt 0 24pt;
+        }
+        .cover-facts div {
+          border-top: 2pt solid #4bb79e;
+          padding-top: 6pt;
+        }
+        .cover-facts b {
+          display: block;
+          font-size: 19pt;
+          color: #005647;
+          letter-spacing: -0.5pt;
+        }
+        .cover-facts span {
+          font-size: 9.5pt;
+          color: #39535e;
+        }
+        .chapters {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          column-gap: 16pt;
+        }
+        .chapters a {
+          font-size: 10pt;
+          font-weight: 600;
+          border-top: 1px solid var(--line);
+          padding: 6pt 0;
+        }
+        .chapters span {
+          display: inline-block;
+          width: 22pt;
+          color: #56727b;
+          font-weight: 400;
+        }
+        .print-cover .cover-note {
+          margin-top: 19pt;
+          font-size: 9pt;
+          color: var(--muted);
         }
       }
     </style>
@@ -650,6 +918,71 @@
         ></a>
       </div>
     </header>
+    <section class="frame print-cover" aria-label="Print edition">
+      <div class="cover-title">
+        <div class="cover-brand">
+          <svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true">
+            <rect width="40" height="40" rx="9" fill="#45d3ad" />
+            <path
+              d="M5 21h7l4-11 7 21 4-10h8"
+              fill="none"
+              stroke="#10363e"
+              stroke-width="3.25"
+              stroke-linejoin="round"
+            /></svg
+          ><span class="brow">SensorFlow · December 2026</span>
+        </div>
+        <h1>Architecture review</h1>
+        <p>
+          Delivery guarantees, fleet sizing, measured bottlenecks and an
+          engineering plan for controlled pilots.
+        </p>
+      </div>
+      <h2>Deployment decision</h2>
+      <p class="verdict">
+        Keep the modular service and a single SQL transaction per group. Qualify
+        workload deadlines, storage and recovery on the intended host before
+        promising a production rate.
+      </p>
+      <div class="cover-facts">
+        <div>
+          <b>9 schedules</b
+          ><span>1,000 to 100,000 sensors at 0.1, 1 and 10 Hz</span>
+        </div>
+        <div>
+          <b>3 of 9</b
+          ><span>Schedules met in all three 20-second SQLite trials</span>
+        </div>
+        <div>
+          <b>10,000/s</b><span>Demand from 100,000 sensors at just 0.1 Hz</span>
+        </div>
+      </div>
+      <h2>Inside the review</h2>
+      <div class="chapters">
+        <a href="#review"><span>01</span>Findings and priorities</a>
+        <a href="#tests"><span>02</span>Measured performance</a>
+        <a href="#sizing"><span>03</span>Capacity and recovery model</a>
+        <a href="#flow"><span>04</span>Data flow</a>
+        <a href="#storage"><span>05</span>Storage and upgrades</a>
+        <a href="#recovery"><span>06</span>Failure handling</a>
+        <a href="#evidence"><span>07</span>Verification ledger</a>
+        <a href="#replay"><span>08</span>Replay and leases</a>
+        <a href="#timers"><span>09</span>Rule scheduling</a>
+        <a href="#admission"><span>10</span>Admission and deployment</a>
+        <a href="#registry"><span>11</span>Registry navigation</a>
+        <a href="#review--prioritized-engineering-plan"
+          ><span>→</span>Engineering plan</a
+        >
+      </div>
+      <p class="cover-note">
+        Local synthetic workloads and disposable infrastructure. No field
+        hardware or production failover. Monitoring and advisory alerts only.
+        <a
+          href="https://github.com/shiv-tech/open-source-/tree/sensorflow/initial-platform"
+          >Source, tests and raw measurements on GitHub</a
+        >
+      </p>
+    </section>
     <div class="frame layout">
       <nav aria-label="Review chapters">
         <div class="brow navtitle">In this report</div>
@@ -705,9 +1038,52 @@
             <a href="#tests--reads-during-postgresql-writes"
               >PostgreSQL during writes</a
             >
+            ·
+            <a href="#tests--postgresql-commit-groups"
+              >Batch size and deadlines</a
+            >
             · <a href="#sizing">Explore nine fleet schedules</a>
           </p>
         </div>
+      </div>
+    </template>
+    <template id="group-chart">
+      <div class="tool">
+        <div class="tooltop">
+          <div>
+            <div class="brow">Measured · 10,000 sensors · 0.1&nbsp;Hz</div>
+            <div class="tooltitle">Batch size and deadlines</div>
+          </div>
+          <div class="controls">
+            <label
+              >Readings per commit, up to<select id="groupSize"></select
+            ></label>
+          </div>
+        </div>
+        <div aria-live="polite">
+          <div class="ruler">
+            <span>Deadline</span>
+            <div class="track"><div class="fill" id="goalbar"></div></div>
+            <b>1,000 ms</b>
+          </div>
+          <div class="ruler">
+            <span>POST p95</span>
+            <div class="track"><div class="fill" id="postbar"></div></div>
+            <b id="postTime"></b>
+          </div>
+          <div class="ruler">
+            <span>Tick p95</span>
+            <div class="track"><div class="fill" id="tickbar"></div></div>
+            <b id="tickTime"></b>
+          </div>
+          <div class="hair"><strong id="groupSchedule"></strong></div>
+          <p class="footnote" id="phaseDetail"></p>
+        </div>
+        <p class="footnote">
+          POST timing starts when the client calls the API. Tick timing starts
+          at the scheduled release and includes waiting, eight reads and all
+          1,000 live frames. Times show medians of three runs on one host.
+        </p>
       </div>
     </template>
     <template id="model">
@@ -754,6 +1130,10 @@
           <a href="#tests--reads-during-postgresql-writes"
             >Compare all three methods</a
           >
+          ·
+          <a href="#tests--postgresql-commit-groups"
+            >Check different batch sizes</a
+          >
         </p>
       </div>
     </template>
@@ -765,9 +1145,48 @@
       );
       const find = (id) => document.getElementById(id);
       const format = (value) =>
-        value.toLocaleString("en-US", { maximumFractionDigits: 3 });
+        // Match the Markdown tables before applying locale grouping.
+        Number(value.toFixed(3)).toLocaleString("en-US", {
+          maximumFractionDigits: 3,
+        });
       find("widget-review").append(find("compare").content.cloneNode(true));
       find("widget-sizing").append(find("model").content.cloneNode(true));
+      find("tests--postgresql-commit-groups").after(
+        find("group-chart").content.cloneNode(true),
+      );
+      const sizes = find("groupSize");
+      for (const row of model.groups)
+        sizes.add(new Option(format(row.batch), String(row.batch)));
+      const groupScale = Math.max(
+        1000,
+        ...model.groups.flatMap((row) => [row.post, row.tick]),
+      );
+      find("goalbar").style.width = (1000 / groupScale) * 100 + "%";
+      function showGroup() {
+        const row = model.groups[sizes.selectedIndex];
+        for (const name of ["post", "tick"]) {
+          const ms = row[name];
+          const bar = find(name + "bar");
+          bar.style.width = (ms / groupScale) * 100 + "%";
+          bar.classList.toggle("caution", ms > 1000);
+          find(name + "Time").textContent = format(ms) + " ms";
+        }
+        find("groupSchedule").textContent =
+          format(row.late) +
+          " of " +
+          format(row.ticks) +
+          " ticks finished late";
+        find("phaseDetail").textContent =
+          "Each 1,000-reading POST needed " +
+          row.commits +
+          " commits. Per upload, destination transactions averaged " +
+          format(row.destination) +
+          " ms and journal writes and acknowledgements averaged " +
+          format(row.journal) +
+          " ms.";
+      }
+      sizes.addEventListener("change", showGroup);
+      showGroup();
       const picker = find("benchmark");
       for (const item of model.plots) picker.add(new Option(item.label));
       function compare() {

@@ -44,8 +44,30 @@ const cursorLateness = await Promise.all(
     return JSON.parse(raw).result.late_ticks;
   }),
 );
+const profiles = new Map();
+for (const limit of [128, 256, 512]) {
+  const trials = await Promise.all(
+    [1, 2, 3].map(async (n) => {
+      const raw = await readFile(
+        new URL(
+          "benchmarks/results/architecture/groups/group-" +
+            limit +
+            "-" +
+            n +
+            ".json",
+          root,
+        ),
+        "utf8",
+      );
+      return JSON.parse(raw);
+    }),
+  );
+  profiles.set(limit, trials);
+}
 const format = (value) =>
-  value.toLocaleString("en-US", { maximumFractionDigits: 3 });
+  Number(value.toFixed(3)).toLocaleString("en-US", {
+    maximumFractionDigits: 3,
+  });
 const browser = await chromium.launch({
   executablePath:
     process.env.CHROMIUM_PATH ??
@@ -153,6 +175,65 @@ try {
         await expect(page.locator("#runs")).toContainText("120");
         await expect(page.locator("#newval")).toHaveText("140 ms");
       }
+      if (id === "tests") {
+        const sizes = page.locator("#groupSize");
+        for (const [batch, trials] of profiles) {
+          await sizes.selectOption(String(batch));
+          const middle = (fn) => trials.map(fn).sort((a, b) => a - b)[1];
+          const late = trials.reduce(
+            (total, trial) => total + trial.result.late_ticks,
+            0,
+          );
+          await expect(page.locator("#groupSchedule")).toHaveText(
+            late + " of 180 ticks finished late",
+          );
+          await expect(page.locator("#postTime")).toHaveText(
+            format(middle((t) => t.result.endpoints.post.p95_ms)) + " ms",
+          );
+          await expect(page.locator("#tickTime")).toHaveText(
+            format(middle((t) => t.result.work.p95_ms)) + " ms",
+          );
+          const row = page
+            .locator("#tests--postgresql-commit-groups ~ .scroll")
+            .first()
+            .locator("tbody tr")
+            .filter({
+              has: page.getByRole("cell", { name: String(batch), exact: true }),
+            });
+          const cells = await row.getByRole("cell").allTextContents();
+          await expect(page.locator("#postTime")).toHaveText(cells[4] + " ms");
+          await expect(page.locator("#tickTime")).toHaveText(cells[7] + " ms");
+          const detail = page.locator("#phaseDetail");
+          await expect(detail).toContainText(
+            Math.ceil(1000 / batch) + " commits",
+          );
+          await expect(detail).toContainText(
+            format(middle((t) => t.stages.commit.total_ms / 60)) + " ms",
+          );
+          await expect(detail).toContainText(
+            format(
+              middle(
+                (t) => (t.stages.write.total_ms + t.stages.ack.total_ms) / 60,
+              ),
+            ) + " ms",
+          );
+          for (const stage of ["post", "tick"]) {
+            const time = middle((t) =>
+              stage === "post"
+                ? t.result.endpoints.post.p95_ms
+                : t.result.work.p95_ms,
+            );
+            const bar = page.locator("#" + stage + "bar");
+            expect(
+              await bar.evaluate((node) => node.classList.contains("caution")),
+            ).toBe(time > 1000);
+          }
+        }
+        await page
+          .locator("#tests--postgresql-commit-groups")
+          .evaluate((node) => node.scrollIntoView());
+        await snapshot(width, "groups");
+      }
       if (id === "sizing") {
         for (const row of matrix.scenarios) {
           await page.locator("#fleet").selectOption(String(row.Sensors));
@@ -216,7 +297,7 @@ try {
   }
   expect([...errors]).toEqual([]);
   console.log(
-    "Verified 11 chapters, 6 comparisons, 9 workload estimates and measured schedules, and",
+    "Verified 11 chapters, 6 comparisons, 3 PostgreSQL batch sizes, 9 workload estimates and measured schedules, and",
     structure.images.length,
     "diagrams offline at three widths. Automated WCAG A/AA checks passed on desktop.",
   );
