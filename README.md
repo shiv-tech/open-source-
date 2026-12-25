@@ -11,14 +11,14 @@ Instrumentation teams, developers, researchers and engineering students often ne
 
 ## Five-minute quickstart
 
-Use Python 3.12, [uv](https://docs.astral.sh/uv/) and Node.js 24 with npm for a source build. Use the development branch to get the complete source. If you already extracted the source ZIP, enter its `SensorFlow` directory and skip the clone step.
+Use Python 3.12, [uv](https://docs.astral.sh/uv/) and Node.js 24 with npm for a source build. The complete project is on `main`. If you already extracted the source ZIP, enter its `SensorFlow` directory and skip the clone step.
 
 ```sh
-git clone --branch sensorflow/initial-platform https://github.com/shiv-tech/open-source-.git SensorFlow
+git clone https://github.com/shiv-tech/open-source-.git SensorFlow
 cd SensorFlow
 ```
 
-If you received the offline Git bundle, use `git clone -b sensorflow/initial-platform SensorFlow.bundle SensorFlow` in place of the HTTPS clone. Build and run the dashboard from the checkout.
+For an offline Git bundle, check `git bundle list-heads SensorFlow.bundle` and clone its listed branch. The original architecture kit contains `sensorflow/initial-platform`. Build and run the dashboard from the checkout.
 
 ```sh
 uv sync --locked --no-dev

@@ -1,6 +1,11 @@
 # Implementation and verification ledger
 
-The source repository at `b667d677d7dcb7a5d78ca072988955b881c19062` contained only a two-line naming placeholder in README.md. There were no repository instructions, implementations, licenses, dependencies or workflows to migrate. Development uses `sensorflow/initial-platform`. The branch incorporates the later `main` title edit at `ce59ae5`. Its `open-source-project` placeholder is now named SensorFlow.
+The source repository at `b667d677d7dcb7a5d78ca072988955b881c19062` contained only a two-line naming placeholder in README.md. There were no repository instructions, implementations, licenses, dependencies or workflows to migrate. Initial development used `sensorflow/initial-platform`. The branch incorporates the later `main` title edit at `ce59ae5`. Its `open-source-project` placeholder is now named SensorFlow.
+
+## Maintenance on main
+
+- Fast-forwarded `main` from `ce59ae5` to `2443be1` with all 34 commits and 440 files. Verified identical trees and updated the source installation commands. The feature branch and earlier kit still identify the review snapshot.
+- The initial [GitHub verification](https://github.com/shiv-tech/open-source-/actions/runs/51800739902) passed nine jobs and failed package verification. The runner's styled help split the two dashes of `--help`. The new subprocess regression failed with `GITHUB_ACTIONS=true` before the fix and passed after stripping terminal style sequences from captured help. JSON and other CLI output are unchanged.
 
 ## Architecture review
 

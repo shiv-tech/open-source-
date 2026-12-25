@@ -3,6 +3,7 @@
 import csv
 import json
 import os
+import re
 import signal
 import socket
 import subprocess
@@ -26,7 +27,10 @@ HTTP = build_opener(ProxyHandler({}))
 
 
 def cli(*args: str) -> str:
-    return subprocess.check_output([str(CLI), *args], text=True, timeout=40)
+    output = subprocess.check_output([str(CLI), *args], text=True, timeout=40)
+    # Typer can style the two dashes separately on GitHub runners. Compare
+    # visible help text and leave JSON or other machine-readable output intact.
+    return re.sub(r"\x1b\[[0-9;]*m", "", output) if "--help" in args else output
 
 
 def request(origin: str, path: str, body: dict | None = None) -> bytes:
@@ -73,7 +77,7 @@ def main() -> None:
     assert version("sensorflow-industrial") in cli("version")
     assert "SENSORFLOW" in cli("--help").upper()
     for command in ("demo", "serve", "export", "init", "worker", "replay"):
-        assert "--help" in cli(command, "--help")
+        assert "--help" in cli(command, "--help"), command
     assert "Dashboard built" in cli("doctor")
     for optional in (
         "sklearn",

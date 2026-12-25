@@ -83,10 +83,10 @@ uv run --no-project sensorflow demo
 
 For a disconnected Linux x86-64 workstation with glibc and CPython 3.12, extract the offline ZIP. Inside `SensorFlow-offline/`, verify `SHA256SUMS`, then use the [offline instructions](docs/reference/offline.md). The kit includes the dependency wheels. The target still needs Python with `venv` and `ensurepip`.
 
-For a source checkout with full history, clone the GitHub development branch. The local review bundle also works with `git clone -b sensorflow/initial-platform SensorFlow.bundle SensorFlow`. For the extracted source ZIP, enter its `SensorFlow` directory and start at `uv sync`. Use Node 24 for the dashboard build.
+For a source checkout with full history, clone `main`. For the original architecture review bundle, use `git clone -b sensorflow/initial-platform SensorFlow.bundle SensorFlow`. For the extracted source ZIP, enter its `SensorFlow` directory and start at `uv sync`. Use Node 24 for the dashboard build.
 
 ```sh
-git clone --branch sensorflow/initial-platform https://github.com/shiv-tech/open-source-.git SensorFlow
+git clone https://github.com/shiv-tech/open-source-.git SensorFlow
 cd SensorFlow
 uv sync --locked --no-dev
 npm --prefix apps/dashboard ci --ignore-scripts
