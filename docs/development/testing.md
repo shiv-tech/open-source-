@@ -40,6 +40,8 @@ Run these on a trusted, isolated local Docker daemon. On a space-limited machine
 
 `make full-test` combines the default, optional, infrastructure and performance cases and measures branch and statement coverage for all of `sensorflow`. Coverage below 85% fails the command. Inspect `coverage.xml` and missing paths in the terminal report. `make coverage` applies the same threshold without the infrastructure or load flags and may need optional libraries to reach it. A skipped integration test provides no evidence for that integration. Integration tests exercise CLI configuration failures and check that interrupted mock notification delivery leaves timed offline checks running.
 
+For changes to migration, journal or replay behavior, use `make review-upgrade` in a full Git checkout. This separate [cross-version check](https://github.com/shiv-tech/open-source-/blob/sensorflow/initial-platform/benchmarks/README.md#sqlite-upgrade-and-recovery) runs old and new application code against private SQLite copies. The standard tests remain usable from a shallow clone.
+
 ## Browser and component tests
 
 ```sh

@@ -17,7 +17,8 @@ Baseline `7190ef7062763fd7fc2864a6d37d39f0b039e494` and measured implementation 
 9. Reproduced 128 missing live frames when one configured 256-reading group committed to an empty subscriber queue. Added a bounded measurement queue that follows batch size up to 1,024 frames. Verified ordered authenticated WebSocket delivery, slow-reader overflow, tenant isolation and a quick PostgreSQL profile with 512 readings per commit.
 10. Profiled [128, 256 and 512 readings per commit](benchmarks/results/architecture/groups/summary.md) against separate local PostgreSQL databases. The nine trials reconciled all 540,000 timed frames. The corresponding deadline misses were 180, 37 and 13 per 180 ticks. Default sizing stays at 128. Documented the change in read timing and memory cost.
 11. Added [interactive](reports/SensorFlow-architecture-review.html) and [printable](reports/SensorFlow-architecture-review.pdf) reviews with reproducible evidence checks, offline diagrams and links to the priority register.
-12. Local application and packaging checks are recorded in the linked ledger. Live failover, external notifications, site SLOs and operational deployments remain independent acceptance decisions.
+12. Added the [cross-version SQLite rehearsal](benchmarks/README.md#sqlite-upgrade-and-recovery). The small regression used actual `7190ef7` code, checked the original fields of all 19 tables through migration and rollback, restored a matching journal, and reconciled all 641 final IDs. The independent `make full-test` run on the queue update passed 300 tests with 96.61% combined coverage.
+13. Local application and packaging checks are recorded in the linked ledger. Live failover, external notifications, site SLOs and operational deployments remain independent acceptance decisions.
 
 ## Verification log
 

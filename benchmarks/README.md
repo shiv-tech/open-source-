@@ -106,6 +106,20 @@ Timers cover the admission registry check once per request and journal write, de
 
 The first frame launches the reads. Larger groups move that point later, change how much work remains and increase the queue bound. Keep the identity check and monitor the trade-offs in selectivity, latency, retry scope, memory and deadline misses. This test uses an in-process subscriber. A separate authenticated socket regression exercises the actual WebSocket endpoint.
 
+## SQLite upgrade and recovery
+
+From a full trusted Git checkout with `make install-all` and no `SENSORFLOW_*` environment settings, use `make review-upgrade` for a small regression or run the complete fixture below. The output is JSON. This drill runs code from the local `7190ef7` Git object in a separate interpreter. A shallow clone or a source archive may lack that commit. Use the supplied Git bundle or a full clone. Both versions use the checkout's locked dependencies.
+
+```sh
+uv run --no-sync python benchmarks/upgrade.py
+```
+
+In a private temporary directory, create 10,000 simulated sensors and 100,000 measurements with schema `0001`. The small case uses 256 sensors and 512 measurements. One sensor has a static threshold detector, a sustained high episode, an offline rule and a disabled rule. Preserve three journal entries. One represents an ambiguous acknowledgement after a commit. One has never reached the database. The last requires an explicit retry.
+
+Snapshot the quiescent SQLite database and journal. Initialize the updated code, verify the new indexes and timer candidates, downgrade SQL to `0001` and check that the added structures are gone. Set that test pair aside. Restore both snapshots to the original location before opening them with the old binary. Upgrade again. Compare every original field in primary key order across all application tables at each transition. Check the original journal fields before recovery. Reconcile replay, manual retry, alert escalation, repeat ticks and pending mock notifications. Check every final measurement and receipt ID against the source sequence. A mismatch fails the command.
+
+The four elapsed times describe one local run. Backup and restore include two snapshot utility invocations and their integrity checks. First upgrade includes application SQL and journal initialization. Downgrade only covers Alembic SQL rollback. Timers exclude seeding, detailed field comparisons and subsequent replay. There is no throughput threshold or downtime target. Run the same checks on a separate replica with representative data, WAL and backup storage before a real upgrade.
+
 ## Earlier local exercises
 
 From the repository root, use a quiet machine with local disk space. All database paths and ports in the harness are temporary. The server only accepts connections on loopback. The authenticated workload creates a random credential for each run. No real sensor or customer dataset is used.

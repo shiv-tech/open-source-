@@ -14,6 +14,7 @@ The first local development preview starts from the repository's naming placehol
 - Add a [printable review](reports/SensorFlow-architecture-review.pdf) and [compare PostgreSQL commit groups](docs/architecture/measurements.md#postgresql-commit-groups) using matched event IDs, live frames, stage timings and concurrent reads.
 - Size live measurement queues for an individual configured batch up to 1,024 frames. The default stays at 128. Large batches can retain more data per listener. See [ADR 7](docs/decisions/0007-admission-and-deployment.md).
 - Verify an admitted simulated tick can commit after a pause response. Wait for that tick before checking journal rollback, database deltas or the first live frame in demo tests.
+- Rehearse [SQLite upgrade, rollback and recovery](benchmarks/README.md#sqlite-upgrade-and-recovery) with separate application revisions, matching backups and a journal containing duplicate, pending and held events.
 - Exercise [process exits](docs/architecture/failure-handling.md#rehearse-a-process-exit-at-the-commit-boundary) inside the destination transaction and after commit with temporary WAL files and a one-entry journal.
 - Report retryable 503 for exhausted or busy journal storage and local replay staging failure. Keep the original event IDs across retries, including cases where SQL committed before cleanup failed.
 - Page and search the device and sensor registries beyond the first 5,000 rows. Preserve offset clients. Fetch sensor-specific history, mark limited summaries and select only needed measurement columns.

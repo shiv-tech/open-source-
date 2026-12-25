@@ -71,7 +71,7 @@ e2e:
 demo:
 	$(RUN) sensorflow demo
 
-.PHONY: diagrams docs manual-test review-evidence architecture-report review-test review-pdf contract audit docker-images compose-test chart terraform
+.PHONY: diagrams docs manual-test review-evidence review-upgrade architecture-report review-test review-pdf contract audit docker-images compose-test chart terraform
 diagrams:
 	$(DIAGRAMS) ci --ignore-scripts
 	$(DIAGRAMS) run render -- --check
@@ -94,6 +94,9 @@ review-evidence:
 	$(RUN) python benchmarks/compare_mixed.py --check
 	$(RUN) python benchmarks/compare_groups.py --check
 	$(RUN) python benchmarks/compare_sampling.py --check
+
+review-upgrade:
+	$(RUN) python benchmarks/upgrade.py --quick
 
 architecture-report: review-evidence
 	$(RUN) python scripts/export_architecture.py
