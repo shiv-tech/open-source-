@@ -979,6 +979,12 @@
         "title": "Receipt",
         "type": "object"
       },
+      "RegistrySearch": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+        "type": "string"
+      },
       "Role": {
         "enum": [
           "administrator",
@@ -3032,6 +3038,7 @@
     },
     "/api/v1/devices": {
       "get": {
+        "description": "Page in ID order. Use the last ID as after, omitting offset. Search is literal.",
         "operationId": "devices_api_v1_devices_get",
         "parameters": [
           {
@@ -3056,6 +3063,54 @@
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "device_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Identifier"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Device Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Identifier"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/RegistrySearch"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
             }
           }
         ],
@@ -5224,6 +5279,7 @@
     },
     "/api/v1/sensors": {
       "get": {
+        "description": "Page in ID order. Use the last ID as after, omitting offset. Search is literal.",
         "operationId": "sensors_api_v1_sensors_get",
         "parameters": [
           {
@@ -5264,6 +5320,38 @@
                 }
               ],
               "title": "Device Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Identifier"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/RegistrySearch"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
             }
           }
         ],

@@ -6,7 +6,18 @@ from datetime import datetime
 from itertools import batched
 from typing import Any, Literal
 
-from sqlalchemy import Connection, Engine, Table, create_engine, event, func, insert, select, text
+from sqlalchemy import (
+    Connection,
+    Engine,
+    RowMapping,
+    Table,
+    create_engine,
+    event,
+    func,
+    insert,
+    select,
+    text,
+)
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sl_insert
 from sqlalchemy.pool import StaticPool
@@ -61,7 +72,7 @@ def add_once(conn: Connection, table: Table, rows: Sequence[Row], key: str) -> s
     return set(result.scalars())
 
 
-def row_to_reading(row: Mapping[str, Any]) -> Reading:
+def row_to_reading(row: Mapping[str, Any] | RowMapping) -> Reading:
     return Reading(
         raw=SensorEvent.model_validate(row["raw_event"]),
         value=row["value"],
@@ -141,18 +152,33 @@ class Database:
                     if any(saved[item["id"]] != item for item in entries):
                         raise ValueError(f"conflicting {table.name} registration")
 
-    def list_devices(self, org: str, *, limit: int | None = None, offset: int = 0) -> list[Device]:
+    def list_devices(
+        self,
+        org: str,
+        *,
+        device_id: str | None = None,
+        search: str | None = None,
+        after: str | None = None,
+        limit: int | None = None,
+        offset: int = 0,
+    ) -> list[Device]:
+        d = devices.c
+        query = select(d.id, d.name, d.location, d.simulated).where(d.org_id == org)
+        if device_id is not None:
+            query = query.where(d.id == device_id)
+        if search:
+            query = query.where(
+                d.id.icontains(search, autoescape=True)
+                | d.name.icontains(search, autoescape=True)
+                | d.location.icontains(search, autoescape=True)
+            )
+        if after is not None:
+            if offset:
+                raise ValueError("Choose either after or offset")
+            query = query.where(d.id > after)
         with self.engine.connect() as conn:
-            return [
-                Device.model_validate({k: v for k, v in row.items() if k != "org_id"})
-                for row in conn.execute(
-                    select(devices)
-                    .where(devices.c.org_id == org)
-                    .order_by(devices.c.id)
-                    .limit(limit)
-                    .offset(offset)
-                ).mappings()
-            ]
+            rows = conn.execute(query.order_by(d.id).limit(limit).offset(offset))
+            return [Device.model_validate(row) for row in rows.mappings()]
 
     def list_sensors(
         self,
@@ -160,21 +186,32 @@ class Database:
         *,
         device_id: str | None = None,
         sensor_id: str | None = None,
+        search: str | None = None,
+        after: str | None = None,
         limit: int | None = None,
         offset: int = 0,
     ) -> list[SensorDefinition]:
-        query = select(sensors).where(sensors.c.org_id == org)
+        s = sensors.c
+        query = select(s.id, s.device_id, s.name, s.sensor_type, s.unit, s.interval).where(
+            s.org_id == org
+        )
         if device_id is not None:
-            query = query.where(sensors.c.device_id == device_id)
+            query = query.where(s.device_id == device_id)
         if sensor_id is not None:
-            query = query.where(sensors.c.id == sensor_id)
+            query = query.where(s.id == sensor_id)
+        if search:
+            query = query.where(
+                s.id.icontains(search, autoescape=True)
+                | s.name.icontains(search, autoescape=True)
+                | s.device_id.icontains(search, autoescape=True)
+            )
+        if after is not None:
+            if offset:
+                raise ValueError("Choose either after or offset")
+            query = query.where(s.id > after)
         with self.engine.connect() as conn:
-            return [
-                SensorDefinition.model_validate({k: v for k, v in row.items() if k != "org_id"})
-                for row in conn.execute(
-                    query.order_by(sensors.c.id).limit(limit).offset(offset)
-                ).mappings()
-            ]
+            rows = conn.execute(query.order_by(s.id).limit(limit).offset(offset))
+            return [SensorDefinition.model_validate(row) for row in rows.mappings()]
 
     def sensor(self, org: str, sensor_id: str) -> SensorDefinition | None:
         matches = self.list_sensors(org, sensor_id=sensor_id, limit=1)
@@ -233,7 +270,18 @@ class Database:
         anomalies: bool = False,
     ) -> list[Reading]:
         m = measurements.c
-        query = select(measurements).where(m.org_id == org)
+        # Only hydrate fields consumed by row_to_reading. The original event
+        # already includes the indexed timestamp, device, sequence and quality.
+        query = select(
+            m.raw_event,
+            m.value,
+            m.unit,
+            m.late,
+            m.pipeline,
+            m.lineage,
+            m.anomaly_score,
+            m.explanation,
+        ).where(m.org_id == org)
         if sensor_id is not None:
             query = query.where(m.sensor_id == sensor_id)
         if start:
@@ -246,7 +294,7 @@ class Database:
         query = query.order_by(*(k.desc() if order == "desc" else k.asc() for k in keys))
         with self.engine.connect() as conn:
             return [
-                row_to_reading(dict(row))
+                row_to_reading(row)
                 for row in conn.execute(query.limit(limit).offset(offset)).mappings()
             ]
 

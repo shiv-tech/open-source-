@@ -81,3 +81,33 @@ def test_postgres_concurrency_benchmark():
     for case in data["results"]:
         assert case["samples"] == 12 and case["anomaly_plan"]["nodes"]
         assert case["p50_ms"] <= case["p95_ms"] <= case["p99_ms"]
+
+
+@pytest.mark.performance
+def test_reader_stage_counts_and_response_signatures():
+    path = Path(__file__).resolve().parents[2] / "benchmarks" / "reader_probe.py"
+    actual = json.loads(subprocess.check_output([sys.executable, str(path), "--quick"], timeout=90))
+    total = 3 * actual["cycles_per_client"] * actual["result"]["clients"]
+    assert actual["result"]["requests"] == actual["stages"]["authenticate"]["samples"] == total
+    assert actual["stages"]["connect"]["samples"] >= total
+    assert actual["loop_delay_over_10ms"]["samples"] > 0
+    assert actual["endpoints"].keys() == actual["response_sha256"].keys()
+    for key, case in actual["endpoints"].items():
+        assert case["samples"] == total // 3
+        assert case["p50_ms"] <= case["p95_ms"] <= case["p99_ms"]
+        assert len(actual["response_sha256"][key]) == 64
+
+
+@pytest.mark.performance
+def test_registry_cursor_plan_and_probe():
+    path = Path(__file__).resolve().parents[2] / "benchmarks" / "registry.py"
+    data = json.loads(subprocess.check_output([sys.executable, str(path), "--quick"], timeout=90))
+    case = data["cases"][0]
+    assert case["sensors"] == 1000 and case["offset"] == 900
+    offset, after, search = case["results"]
+    assert offset["row_count"] == after["row_count"] == 51
+    assert search["row_count"] == 0
+    assert all(item["samples"] == 3 for item in case["results"])
+    assert any("id>?" in node for node in after["plan"])
+    assert not any("TEMP B-TREE" in node for node in after["plan"])
+    assert 0 < after["vm_steps_approx"] < offset["vm_steps_approx"]

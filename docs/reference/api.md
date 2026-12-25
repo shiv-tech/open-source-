@@ -85,7 +85,7 @@ An API key cannot administer keys. It inherits the user's organization and permi
 | --- | --- |
 | `/health`, `/readiness` | Public GET liveness for ingestion and maintenance tasks, and readiness for the direct path including SQL. |
 | `/auth/me`, `/users`, `/keys`, `/audit` | Current identity, user management, key metadata or revocation and audit history. Key issuance returns the secret once. |
-| `/devices`, `/sensors` | GET ordered registries or POST a definition. A sensor references an existing device. Filter sensors by `device_id`. |
+| `/devices`, `/sensors` | GET ordered registries or POST a definition. A sensor references an existing device. Filter either registry by exact `device_id`. See [registry pagination](#registry-pagination). |
 | `/sensors/{id}`, `/sensors/{id}/latest` | GET a definition or the most recent reading. The optional latest cache has a two-second TTL. |
 | `/measurements`, `/measurements/batch` | GET history or POST one event. The batch POST accepts an array of 1–1,000 events and returns counts. |
 | `/stream` | POST one registered event with an explicit ID when Kafka is enabled. HTTP 202 indicates broker acknowledgement. |
@@ -100,6 +100,21 @@ An API key cannot administer keys. It inherits the user's organization and permi
 | `/system/metrics` | GET current workspace statistics. The process-wide Prometheus endpoint is at absolute path `/metrics`. |
 
 Use `limit` and `offset` for paginated resources. The history limit defaults to 100 and caps at 5,000. Use an inclusive aware `start` and exclusive `end`. Timestamp and event ID stabilize ordering. Paging over a moving result can miss or repeat records. Pin a time interval and reconcile by ID. Exports return `X-Row-Count`. See [data flow](../architecture/data-flow.md) for batch boundaries.
+
+### Registry pagination
+
+`GET /api/v1/devices` and `GET /api/v1/sensors` accept `limit` (default 100, maximum 5,000), `offset`, `device_id`, `after` and `search`. The response remains an array ordered by ID in the database. Each call uses the current organization and read permission. Unauthenticated requests to a protected service receive 401. Invalid filters receive a 422 error with a request ID.
+
+For a large registry, request the first page, pass its last ID as `after` on the next request and repeat until an empty page or fewer than `limit` results. The ID is exclusive. Preserve the same device and search filters. Combining `after` with a nonzero `offset` returns 422. A registration inserted behind the cursor appears on the next traversal. Pages have no shared snapshot.
+
+`search` accepts 1–128 characters without ASCII control characters. Each match is a literal substring of an ID, name, sensor's device ID or device location. The database controls case folding. Percent, underscore and slash are literal characters. Substring queries can scan a tenant. Use the exact device filter or a known sensor's detail path when possible.
+
+```sh
+curl -fsSG http://127.0.0.1:8765/api/v1/sensors --data-urlencode 'limit=25' --data-urlencode 'search=motor'
+curl -fsSG http://127.0.0.1:8765/api/v1/sensors --data-urlencode 'limit=25' --data-urlencode 'after=motor-temp' --data-urlencode 'search=motor'
+```
+
+### Admission and recovery
 
 The upload guard counts actual bytes, including chunked transfers. Each measurement or replay request may use up to 4 MiB. Other mutations may use 64 KiB. A single oversized request receives 413. If concurrent uploads consume the shared raw-byte budget (16 MiB per app by default), a new chunk can receive 503 with `Retry-After: 1` before the handler runs. Back off with jitter. The guard runs before authentication for login, session and bearer requests. It preserves the existing error envelope and permissions. Configure proxy connection and idle time limits separately. Parsed objects, network buffers, handlers, exports and the ingestion queue need additional memory.
 

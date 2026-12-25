@@ -65,11 +65,17 @@ export function csrf() {
     .find((val) => val.startsWith("sf_csrf="));
   return { "X-CSRF-Token": cookie?.slice("sf_csrf=".length) ?? "" };
 }
-export async function request<T>(path: string, body?: unknown): Promise<T> {
+export async function request<T>(
+  path: string,
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
   const response = await fetch(
     "/api/v1/" + path,
     body === undefined
-      ? {}
+      ? signal
+        ? { signal }
+        : {}
       : {
           method: "POST",
           headers: { "Content-Type": "application/json", ...csrf() },
@@ -129,13 +135,20 @@ export function bySensor(rows: Reading[]) {
   return result;
 }
 
+export const registryLimit = 5000;
 const recentPath = "measurements?limit=1200";
 
 export function usePlant(refresh: number, user: User) {
   const client = useQueryClient();
   const [connected, setConnected] = useState(false);
-  const devices = useResource<Device[]>("devices?limit=5000", 30000);
-  const sensors = useResource<Sensor[]>("sensors?limit=5000", 30000);
+  const devices = useResource<Device[]>(
+    "devices?limit=" + registryLimit,
+    30000,
+  );
+  const sensors = useResource<Sensor[]>(
+    "sensors?limit=" + registryLimit,
+    30000,
+  );
   const metrics = useResource<Metrics>("system/metrics", 5000);
   const alerts = useResource<Episode[]>("alerts?status=open&limit=100", 5000);
   const simulator = useResource<Simulator>("simulator", 5000);

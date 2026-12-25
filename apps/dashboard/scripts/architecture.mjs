@@ -68,7 +68,7 @@ try {
   expect(structure.plots.length).toBe(6);
   expect(matrix.scenarios.length).toBe(9);
   const nav = page.locator("nav a");
-  expect(await nav.count()).toBe(11);
+  expect(await nav.count()).toBe(12);
   const screenshots = process.env.REVIEW_SCREENSHOTS;
   const snapshot = async (width, name) => {
     if (screenshots)
@@ -159,12 +159,12 @@ try {
       }
     }
     await page.locator("footer a").click();
-    await expect(page.locator("#admission")).toBeVisible();
+    await expect(page.locator("#registry")).toBeVisible();
     await expect(page.locator("header")).toBeInViewport();
   }
   expect([...errors]).toEqual([]);
   console.log(
-    "Verified 10 chapters, 6 comparisons, 9 workload estimates and",
+    "Verified 11 chapters, 6 comparisons, 9 workload estimates and",
     structure.images.length,
     "diagrams offline at three widths. Automated WCAG A/AA checks passed on desktop.",
   );

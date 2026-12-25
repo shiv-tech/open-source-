@@ -167,6 +167,10 @@ export function RegistryForm({
                   <label>
                     Device
                     <select name="device" defaultValue={device}>
+                      {device &&
+                        !plant.devices.some((d) => d.id === device) && (
+                          <option value={device}>{device}</option>
+                        )}
                       {plant.devices.map((d) => (
                         <option key={d.id} value={d.id}>
                           {d.name}

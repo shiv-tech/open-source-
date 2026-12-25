@@ -27,7 +27,14 @@ import {
   Settings,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { clock, request, ApiError, usePlant, type Plant } from "./api";
+import {
+  clock,
+  request,
+  registryLimit,
+  ApiError,
+  usePlant,
+  type Plant,
+} from "./api";
 import { Login } from "./Forms";
 import { SystemPage, UsersPage, SettingsPage } from "./Operations";
 import { LivePage, HistoryPage, SignalsPage } from "./Analysis";
@@ -189,10 +196,16 @@ function Workspace({ user }: { user: User }) {
   }, [menu]);
   const plant = usePlant(refresh, user);
   const simulated = plant.devices.filter((d) => d.simulated).length;
-  const source =
-    user.demo || simulated === plant.devices.length
-      ? "Simulated"
-      : "Mixed sources";
+  const capped =
+    plant.devices.length >= registryLimit ||
+    plant.sensors.length >= registryLimit;
+  const source = user.demo
+    ? "Simulated"
+    : plant.devices.length >= registryLimit
+      ? "Partial inventory"
+      : plant.devices.length > 0 && simulated === plant.devices.length
+        ? "Simulated"
+        : "Mixed sources";
   useEffect(() => {
     const change = () => {
       navigate(location.hash.slice(1));
@@ -373,6 +386,20 @@ function Workspace({ user }: { user: User }) {
         </header>
         <Palette value={dark ? graphite : daylight}>
           <main id="content" tabIndex={-1}>
+            {capped && (
+              <p className="inventory-note">
+                Overview and selectors show up to 5,000 entries per list. Search
+                the full registry in{" "}
+                <a className="link" href="#devices">
+                  Devices
+                </a>{" "}
+                or{" "}
+                <a className="link" href="#sensors">
+                  Sensor explorer
+                </a>
+                .
+              </p>
+            )}
             {plant.error && <Failure error={plant.error} retry={plant.retry} />}
             {plant.control.error && (
               <Failure

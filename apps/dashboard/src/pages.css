@@ -544,3 +544,22 @@ td.wrap {
     font-size: 0.78rem;
   }
 }
+
+.inventory-note {
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 12px 16px;
+  border-radius: 10px;
+  line-height: 1.6;
+  font-size: 0.9rem;
+}
+.inventory-note .link {
+  display: inline;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.registry .panel-head {
+  gap: 12px;
+  flex-wrap: wrap;
+}

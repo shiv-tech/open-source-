@@ -28,6 +28,7 @@ PAGES = {
     "decisions/0005-replay-and-leases.md": ("replay", "Replay"),
     "decisions/0006-indexed-advisory-work.md": ("timers", "Scheduling"),
     "decisions/0007-admission-and-deployment.md": ("admission", "Admission"),
+    "decisions/0008-registry-pagination.md": ("registry", "Registry"),
 }
 
 

@@ -68,6 +68,7 @@ nav:
           - Replay and leases: decisions/0005-replay-and-leases.md
           - Indexed advisory work: decisions/0006-indexed-advisory-work.md
           - Admission and deployment: decisions/0007-admission-and-deployment.md
+          - Registry pagination: decisions/0008-registry-pagination.md
   - Operations:
       - Backup and restore: deployment/backup.md
       - Distributed monitoring: deployment/distributed.md

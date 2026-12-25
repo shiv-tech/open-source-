@@ -34,6 +34,19 @@ For a focused comparison, set `PYTHONPATH` to either checkout's `src` and run th
 - `compare_architecture.py` checks environment equality, source identity within each revision, common benchmark file hashes, input dimensions, expected IDs and reading digests. It takes the median of run-level values for repeated tests. It refuses mixed inputs. Large changes in code or hardware need a new pair of runs. CI checks data integrity and reconciliation without a machine-specific timing threshold.
 - The original paired runs used the baseline control suite first, followed by three baseline architecture runs, three updated architecture runs and the updated control suite. The initial Locust comparison warranted further checks. Additional reader runs used updated, baseline, baseline, updated order. PostgreSQL used baseline, updated, updated, baseline, baseline, updated order. The launcher groups controls with each revision for convenience, with the same case definitions, follow-up reader and database order. Cache temperature and scheduling remain uncontrolled across runs.
 
+## Reader and registry checks
+
+```sh
+uv run --no-sync python benchmarks/reader_probe.py --quick
+uv run --no-sync python benchmarks/reader_probe.py
+uv run --no-sync python benchmarks/registry.py --quick
+uv run --no-sync python benchmarks/registry.py
+```
+
+The reader probe keeps the same fixture as Locust and replaces its ramp and pacing with fixed work. Eight clients each run five warm-up cycles and 60 measured cycles. Every cycle fetches sensors, 50 measurements and ten alerts from an authenticated temporary loopback service. The harness checks HTTP status and content hashes. It records client-observed timings, time inside authentication and each query method, engine connection acquisition and scheduling delay above a 10 ms timer. These nested durations overlap. Connection timing includes background activity. The HTTP client shares a process with the service and the probe adds sampling overhead. Use the original Locust driver for a separate-process check.
+
+The registry probe compares a 51-row page beginning at 90% of a tenant's ordered sensor IDs. Offset and cursor must return the same IDs. It also exercises a literal search with no matches. It records a warm-up and 30 timed calls per mode, obtaining the query plan and approximate SQLite virtual machine steps separately with one progress callback per 100 instructions. It requires the updated API implementation. The small `--quick` fixtures validate behavior only.
+
 ## Earlier local exercises
 
 From the repository root, use a quiet machine with local disk space. All database paths and ports in the harness are temporary. The server only accepts connections on loopback. The authenticated workload creates a random credential for each run. No real sensor or customer dataset is used.

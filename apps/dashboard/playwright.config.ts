@@ -32,5 +32,12 @@ export default defineConfig({
       url: "http://127.0.0.1:18766/api/v1/readiness",
       timeout: 30000,
     },
+    {
+      command:
+        "uv run --no-sync python scripts/browser_server.py demo --port 18767",
+      cwd: "../..",
+      url: "http://127.0.0.1:18767/api/v1/readiness",
+      timeout: 60000,
+    },
   ],
 });

@@ -23,6 +23,9 @@ from sensorflow.domain import (
 router = APIRouter(prefix="/api/v1")
 type Limit = Annotated[int, Query(ge=1, le=5000)]
 type Offset = Annotated[int, Query(ge=0, le=10_000_000)]
+type RegistrySearch = Annotated[
+    str, Query(min_length=1, max_length=128, pattern=r"^[^\x00-\x1f\x7f]+$")
+]
 
 
 @router.get("/health")
@@ -47,8 +50,18 @@ def readiness(request: Request) -> dict[str, str]:
 
 
 @router.get("/devices")
-def devices(ctx: Current, limit: Limit = 100, offset: Offset = 0) -> list[Device]:
-    return ctx.runtime.db.list_devices(ctx.org, limit=limit, offset=offset)
+def devices(
+    ctx: Current,
+    limit: Limit = 100,
+    offset: Offset = 0,
+    device_id: Identifier | None = None,
+    after: Identifier | None = None,
+    search: RegistrySearch | None = None,
+) -> list[Device]:
+    """Page in ID order. Use the last ID as after, omitting offset. Search is literal."""
+    return ctx.runtime.db.list_devices(
+        ctx.org, device_id=device_id, after=after, search=search, limit=limit, offset=offset
+    )
 
 
 @router.post("/devices", status_code=201)
@@ -59,9 +72,17 @@ def create_device(body: Device, ctx: Current) -> Device:
 
 @router.get("/sensors")
 def sensors(
-    ctx: Current, limit: Limit = 100, offset: Offset = 0, device_id: Identifier | None = None
+    ctx: Current,
+    limit: Limit = 100,
+    offset: Offset = 0,
+    device_id: Identifier | None = None,
+    after: Identifier | None = None,
+    search: RegistrySearch | None = None,
 ) -> list[SensorDefinition]:
-    return ctx.runtime.db.list_sensors(ctx.org, device_id=device_id, limit=limit, offset=offset)
+    """Page in ID order. Use the last ID as after, omitting offset. Search is literal."""
+    return ctx.runtime.db.list_sensors(
+        ctx.org, device_id=device_id, after=after, search=search, limit=limit, offset=offset
+    )
 
 
 @router.post("/sensors", status_code=201)
