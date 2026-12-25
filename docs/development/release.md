@@ -18,7 +18,7 @@ make install-all
 make lint typecheck repository hooks
 make full-test
 make dashboard frontend-test e2e
-make diagrams contract docs
+make diagrams contract manual-test review-test
 make audit
 make chart terraform
 make docker-images compose-test
@@ -37,7 +37,7 @@ make verify-package inventory
 (cd dist && sha256sum -- *.whl *.tar.gz *.cdx.json > SHA256SUMS && sha256sum --check SHA256SUMS)
 ```
 
-`uv build --no-sources` builds the source distribution and then the wheel from that archive. `make verify-package` runs a local strict metadata check with Twine 7.0.0. The current build backend emits Core Metadata 2.5. Twine 6.2.0 rejects this newer format. The verification command has no upload step. `scripts/verify_package.py` checks paths, the manifest, migrations, six scenarios, web assets and notices. It creates an unrelated temporary environment, installs only hash-checked core dependencies and the wheel, then runs `tests/e2e/installed.py` in Python isolated mode. Use `uv run --no-sync python scripts/verify_package.py` to run just the non-browser portion on a machine without Chromium.
+`uv build --no-sources` builds the source distribution and then the wheel from that archive. `make verify-package` runs a local strict metadata check with Twine 7.0.0. The current build backend emits Core Metadata 2.5. Twine 6.2.0 rejects this newer format. The verification command has no upload step. `scripts/verify_package.py` checks paths, the manifest, migrations, six scenarios, web assets, notices and the source archive’s architecture review and evidence. It creates an unrelated temporary environment, installs only hash-checked core dependencies and the wheel, then runs `tests/e2e/installed.py` in Python isolated mode. Use `uv run --no-sync python scripts/verify_package.py` to run just the non-browser portion on a machine without Chromium.
 
 The exercise checks the version, help, API and live socket, a rule and a simulated vibration anomaly, CSV and JSON export, duplicate handling, persisted history after restart and a separate custom plugin wheel. The browser check also verifies live values from the installed dashboard and the configured alert. Confirm the results match the [first sensor tutorial](../tutorials/first-sensor.md).
 

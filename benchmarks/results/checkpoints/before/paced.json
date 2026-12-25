@@ -1,0 +1,49 @@
+{
+  "environment": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "os": "Debian GNU/Linux 13 (trixie)",
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "packages": {
+      "sensorflow-industrial": "0.1.0.dev0",
+      "sqlalchemy": "2.1.10",
+      "pydantic": "2.14.4",
+      "fastapi": "0.168.4",
+      "uvicorn": "0.58.0",
+      "websockets": "15.0.1",
+      "psutil": "7.2.2"
+    },
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "logical_processors": 5,
+    "cgroup_cpu_max": "400000 100000",
+    "cgroup_memory_max": "17179869184",
+    "visible_memory_bytes": 18882637824
+  },
+  "quick": false,
+  "started": "2026-12-25T12:19:47.045393+00:00",
+  "finished": "2026-12-25T12:21:47.046695+00:00",
+  "interval_seconds": 1,
+  "resolved_episodes": 12,
+  "verified_frames": 48000,
+  "stream_drops": 0,
+  "batches_finishing_after_next_tick": 0,
+  "scheduled_to_complete_p95_ms": 102.622,
+  "scheduled_to_complete_max_ms": 169.8167,
+  "result": {
+    "mode": "paced_http_and_websockets",
+    "events": 12000,
+    "sensors": 100,
+    "batch": 100,
+    "clients": 4,
+    "rules": 100,
+    "seconds": 120.001001,
+    "events_per_second": 100.0,
+    "samples": 120,
+    "p50_ms": 87.8194,
+    "p95_ms": 101.2747,
+    "p99_ms": 150.3846,
+    "cpu_percent_one_core": 9.39,
+    "initial_rss_mib": 113.42,
+    "sampled_peak_rss_mib": 132.92
+  }
+}

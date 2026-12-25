@@ -9,7 +9,10 @@ Baseline `7190ef7062763fd7fc2864a6d37d39f0b039e494` and measured implementation 
 1. Reproduced replay identity loss, corruption, stale completion, purge and migration rollback faults. Added durable identity checks, guarded updates, ordered locks, partial indexes and transactional scheduling.
 2. Compared fixed SQLite and PostgreSQL workloads with three repetitions per architecture case. Reconciled reading digests, current episodes, receipts and duplicate races. Recorded the slower reader workload and increased tails alongside gains.
 3. Added aggregate admission bounds, processor health checks, per-tenant timer failure isolation, chart spreading preferences, disruption budgets and a coordinated upgrade guide.
-4. Local application and packaging checks are recorded in the linked ledger. Live failover, external notifications, site SLOs and operational deployments remain independent acceptance decisions.
+4. Exercised disk quotas, held writers and temporary staging failures. Added retryable admission errors and tests for same-ID retry after interrupted completion.
+5. Reproduced the 5,000-entry registry limit, added scoped history and ID cursors and compared three revisions with fixed-work readers. Retained slower endpoint observations and the no-match substring scan.
+6. Checked the nine schedule combinations over 27 windows. Verified 1,807,750 submissions and reported unmet demand and sensor coverage separately. See the [raw sampling evidence](benchmarks/results/architecture/sampling/summary.md) and [reader results](benchmarks/results/architecture/readers/summary.md).
+7. Local application and packaging checks are recorded in the linked ledger. Live failover, external notifications, site SLOs and operational deployments remain independent acceptance decisions.
 
 ## Verification log
 

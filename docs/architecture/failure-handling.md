@@ -57,3 +57,13 @@ flowchart TD
 The journal is bounded by events, without a byte quota. Monitor filesystem usage and reserve headroom. Permanent failures and too many large payloads can fill a disk. Remove failed entries only through an approved recovery procedure after taking a backup. Expiring measurements also expires their receipts. Restoring old data outside that horizon can reinsert events. No hard recovery time objective, zero-loss guarantee, automated failover or universal circuit breaker is provided. Integrators can place a breaker at an authorized upstream boundary to reduce retries during an extended outage.
 
 See [database backup and restore](../deployment/backup.md). The failure suite uses isolated services and temporary files. In the PostgreSQL connection test, the disposable destination refuses new connections. Two copies of one event receive a buffered count of two with zero rows in the destination. A replacement ingestor opens the original spool after service returns, commits one reading and emits its event ID. Another submission returns a duplicate. This exercise starts at the ingestion port. The HTTP authentication and registry checks can fail earlier during an outage.
+
+## Rehearse a process exit at the commit boundary
+
+Use `uv run --no-sync pytest -q tests/integration/test_process_recovery.py` after `make install`. The test creates a one-slot journal, a separate SQLite destination and one high-temperature rule in a private temporary directory. It spawns a writer and ends it with `os._exit`, bypassing Python cleanup. No other process is targeted.
+
+- **Inside the SQL transaction** the child observes the receipt, history, sensor state, open episode and pending notification before exiting. A fresh connection must see none of them.
+- **Before journal acknowledgement** the child has returned from SQL commit. All five effects must be present after exit.
+- In both cases the journal must still own one slot. The test checks both files for integrity and advances only the journal clock across its recorded lease deadline. Normal worker startup must recover the entry, permit an immediate same-ID retry and leave one reading, one episode occurrence and one pending mock notification. The journal must release its slot.
+
+This drill models loss of a local process while retaining its files. It does not measure real lease duration, emulate power loss or exercise volume loss, broker failover or provider delivery. A local alert intent is distinct from an externally delivered message.

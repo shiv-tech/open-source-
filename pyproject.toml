@@ -83,7 +83,7 @@ artifacts = ["src/sensorflow/web/**"]
 [tool.hatch.build.targets.sdist]
 include = [
   "/src", "/tests", "/examples", "/apps/dashboard", "/scripts", "/benchmarks",
-  "/docs", "/tools/diagrams", "/infrastructure", "/.dockerignore", "/compose.yaml",
+  "/docs", "/reports", "/tools/diagrams", "/infrastructure", "/.dockerignore", "/compose.yaml",
   "/README.md", "/LICENSE", "/NOTICE.md", "/CHANGELOG.md", "/CONTRIBUTING.md",
   "/CODE_OF_CONDUCT.md", "/GOVERNANCE.md", "/SECURITY.md", "/SUPPORT.md",
   "/TASKS.md", "/ROADMAP.md", "/FINAL_REPORT.md", "/pyproject.toml", "/uv.lock", "/configs", "/scenarios",

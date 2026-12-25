@@ -55,12 +55,13 @@ The registry probe compares a 51-row page beginning at 90% of a tenant's ordered
 
 ## Paced fleet schedules
 
-[Recorded schedules](results/architecture/sampling/summary.md)
+[Recorded schedules](results/architecture/sampling/summary.md) · [Recovery and read-path checkpoints](results/checkpoints/summary.md)
 
 ```sh
 uv run --no-sync python benchmarks/sampling.py --quick
 bash benchmarks/reproduce_sampling.sh ../sampling-results
 uv run --no-sync python benchmarks/compare_sampling.py --check
+uv run --no-sync python benchmarks/compare_architecture.py benchmarks/results/checkpoints --sqlite-only --check
 ```
 
 The sampling launcher creates a detached worktree at `eca8b403c105dc15f9b294f2735f5bf0a8e2d4f0`. It runs each of the nine sensor counts and frequencies for 20 seconds, in three complete repetitions. Registration and database setup happen before timing. Group size is the lesser of 250 or one tenth of the scheduled one-second load. A group is due every `group / rate` seconds, starting at time zero. IDs and event times follow the scheduled positions. The producer generates data on the same host as the sink. The rate includes generation, queueing, direct journaling, SQL and any final drain. It excludes HTTP, live readers, active rules and post-run reconciliation.

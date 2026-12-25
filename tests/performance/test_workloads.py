@@ -111,3 +111,19 @@ def test_registry_cursor_plan_and_probe():
     assert any("id>?" in node for node in after["plan"])
     assert not any("TEMP B-TREE" in node for node in after["plan"])
     assert 0 < after["vm_steps_approx"] < offset["vm_steps_approx"]
+
+
+@pytest.mark.performance
+def test_bounded_sampling_accounts_for_every_scheduled_slot():
+    path = Path(__file__).resolve().parents[2] / "benchmarks" / "sampling.py"
+    data = json.loads(subprocess.check_output([sys.executable, str(path), "--quick"], timeout=90))
+    assert data["quick"] and len(data["results"]) == 2
+    for case in data["results"]:
+        assert (
+            case["scheduled"] == case["events"] + case["unsubmitted"] == case["target_per_second"]
+        )
+        assert case["events"] == case["verified_ids"] == case["samples"] * case["batch"]
+        assert case["acknowledged_in_drain"] + case["acknowledged_within_window"] == case["events"]
+        assert 0 < case["verified_sensors"] <= case["sensors"]
+        assert 0 < case["peak_batches"] <= case["source_limit_batches"] == 8
+        assert 0 < case["p50_ms"] <= case["p95_ms"] <= case["p99_ms"]

@@ -11,7 +11,7 @@ import { URL } from "node:url";
 // Load the same single file a reviewer gets, with all network connections offline.
 const root = new URL("../../../", import.meta.url);
 const html = await readFile(
-  new URL("dist/SensorFlow-architecture-review.html", root),
+  new URL("reports/SensorFlow-architecture-review.html", root),
 );
 const file = new URL("http://127.0.0.1/SensorFlow-architecture-review.html");
 const matrix = JSON.parse(
@@ -19,6 +19,18 @@ const matrix = JSON.parse(
     new URL("benchmarks/results/architecture/capacity.json", root),
     "utf8",
   ),
+);
+const series = await Promise.all(
+  [1, 2, 3].map(async (n) => {
+    const raw = await readFile(
+      new URL(
+        "benchmarks/results/architecture/sampling/sampling-" + n + ".json",
+        root,
+      ),
+      "utf8",
+    );
+    return JSON.parse(raw).results;
+  }),
 );
 const format = (value) =>
   value.toLocaleString("en-US", { maximumFractionDigits: 3 });
@@ -143,6 +155,23 @@ try {
               "Beyond journal",
             ].map((k) => format(row[k])),
           );
+          const scheduled = 20 * row["Events/s"];
+          const middle = series
+            .map(
+              (cases) =>
+                cases.find((c) => c.hz === row.Hz && c.sensors === row.Sensors)
+                  .verified_ids,
+            )
+            .sort((a, b) => a - b)[1];
+          await expect(page.locator("#submitted")).toHaveText(
+            format(middle) +
+              " of " +
+              format(scheduled) +
+              " scheduled readings stored",
+          );
+          await expect(page.locator("#observedDetail")).toContainText(
+            ((middle * 100) / scheduled).toFixed(2) + "%",
+          );
           await expect(page.locator("#backlog")).toContainText(
             row["Drain s"] === null
               ? "cannot catch up"
@@ -164,7 +193,7 @@ try {
   }
   expect([...errors]).toEqual([]);
   console.log(
-    "Verified 11 chapters, 6 comparisons, 9 workload estimates and",
+    "Verified 11 chapters, 6 comparisons, 9 workload estimates and measured schedules, and",
     structure.images.length,
     "diagrams offline at three widths. Automated WCAG A/AA checks passed on desktop.",
   );

@@ -2,7 +2,9 @@
 
 **Version 0.1.0.dev0 · 25 December 2026 · Development preview**
 
-The `sensorflow/initial-platform` branch started from `b667d677d7dcb7a5d78ca072988955b881c19062` in [shiv-tech/open-source-](https://github.com/shiv-tech/open-source-). That revision contained a naming placeholder. The history also includes the later `main` title update `ce59ae5`. The product name is SensorFlow. The [implementation plan](ROADMAP.md), [verification ledger](TASKS.md) and [design decisions](docs/decisions/0001-local-first.md) precede the application changes in the local Git history. The tested application and backend suites are at `2ec536e`. Later commits add the offline installer, release checks and documentation. The accompanying bundle and evidence manifest identify the final documentation revision.
+The `sensorflow/initial-platform` branch started from `b667d677d7dcb7a5d78ca072988955b881c19062` in [shiv-tech/open-source-](https://github.com/shiv-tech/open-source-). That revision contained a naming placeholder. The history also includes the later `main` title update `ce59ae5`. The product name is SensorFlow. The [implementation plan](ROADMAP.md), [verification ledger](TASKS.md) and [design decisions](docs/decisions/0001-local-first.md) precede the application changes in the local Git history. The initial release rehearsal used application revision `2ec536e`. Its measurements and counts remain below for traceability.
+
+**Architecture review update.** The [engineering review and priorities](docs/architecture/review.md) cover changes since `7190ef7`, including the [schema upgrade](docs/architecture/database-design.md#upgrade-from-0001), replay safety, scheduling and the registry. Read the [current verification ledger](docs/architecture/verification.md) and [measured comparisons](docs/architecture/measurements.md) for the updated code through `eca8b40`. Download the [self-contained review](reports/SensorFlow-architecture-review.html) to inspect the results offline.
 
 ## 1. Executive summary
 
@@ -59,7 +61,7 @@ The [optional stream path](docs/deployment/distributed.md) accepts a stable UUID
 | Path | Contents |
 | --- | --- |
 | `src/sensorflow/` | Core ports, domain, CLI, SDK, simulator, protocols, ingestion, processing, storage, analytics, ML, alerts, auth, API, messaging and observability |
-| `src/sensorflow/storage/migrations/` | Alembic environment and packaged revision `0001` |
+| `src/sensorflow/storage/migrations/` | Alembic environment and packaged revisions `0001` through `0003` |
 | `src/sensorflow/simulator/scenarios/` | Six packaged YAML environments shared by source and wheel |
 | `apps/dashboard/` | React, TypeScript, Vite, Tailwind, TanStack Query, ECharts, component tests and Playwright |
 | `examples/`, `configs/` | SDK examples, plugin source, device fixtures and authorized-source configuration examples |
@@ -111,6 +113,8 @@ Stop with Ctrl-C, keep `.sensorflow/demo.db` and launch again in the same direct
 
 ## 7. Tests, coverage and release checks
 
+The following table records the **initial rehearsal**. The [architecture verification ledger](docs/architecture/verification.md) tracks the new tests and later repetitions separately.
+
 The full run used CPython 3.12.14 on a new Git checkout with `make install-all`, `make lint typecheck repository hooks` and `make full-test`. The latter combines the core, optional, Docker infrastructure and performance suites. Results are separate executions with overlapping tests. They should not be added together.
 
 | Check | Observed outcome |
@@ -130,11 +134,11 @@ The full run used CPython 3.12.14 on a new Git checkout with `make install-all`,
 
 The first development runs exposed issues with socket cancellation, theme contrast, keyboard focus, repeated SDK runs, and slow notification work delaying timed checks. Fixes and regression tests are included. The release checks also identified compatibility issues. Twine 6.2.0 rejected Core Metadata 2.5, so verification now uses Twine 7.0.0. The paced test now works on Python 3.12, and the connection-refusal fixture uses an independent management database in its disposable container.
 
-See [test instructions](docs/development/testing.md), [software versions](docs/development/compatibility.md) and the [release procedure](docs/development/release.md). The evidence directory in the review kit contains the final coverage XML, test summaries, locked core and bundled dashboard inventories and artifact metadata.
+See [test instructions](docs/development/testing.md), [software versions](docs/development/compatibility.md) and the [release procedure](docs/development/release.md). The offline architecture kit includes the updated coverage XML, measurements, core and dashboard inventories and local review artifacts.
 
 ## 8. Measured performance
 
-The [benchmark report](benchmarks/README.md) includes hardware, exact commands, versions, workload definitions and all measurements. The reference machine ran Debian 13 on x86-64, CPython 3.12.14 and SQLite 3.53.1 in WAL mode with a four-CPU quota and a 16 GiB memory limit. The repeat used the same application code as the final packages. The initial and repeat runs took 84.67 and 85.94 seconds including setup and teardown.
+The [benchmark report](benchmarks/README.md) includes hardware, exact commands, versions, workload definitions and all measurements. The reference machine ran Debian 13 on x86-64, CPython 3.12.14 and SQLite 3.53.1 in WAL mode with a four-CPU quota and a 16 GiB memory limit. The two runs in this table predate the architecture review. The initial and repeat runs took 84.67 and 85.94 seconds including setup and teardown.
 
 | Workload | Initial run | Repeat |
 | --- | ---: | ---: |
@@ -148,7 +152,7 @@ In the [repeat ingestion case](benchmarks/results/release-check.json) each obser
 
 The [paced application test](benchmarks/results/paced.json) used 100 sensors at 1 Hz, 100 active threshold rules, a fresh journal and database and four authenticated WebSocket readers. Over 120 seconds the server stored 12,000 events. All 48,000 expected frames matched in order, all 12 synthetic episodes resolved, and no batch ran into the next second. Batch p50, p95 and p99 were 119.03, 180.95 and 203.47 ms. The entire process consumed 13.73% of one core with a sampled peak RSS of 134.58 MiB. The driver and clients ran beside the server. This result describes a short local lab workload with mock delivery.
 
-The [capacity model](docs/architecture/capacity-planning.md) for 100, 1,000, 10,000 and 100,000 sensors is a planning exercise. Its throughput assumptions, disk budgets, bandwidth and replica counts are estimates. No multi-host throughput, 100,000-sensor operation or service-level commitment follows from these runs.
+The [capacity model](docs/architecture/capacity-planning.md) estimates resource requirements for 1,000, 10,000 and 100,000 sensors at 0.1, 1 and 10 Hz. In the later [27 synthetic sampling windows](docs/architecture/measurements.md#paced-fleet-schedules), the local path met all 100 and 1,000 events/s schedules for 20 seconds. At 10,000 events/s and above, the bounded producer skipped work during every window. These tests cannot certify production, multi-host or long-term capacity.
 
 ## 9. Security considerations
 
@@ -162,7 +166,7 @@ The [capacity model](docs/architecture/capacity-planning.md) for 100, 1,000, 10,
 
 **Data loss and delivery.** An in-memory request can be lost before journal insertion. A buffered acknowledgement relies on retaining the journal disk. Authentication and registry checks may fail before admission while SQL is unavailable. Initial startup requires its destination. A single large request can commit earlier batches before a later rejection. Retry with stable UUIDs and preserve receipts for the entire replay horizon. The journal counts events, so an operator must also monitor bytes. Expiration removes corresponding receipts. Derived windows, alerts and model snapshots have separate retention.
 
-**Resource bounds.** A slow socket can lose frames after its 128-frame queue fills. Reconcile through history after reconnect. The dashboard loads up to 5,000 devices and 5,000 sensors, keeps up to 1,200 recent readings and limits the historical analysis window to 10,000 rows. Browser replay is bounded to 4 MiB and 5,000 events. SQLite serializes writes. HTTP limits operate per process. Distributed installations need coordinated quotas and storage monitoring.
+**Resource bounds.** A slow socket can lose frames after its 128-frame queue fills. Reconcile through history after reconnect. The dashboard overview retains up to 5,000 devices and 5,000 sensors and up to 1,200 recent readings. [Directory pages](docs/decisions/0008-registry-pagination.md) reach later IDs and the selected sensor has its own history. The analysis window is limited to 10,000 rows. Browser replay is bounded to 4 MiB and 5,000 events. SQLite serializes writes. HTTP limits operate per process. Distributed installations need coordinated quotas and storage monitoring.
 
 **Model quality.** On the [seed-42 synthetic experiment](docs/reference/analytics.md), only six positives occurred among 119 held-out positions. Isolation Forest detected one, with F1 0.182. Local Outlier Factor detected five, with F1 0.714. Linear regression, random forest and last-value forecasts had one-step MAE of 0.7623, 0.9366 and 0.7833. Repeating the evaluation reproduced these scores. This small generated dataset cannot demonstrate field accuracy or remaining equipment life.
 
@@ -190,7 +194,7 @@ See the [beginner contribution backlog](docs/development/backlog.md) for work th
 
 Keep `0.1.0.dev0` as a development snapshot for review. Target `0.1.0a1` as an explicitly experimental local-monitoring alpha once the ownership, security and hosted verification gates pass. Keep distributed templates and predictive maintenance labeled experimental. Choose the final name and version with the owner. No tag or package was published.
 
-For an existing development database, stop producers, drain the queue, preserve the private home and local journals and create a [verified backup](docs/deployment/backup.md). Rehearse revision `0001` on a separate copy, confirm receipt counts, recent IDs, pipeline revisions and alert state, then test the new package in isolation. On failure retain the source copy and restore the previous matching application and data snapshot. Downgrading the baseline removes all SensorFlow tables.
+For existing databases follow the [coordinated migration and rollback guide](docs/architecture/database-design.md#upgrade-from-0001). Pause producers, writers and checkers. Drain or preserve each local journal, capture offsets and create a [verified backup](docs/deployment/backup.md). Rehearse the upgrade to `0003` on a separate copy. Compare receipts, recent IDs, indexes, scheduled deadlines, pipeline revisions and alert state. Use matching application and data versions throughout recovery. Downgrading to `base` removes every SensorFlow table.
 
 ## 14. Open-source readiness
 

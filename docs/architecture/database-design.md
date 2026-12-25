@@ -51,6 +51,12 @@ ORDER BY timestamp DESC, event_id DESC LIMIT 100
 
 SQLite's `EXPLAIN QUERY PLAN` selected `ix_sensor_time` in the integration test. The leading organization and sensor narrow a time range. The event ID gives deterministic ordering for equal timestamps. The organization-wide timeline uses `ix_org_time`. Both permit reverse scans. The approximate cost for a selective indexed range is O(log n + k) for k returned rows. Offset pagination also visits skipped rows. Limit large requests by time. Historical exports stream a single ordered SQL result rather than repeatedly applying offsets. Check `EXPLAIN (ANALYZE, BUFFERS)` on disposable representative data before adding indexes. Extra indexes increase insertion and vacuum cost.
 
+### Registry navigation
+
+The device and sensor primary keys begin with `(org_id, id)`. A request using `after` adds `id > :after` to the tenant predicate, then orders by the same ID and applies the page limit. A deep cursor can seek to an index range. An offset must visit skipped entries. `ix_sensors_device` narrows a device filter, although a database may sort its results. The literal substring search checks ID, name and location or parent device. Its cost can grow with the size of the filtered tenant. Inspect [measured query plans and limits](measurements.md#deep-registry-pages) before introducing an additional search index.
+
+Measurement history projects the stored event and derived fields used for the public reading. SQL can still filter and order on indexed columns without decoding those duplicate scalar fields again in Python. Tests compare full response bodies across revisions. No new table, stored representation or migration is needed for either read-path change.
+
 ## Migrations and retention
 
 The migration scripts ship in `src/sensorflow/storage/migrations`. Start in the checkout with a backup. Set `SENSORFLOW_DATABASE_URL` to a private `postgresql+psycopg://` connection through the environment or use local SQLite. Run `uv run alembic upgrade head`, `uv run alembic current` and `uv run alembic check`. Normal initialization also upgrades the schema. Review downgrade scripts first. Downgrading revision 0001 removes all project tables. A rollback to an earlier data state requires a [verified recovery copy](../deployment/backup.md). Preserve the original and use the matching application version.

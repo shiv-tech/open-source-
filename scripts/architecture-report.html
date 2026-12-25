@@ -377,6 +377,24 @@
         gap: 16px;
         margin: 20px 0;
       }
+      .observed {
+        border-radius: 12px;
+        padding: 20px 24px;
+        background: #eff4fa;
+        border: 1px solid #c9ddea;
+        margin: -12px 0 30px;
+      }
+      .observed .brow {
+        color: #275581;
+      }
+      .observed .track {
+        background: #d6e1eb;
+        margin-top: 14px;
+        height: 12px;
+      }
+      .observed .fill {
+        background: #296898;
+      }
       .numbers dl {
         padding: 12px 0 0;
         margin: 0;
@@ -628,7 +646,7 @@
         <div class="brow navtitle">In this report</div>
         @@MENU@@
         <div class="branch">
-          Measured revisions<br /><code>7190ef7</code> → <code>8446219</code
+          Initial comparison<br /><code>7190ef7</code> → <code>8446219</code
           ><br /><br />Local synthetic workloads<br />Monitoring only
         </div>
       </nav>
@@ -672,6 +690,12 @@
             </details>
           </div>
           <p class="footnote" id="method"></p>
+          <p class="footnote">
+            <a href="#tests--read-path-follow-up"
+              >Read the later reader tests</a
+            >
+            · <a href="#sizing">Explore all nine fleet schedules</a>
+          </p>
         </div>
       </div>
     </template>
@@ -702,6 +726,17 @@
         <div class="numbers" aria-live="polite"></div>
         <p class="footnote" id="assumptions"></p>
         <p class="footnote" id="backlog"></p>
+      </div>
+      <div class="observed" aria-live="polite">
+        <div class="brow" id="sampleHeading"></div>
+        <div class="tooltitle" id="submitted"></div>
+        <div class="track" aria-hidden="true">
+          <div class="fill" id="sampleBar"></div>
+        </div>
+        <p class="footnote">
+          <span id="observedDetail"></span>
+          <a href="#tests--paced-fleet-schedules">Test conditions</a>
+        </p>
       </div>
     </template>
     <!-- prettier-ignore -->
@@ -774,6 +809,28 @@
           block.append(term, value);
           numbers.append(block);
         }
+        const observed = model.observed.find(
+          (item) => item.sensors === row.Sensors && item.hz === row.Hz,
+        );
+        const portion = (100 * observed.submitted) / observed.scheduled;
+        find("sampleHeading").textContent =
+          "Measured · SQLite · Median of three " +
+          observed.seconds +
+          "-second runs";
+        find("submitted").textContent =
+          format(observed.submitted) +
+          " of " +
+          format(observed.scheduled) +
+          " scheduled readings stored";
+        find("sampleBar").style.width = portion + "%";
+        find("observedDetail").textContent =
+          "The source submitted " +
+          portion.toFixed(2) +
+          "% with up to eight batches in flight. All submitted IDs reconciled after the queue drained. Median sensor coverage was " +
+          format(observed.covered) +
+          " of " +
+          format(row.Sensors) +
+          ".";
         const drain = row["Drain s"];
         find("backlog").textContent =
           format(assumptions.outage_seconds / 60) +

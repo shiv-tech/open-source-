@@ -7,9 +7,10 @@ The first local development preview starts from the repository's naming placehol
 ### Architecture review
 
 - [Review and plan](docs/architecture/review.md), reproducible [paired measurements](docs/architecture/measurements.md), SQLite fleet sweeps through 100,000 sensors, PostgreSQL concurrent replay, and a nine-workload capacity model.
-- Add an [offline review](docs/development/testing.md#browser-and-component-tests) with measured comparisons, fleet sizing scenarios, expandable diagrams and browser regression checks.
+- Add a [standalone architecture review](reports/SensorFlow-architecture-review.html) with measured comparisons, nine fleet sizing cases, bounded input schedules, expandable diagrams and [browser regression checks](docs/development/testing.md#browser-and-component-tests).
 - Require stable IDs at journal and broker replay boundaries. Quarantine invalid entries, fence stale attempts and keep database retention on one snapshot.
 - Batch rule and registry writes, index due deadlines and sparse anomalies, preserve configured detector history, aggregate availability and correct burst-rate measurement.
+- Exercise [process exits](docs/architecture/failure-handling.md#rehearse-a-process-exit-at-the-commit-boundary) inside the destination transaction and after commit with temporary WAL files and a one-entry journal.
 - Report retryable 503 for exhausted or busy journal storage and local replay staging failure. Keep the original event IDs across retries, including cases where SQL committed before cleanup failed.
 - Page and search the device and sensor registries beyond the first 5,000 rows. Preserve offset clients. Fetch sensor-specific history, mark limited summaries and select only needed measurement columns.
 - Bound aggregate upload bytes, detect stopped maintenance tasks and isolate invalid rule state by tenant. Add workload disruption budgets and hostname spreading preferences.

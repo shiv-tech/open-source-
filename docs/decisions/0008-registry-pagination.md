@@ -12,7 +12,7 @@ Keep the existing ordered array responses, limits, authorization checks and offs
 
 Show 50 entries per page with one extra row for detecting another page. Use the last **displayed** ID as the next cursor. Retain cursor history for Previous. Clear it on search or scope change. Discard inactive directory pages, debounce text input and cancel superseded fetches. The database can still complete a query after HTTP cancellation.
 
-The dashboard labels its bounded overview and selectors. Sensor detail reads the selected definition when absent from the summary and requests the latest 100 readings for that sensor. It merges these with the live window by event ID. A scoped device page includes the current device in the registration form even if the device was beyond the first 5,000.
+The dashboard flags the overview and selectors when a registry reaches its 5,000-row limit. Sensor detail reads the selected definition when absent from the summary and requests the latest 100 readings for that sensor. It merges these with the live window by event ID. A scoped device page includes the current device in the registration form even if the device was beyond the first 5,000.
 
 ## Trade-offs and verification
 

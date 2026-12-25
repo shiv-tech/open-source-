@@ -1,6 +1,6 @@
 # Capacity planning
 
-**All nine workloads are hypothetical.** They are sizing examples. For observed results and decision gates, see the [engineering review](review.md). A one-pass sweep of 100,000 sensors measures a finite transaction workload. It cannot establish continuous service at 100,000 events per second.
+**The sizing calculations below are hypothetical.** [Short paced experiments](measurements.md#paced-fleet-schedules) use the same schedules and report how much work actually reached SQLite. For the deployment gates, see the [engineering review](review.md). A one-pass sweep of 100,000 sensors measures a finite transaction workload. It cannot establish continuous service at 100,000 events per second.
 
 ## Reproduce the model
 

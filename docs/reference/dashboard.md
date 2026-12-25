@@ -28,7 +28,11 @@ Choose **Switch to light theme** in the header for a higher-brightness workspace
 | User management | Add and manage organization users and review recent mutation audit entries. Available to administrators. |
 | Settings | Set theme and update cadence in the current browser. Authenticated engineers and administrators can issue and revoke keys. |
 
-The UI loads up to 5,000 devices and sensors each. The shared live buffer holds up to 1,200 measurements, so high-rate sources can displace older readings. Use the history API for larger queries. A reconnect reconciles recent events by ID. Large tables and hourly heatmaps can scroll within their panels. Authentication and role restrictions apply at the API.
+## Browse a large registry
+
+The overview and shared selectors load up to 5,000 devices and 5,000 sensors. A banner links to **Devices** and **Sensor explorer** when either list reaches its limit. These two pages search the whole organization, display 50 entries at a time and load the next page by ID. Use **Previous** to revisit an earlier page. Changing the search restarts at page one. New entries can sort before the current page. See [the registry API](api.md#registry-pagination).
+
+Open a device to see its sensors and register a sensor specifically on that device. The shared live buffer holds up to 1,200 readings across the organization. **No recent sample** means the sensor is missing from this window. Open the sensor to request its latest 100 readings and merge them with live results. For older history or independent reconciliation use the [history API](api.md#routing-and-responses). A reconnect reconciles recent events by ID. Large tables and hourly heatmaps can scroll within their panels. Authentication and role restrictions apply at the API.
 
 ![Live process metrics for a demonstration](../assets/health.png)
 

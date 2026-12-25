@@ -71,7 +71,7 @@ e2e:
 demo:
 	$(RUN) sensorflow demo
 
-.PHONY: diagrams docs manual-test architecture-report review-test contract audit docker-images compose-test chart terraform
+.PHONY: diagrams docs manual-test review-evidence architecture-report review-test contract audit docker-images compose-test chart terraform
 diagrams:
 	$(DIAGRAMS) ci --ignore-scripts
 	$(DIAGRAMS) run render -- --check
@@ -87,11 +87,17 @@ docs:
 manual-test: docs
 	node apps/dashboard/scripts/manual.mjs
 
-architecture-report:
+review-evidence:
 	$(RUN) python benchmarks/compare_architecture.py --check
+	$(RUN) python benchmarks/compare_architecture.py benchmarks/results/checkpoints --sqlite-only --check
+	$(RUN) python benchmarks/compare_readers.py --check
+	$(RUN) python benchmarks/compare_sampling.py --check
+
+architecture-report: review-evidence
 	$(RUN) python scripts/export_architecture.py
 
-review-test: architecture-report
+review-test: review-evidence
+	$(RUN) python scripts/export_architecture.py --check
 	node apps/dashboard/scripts/architecture.mjs
 
 audit:

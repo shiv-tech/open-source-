@@ -136,6 +136,24 @@ def comparisons():
     ]
 
 
+def scheduled_samples():
+    series = [
+        json.loads((DATA / f"sampling/sampling-{i}.json").read_text(encoding="utf-8"))["results"]
+        for i in (1, 2, 3)
+    ]
+    return [
+        {
+            "sensors": group[0]["sensors"],
+            "hz": group[0]["hz"],
+            "scheduled": group[0]["scheduled"],
+            "submitted": median(r["verified_ids"] for r in group),
+            "seconds": group[0]["duration_s"],
+            "covered": median(r["verified_sensors"] for r in group),
+        }
+        for group in zip(*series, strict=True)
+    ]
+
+
 def render() -> str:
     template = Path(__file__).with_name("architecture-report.html").read_text(encoding="utf-8")
     capacity = json.loads((DATA / "capacity.json").read_text(encoding="utf-8"))
@@ -149,9 +167,10 @@ def render() -> str:
     values = {
         "PAGES": "\n".join(articles),
         "MENU": "\n".join(links),
-        "DATA": json.dumps({"plots": comparisons(), "capacity": capacity}, allow_nan=False).replace(
-            "<", r"\u003c"
-        ),
+        "DATA": json.dumps(
+            {"plots": comparisons(), "capacity": capacity, "observed": scheduled_samples()},
+            allow_nan=False,
+        ).replace("<", r"\u003c"),
     }
     return re.sub(r"@@([A-Z]+)@@", lambda m: values[m[1]], template)
 
@@ -159,10 +178,18 @@ def render() -> str:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--output", type=Path, default=ROOT / "dist/SensorFlow-architecture-review.html"
+        "--output", type=Path, default=ROOT / "reports/SensorFlow-architecture-review.html"
     )
+    parser.add_argument("--check", action="store_true", help="Verify the tracked report snapshot.")
     args = parser.parse_args()
     report = render()
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(report, encoding="utf-8")
-    print(f"Wrote {args.output} from {len(PAGES)} source pages")
+    if args.check:
+        if not args.output.is_file() or args.output.read_text(encoding="utf-8") != report:
+            raise SystemExit(
+                "Stale offline review. Run make architecture-report and commit the result."
+            )
+        print(f"Checked {args.output} against {len(PAGES)} source pages")
+    else:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(report, encoding="utf-8")
+        print(f"Wrote {args.output} from {len(PAGES)} source pages")

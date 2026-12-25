@@ -26,3 +26,70 @@ def test_different_detector_output_invalidates_comparison(tmp_path):
         [sys.executable, COMPARE, folder], capture_output=True, check=False, text=True
     )
     assert result.returncode != 0 and "mismatched detector outputs" in result.stderr
+
+
+def test_followup_revisions_and_reader_evidence():
+    subprocess.run(
+        [sys.executable, COMPARE, ARCHIVE.parent / "checkpoints", "--sqlite-only", "--check"],
+        check=True,
+    )
+    for script in ("compare_readers.py", "compare_sampling.py"):
+        subprocess.run([sys.executable, COMPARE.with_name(script), "--check"], check=True)
+
+
+def test_changed_response_or_unreconciled_source_is_rejected(tmp_path):
+    for directory, script, name in (
+        ("readers", "compare_readers.py", "registry/probe-2.json"),
+        ("sampling", "compare_sampling.py", "sampling-1.json"),
+    ):
+        folder = tmp_path / directory
+        shutil.copytree(ARCHIVE / directory, folder)
+        path = folder / name
+        record = json.loads(path.read_text())
+        if directory == "readers":
+            record["response_sha256"]["sensors"] = "different"
+            message = "mismatched response digests"
+        else:
+            record["results"][0]["unsubmitted"] += 1
+            message = "unreconciled sampling schedule"
+        path.write_text(json.dumps(record))
+        command = [sys.executable, COMPARE.with_name(script), folder]
+        result = subprocess.run(command, capture_output=True, check=False, text=True)
+        assert result.returncode != 0 and message in result.stderr
+
+
+def test_revisions_match_the_report_and_each_replicate_is_distinct(tmp_path):
+    # These IDs work in source archives and shallow CI checkouts without the named Git objects.
+    pairs = {
+        "architecture": (
+            (
+                "7190ef7062763fd7fc2864a6d37d39f0b039e494",
+                "e3ed6d20ac181841736efc7558cfe1f718894024",
+            ),
+            (
+                "8446219d1f178f6b4a34f373e1b0a45b12dccfb2",
+                "ec52d2b66480459bd8b8792b0d30bc57cbe28bf9",
+            ),
+        ),
+        "checkpoints": (
+            (
+                "2c87de5c3d70bf513ac5c2cebebee8a9818ff54c",
+                "64b448ce33c38126537f09016a2fc9ce4e18dd6a",
+            ),
+            (
+                "eca8b403c105dc15f9b294f2735f5bf0a8e2d4f0",
+                "c91a5a2f0d804daad4a4a530791fdbee8bd44842",
+            ),
+        ),
+    }
+    for dataset, pair in pairs.items():
+        for side, target in zip(("before", "after"), pair, strict=True):
+            run = ARCHIVE.parent / dataset / side / "arch-1.json"
+            source = json.loads(run.read_text())["source"]
+            assert (source["commit"], source["source_tree"]) == target
+    folder = tmp_path / "copy"
+    shutil.copytree(ARCHIVE / "sampling", folder)
+    shutil.copyfile(folder / "sampling-1.json", folder / "sampling-2.json")
+    command = [sys.executable, COMPARE.with_name("compare_sampling.py"), folder]
+    result = subprocess.run(command, capture_output=True, check=False, text=True)
+    assert result.returncode != 0 and "repeated sampling start time" in result.stderr

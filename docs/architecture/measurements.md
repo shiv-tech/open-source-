@@ -99,3 +99,110 @@ Four disjoint writers delivered about 21% more throughput than one writer on the
 ### Query plans
 
 After each scenario the harness ran `ANALYZE measurements` and one `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` for tenant-wide explained history ordered newest first. The first scenario found 62 explained readings out of 8,320. All three original plans applied a sequential scan and sort with 694 shared-buffer hits, while each updated plan used `ix_anomaly_time` and 62 hits. Median execution time was 1.909 ms before and 0.079 ms after. All six first-scenario plans had zero shared blocks read from disk. These are warm, small-table plans. Index build time, cold reads and write amplification at high anomaly density still need representative measurements.
+
+## Read-path follow-up
+
+The first Locust comparison above warranted a separate test. The follow-up used the same environment versions and reported resource limits after a workspace restart. The schedule and host contention can differ. Do not pool the runs from different sessions.
+
+[Response digests and run-level latency tables](https://github.com/shiv-tech/open-source-/tree/sensorflow/initial-platform/benchmarks/results/architecture/readers) cover three revisions. `7190ef7` is the original source. `2c87de5` adds the journal pressure responses to the measured changes. `eca8b40` adds registry paging and selects only the fields consumed by device, sensor and history readers. All three consult the user and key tables on each authenticated read. None caches permission results.
+
+```sh
+make install-all
+bash benchmarks/reproduce_readers.sh ../reader-check --smoke
+bash benchmarks/reproduce_readers.sh ../reader-comparison
+uv run --no-sync python benchmarks/compare_readers.py --check
+```
+
+Each revision appeared once in each position of three rounds. The fixed-work test ran first in every position. Eight concurrent clients each completed five warm-up cycles, then 60 cycles of three authenticated GETs. Calls within a cycle were sequential with no additional pacing. A fresh 12-second Locust process followed with the original pacing and ramp. No writer other than normal maintenance was active during the read tests.
+
+| Result, median of three runs | Original | Recovery | Registry |
+| --- | ---: | ---: | ---: |
+| Fixed work, requests/s | 81.87 | 79.92 | 84.84 |
+| Fixed work, p95 ms | 167.42 | 174.46 | 158.98 |
+| Fixed work, p99 ms | 206.46 | 220.35 | 197.43 |
+| GET sensors p95 ms | 173.97 | 187.99 | 171.58 |
+| GET measurements p95 ms | 177.12 | 182.00 | 158.19 |
+| GET alerts p95 ms | 117.92 | 111.88 | 122.77 |
+| Separate Locust requests | 1,152 | 1,258 | 1,277 |
+| Separate Locust p95 ms | 130 | 110 | 100 |
+
+All nine fixed-work runs verified 1,440 responses each. The content hashes for each endpoint were identical across the three revisions. The follow-up Locust runs had zero failed requests. The later measurements did not consistently reproduce the original 120 → 140 ms slowdown. The later fixed-work sample still showed a higher alert endpoint p95. The revised history method had a 57.08 ms p95 compared with 90.97 ms on `2c87de5`. The sensor query fell from 93.84 to 81.51 ms. Connection acquisition p95 was below 0.07 ms for all three revisions. Whole-process CPU, including the client, was near one core. The median run-level p95 for event-loop wake-up delay was 10–12 ms above a 10 ms interval.
+
+The timings include Python object construction, SQL and waiting inside the measured functions. Nested durations overlap and percentile values cannot be subtracted to assign costs. These observations support retaining the narrower projections and give little reason to increase the connection pool in this test. They cannot distinguish the effect of every change, explain the original slowdown or establish a reader SLO. Recheck with active writers and a dedicated client host.
+
+### Deep registry pages
+
+After registering a fresh fleet, request 51 rows beginning 90% of the way through the ordered IDs. Compare the existing offset with an exclusive last-ID cursor. Both paths had to return exactly the expected IDs. The third test looked for an absent literal containing `_` and `%`. Timings cover SQL and Python validation on SQLite. They exclude HTTP, browser rendering, registry setup, plan capture and a separate VM instruction probe.
+
+| Sensors | Offset p95 ms | Cursor p95 ms | No-match search p95 ms | Offset → cursor approximate VM steps |
+| ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 2.966 | 2.305 | 2.965 | 4,300 → 700 |
+| 10,000 | 3.167 | 2.362 | 11.246 | 36,700 → 700 |
+| 100,000 | 8.382 | 3.619 | 74.687 | 360,700 → 700 |
+
+Each figure is the median of three runs of 30 calls. SQLite used the organization and ID index with an ID range for the cursor. The offset query walked skipped entries. The no-match substring query still scanned the tenant and used approximately 1.8 million VM instructions at 100,000 sensors. The relative cost of a cursor should be reevaluated with different collations, filters, registration activity and storage. See [ADR 0008](../decisions/0008-registry-pagination.md) for navigation behavior and consistency limits.
+
+## Paced fleet schedules
+
+The [capacity model](capacity-planning.md) computes demand. A separate experiment on `eca8b40` tested what the direct path could actually commit under a **bounded source**. It used synthetic, registered sensors, one local process, an empty journal, SQLite, no subscribers and no active alert rules. It excluded HTTP, Kafka, deployment and real devices. It shared CPU between generator and sink.
+
+```sh
+make install-all
+uv run --no-sync python benchmarks/sampling.py --quick
+bash benchmarks/reproduce_sampling.sh ../paced-schedules
+uv run --no-sync python benchmarks/compare_sampling.py --check
+```
+
+Each repetition uses fresh databases for all nine cases in ascending fleet and frequency order. Each case has a 20-second wall-clock window. Registration precedes timing. A timer releases groups of 10 readings at 100 events/s, 100 at 1,000/s and 250 above that. The first group is due at time zero. IDs and sensor timestamps are deterministic for each scheduled position. A given sensor always has the configured sampling interval between its scheduled positions.
+
+The source allows eight groups in flight. When all slots are occupied it skips scheduled releases until a completion frees a slot. It stops issuing work at the end of the window. Skipped positions represent **unmet demand**. These events never reached the application. A rate of 1,000,000/s describes the requested schedule. The generator did not materialize one million events per second. A real deployment needs explicit source backpressure, upstream retention, a lower rate or verified additional processing capacity.
+
+Each submitted group awaited the destination receipt. The probe checked the returned IDs and rejected any buffered, duplicate, late, quarantined or dropped result. After the window it drained outstanding work, verified empty queue and journal, compared the exact ordered ID sets in measurements and receipts, and reconciled distinct sensors with state rows.
+
+[Raw schedules and all run counts](https://github.com/shiv-tech/open-source-/tree/sensorflow/initial-platform/benchmarks/results/architecture/sampling) include p50, p95, p99, CPU, sampled RSS and drain time. The summary below gives medians across three runs per setting. **Stored** includes work acknowledged during drain. **In window** counts acknowledgements by 20 seconds. **Sensors seen** counts distinct sensors with a committed reading. p95 spans scheduled release to acknowledgement, including generation and queueing.
+
+| Sensors | Hz | Scheduled | Stored | In window | Sensors seen | p95 ms |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 0.1 | 2,000 | 2,000 | 2,000 | 1,000 | 15.940 |
+| 1,000 | 1 | 20,000 | 20,000 | 20,000 | 1,000 | 39.346 |
+| 1,000 | 10 | 200,000 | 75,000 | 73,000 | 1,000 | 673.210 |
+| 10,000 | 0.1 | 20,000 | 20,000 | 20,000 | 10,000 | 35.746 |
+| 10,000 | 1 | 200,000 | 93,250 | 91,250 | 10,000 | 487.610 |
+| 10,000 | 10 | 2,000,000 | 92,000 | 90,000 | 10,000 | 523.246 |
+| 100,000 | 0.1 | 200,000 | 100,500 | 98,500 | 74,500 | 451.397 |
+| 100,000 | 1 | 2,000,000 | 100,750 | 98,750 | 64,750 | 458.635 |
+| 100,000 | 10 | 20,000,000 | 98,750 | 97,000 | 64,000 | 469.470 |
+
+Across all 27 windows, **1,807,750 submitted event IDs** reconciled against both destination tables, counting each isolated database separately. All three repetitions met the requested schedule by 20 seconds for 1,000 sensors at 0.1 and 1 Hz and 10,000 sensors at 0.1 Hz. Each of the other six cases skipped releases in every run.
+
+In the largest case, the source submitted a median of **0.494%** of scheduled work. It reached a median of 64% of sensor IDs at least once. A reading from one sensor does not fill another sensor's gap. The 100,000-sensor runs at all three frequencies achieved similar aggregate rates after drain, roughly 4,862–4,958 events/s. Their missed demand and sensor coverage were very different. Inspect both alongside p95, which excludes every skipped release. A small tail on admitted work can coexist with severe overload.
+
+These are short bounded tests with a fixed visit order, aligned groups, a warm registered fleet and immediate source shedding. Scheduled groups and the application share the event loop. The measurements cannot distinguish source CPU starvation from sink saturation, and group timing can favor some sensor IDs. Before choosing hardware, repeat with an independent producer, bounded durable backlog, randomized phases, sustained mixed reads and writes, failures and an agreed per-sensor freshness objective.
+
+## Follow-up on the implementation revisions
+
+The [additional controls](https://github.com/shiv-tech/open-source-/tree/sensorflow/initial-platform/benchmarks/results/checkpoints) check the revision with journal pressure handling (`2c87de5`) and the one with registry paging (`eca8b40`). Both include the first set of SQL and journal changes. The original comparison at the top of this page measured different commits. The same benchmark scripts and locked dependencies were used, with the same reported platform and resource limits. These checks ran later, in the resumed environment. They do not replace the original SQLite and PostgreSQL results.
+
+```sh
+bash benchmarks/reproduce_architecture.sh ../sensorflow-checkpoints --follow-up
+uv run --no-sync python benchmarks/compare_architecture.py benchmarks/results/checkpoints --sqlite-only --check
+```
+
+| Local measurement | Pressure handling | Registry |
+| --- | ---: | ---: |
+| 100,000-sensor sweep, events/s | 4,977.33 | 5,402.33 |
+| Same sweep, batch p95 ms | 84.46 | 65.93 |
+| Same sweep, sampled peak RSS MiB | 215.91 | 214.57 |
+| Availability at 100,000, p95 ms | 175.68 | 209.05 |
+| Availability at 100,000, peak Python bytes | 49,350 | 49,350 |
+| Single event with 90,000 leased, p95 ms | 12.49 | 11.50 |
+| 100 ongoing episodes, p95 ms | 37.28 | 39.74 |
+| 1,000 idle checks, p95 ms | 1.72 | 3.45 |
+| Detector window batches, p95 ms | 24.03 | 25.38 |
+| HTTP through all 32 subscribers, p95 ms, one run | 67.22 | 68.00 |
+
+The architecture rows use the median of three runs. The rate and measured batch p95 of the largest finite sweep improved. Availability, episodes, idle checks and detector tails increased in this series. The idle check has only 30 observations per run. These differences could include host effects. The direct path does little registry browsing and the samples were collected in blocks. The evidence does not establish that paging caused those changes. Keep the larger allocation and driver-call reductions under regression checks, and test timer lateness and availability on a site-sized data set.
+
+Both two-minute runs with 100 sensors at 1 Hz delivered all 48,000 expected frames, resolved 12 episodes and recorded zero dropped frames and zero batches finishing after the next tick. The p95 from scheduled release until completion rose from 102.62 to 107.71 ms. This includes time before the producer actually starts work. It differs from the p95 of the calls alone. The PostgreSQL writer rates above belong to the original comparison. This follow-up focuses on SQLite and the HTTP application.
+
+The additional Locust runs returned median counts of 1,240 and 1,237 successful requests. Both revisions had a median approximate p95 of 110 ms with zero failures. The first run per revision followed its own control suite. The two additional pairs ran in reverse order within each pair. These runs show why the rotating [read-path test](#read-path-follow-up) and a fixed request count are useful. The older control scripts record environment and workload, with their source determined by the launching worktree. The architecture, PostgreSQL, reader probe, registry and sampling harnesses additionally embed commit and source-tree identifiers.

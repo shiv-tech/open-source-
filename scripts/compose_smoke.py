@@ -187,6 +187,20 @@ class Project:
             path = "/api/v1/sensors/lab-temp/latest"
             assert api.get(path).raise_for_status().json() == data
             assert api.get("/api/v1/system/metrics").json()["database"] == "postgresql"
+            registry = "/api/v1/sensors"
+            page_rows = api.get(registry, params={"limit": 2}).raise_for_status().json()
+            assert len(page_rows) == 2
+            next_page = (
+                api.get(registry, params={"limit": 1, "after": page_rows[0]["id"]})
+                .raise_for_status()
+                .json()
+            )
+            assert next_page == page_rows[1:]
+            matches = api.get(registry, params={"search": "LAB-TEMP"}).raise_for_status().json()
+            assert [item["id"] for item in matches] == ["lab-temp"]
+            print(
+                "Verified PostgreSQL registry paging and literal search through HTTPS.", flush=True
+            )
             print("Verified TLS, RBAC, CSRF, WebSockets, simulated and MQTT readings.", flush=True)
             self.run("restart", "--no-deps", "api")
             eventually(

@@ -107,7 +107,7 @@ The server provides an offline API reference at [`/docs`](http://127.0.0.1:8765/
 
 [Read the architecture review and prioritized plan](docs/architecture/review.md) · [Measured changes and regressions](docs/architecture/measurements.md) · [Verification ledger](docs/architecture/verification.md)
 
-Build the offline review with `make install-all architecture-report`. Open `dist/SensorFlow-architecture-review.html` to compare individual benchmark runs, explore all nine fleet scenarios and read the decision records without a server.
+[Open the offline review file](reports/SensorFlow-architecture-review.html) and select **Download raw file** on GitHub. Open the saved HTML to compare individual benchmark runs, explore all nine fleet scenarios and read the decision records without a server. To regenerate it use `make install-all architecture-report`.
 
 **Upgrading an existing installation** requires a coordinated writer pause, backup and migration to revision 0003. Follow the [upgrade and rollback procedure](docs/architecture/database-design.md#upgrade-from-0001) before starting an updated process.
 
@@ -142,6 +142,8 @@ See [certificate verification and sign-in](docs/tutorials/docker.md) before open
 ## Measured workloads
 
 In the architecture comparison, three single-sweep runs per revision over 100,000 distinct sensors measured median journaled rates of **4,625.79 → 5,341.10 events/s**. Four disjoint PostgreSQL writers with active episodes measured **230.89 → 794.15 events/s**. The eight-reader p95 rose from 120 to 140 ms. See the [paired samples](benchmarks/results/architecture/summary.md) for the workloads and tails. The [0.1, 1 and 10 Hz matrix](docs/architecture/capacity-planning.md) provides hypothetical capacity estimates separately.
+
+A separate [read-path follow-up](docs/architecture/measurements.md#read-path-follow-up) measured a fixed mix of 12,960 authenticated requests across three revisions. Median p95 went from 167.4 to 159.0 ms overall, with slower alert reads. The [27 short sampling trials](docs/architecture/measurements.md#paced-fleet-schedules) covered the nine fleet and frequency combinations. The local SQLite fixture kept up at 100 and 1,000 events/s. It skipped scheduled work at 10,000 events/s and above. All 1,807,750 events actually submitted reconciled after drain. These measurements do not qualify production capacity.
 
 Two earlier SQLite runs on a four-CPU quota measured **3,475.67 and 3,864.69 events/s** through the journal and pipeline with 100 sensors and batches of 256. In separate runs, 32 WebSocket clients received the same 200 individually submitted events. The p95 latency including the HTTP receipt and all 32 copies was **76.60 and 82.05 ms**. These are local workload observations. See [commands, raw data and limitations](benchmarks/README.md) before selecting hardware.
 

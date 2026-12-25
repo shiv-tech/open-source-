@@ -14,6 +14,10 @@ This page records checks for the [architecture review](review.md) of the 0.1.0.d
 | Enforced page quota and held SQLite writer | SQLite returned `SQLITE_FULL` and `SQLITE_BUSY` through the API without a retryable response. Replay temporary storage exhaustion also propagated. | `test_architecture_recovery.py` limits pages on a disposable journal, locks a second connection, simulates a staging failure and interrupts cleanup after a committed insert. HTTP 503, no partial slot reservation and same-ID replay are checked. |
 | Concurrent maintenance and overloaded HTTP | A cancelled background loop left probes successful. A malformed rule stopped later tenants. A second upload succeeded when a configured shared budget should have rejected it. | `test_resource_limits.py` checks both probes, tenant isolation, 413, retryable 503 and release on disconnect, error and cancellation. |
 
+The new registry tests were also run on `2c87de5` with a separate source tree. The old endpoint ignored `after`, returning `probe-00000` in a test expecting `probe-05001` after an earlier registration. The old device lookup did not support an ID cursor. Both tests passed after `eca8b40`, along with a PostgreSQL variant. A total of 30 focused checks covered the two registries, authentication, history and the fixed-work reader probe. A browser test used a third isolated server with 5,002 additional devices and sensors. It walked two disjoint pages, searched beyond the summary, verified a sensor's only reading from outside the shared window and selected its actual device in the registration form.
+
+The [two process-exit cases](failure-handling.md#rehearse-a-process-exit-at-the-commit-boundary) passed with a forced exit during SQL commit and another before journal acknowledgement. The first restart saw no committed effects and the second saw all five. Both recovered the entry, accepted an immediate retry with the same ID and ended with one occurrence and one pending notification. The lease clock was advanced in the test. No recovery time was measured.
+
 The initial targeted recovery reproduction against `7190ef7` had six failing cases and one passing case. The partial-DDL reproduction was run against the in-development migrations before adding the explicit transaction. Some new tests exercise added functionality that was absent before. They are not historical failures.
 
 ## How to repeat the focused checks
@@ -24,18 +28,32 @@ Run from the repository root with an isolated Docker daemon and no real device s
 make install-all
 make dashboard
 uv run --no-sync pytest -q tests/unit/test_bounded_state.py tests/unit/test_capacity.py tests/unit/test_architecture_evidence.py
+uv run --no-sync pytest -q tests/integration/test_process_recovery.py
 uv run --no-sync pytest -q --infrastructure tests/integration/test_architecture_recovery.py tests/integration/test_databases.py tests/integration/test_rule_scheduling.py tests/integration/test_resource_limits.py tests/integration/test_kafka.py
 uv run --no-sync python benchmarks/compare_architecture.py --check
 bash benchmarks/reproduce_architecture.sh ../replay-smoke --smoke
+bash benchmarks/reproduce_readers.sh ../readers-smoke --smoke
+uv run --no-sync python benchmarks/sampling.py --quick
+make review-evidence review-test
 ```
 
 Checks include migration round trips with existing rules in multiple tenants, SQLite query plans, PostgreSQL `SKIP LOCKED` and unique-ID races, a TimescaleDB hypertable, logical restores, bounded window equivalence, sparse and missing sensor states, a disabled rule, a populated journal and local Kafka consumers. The 45-case database, backup, rule and window run and the 23-case infrastructure-enabled Kafka, resource and alert run passed. A separate API run passed 56 tests with two container cases deselected by the default marker. Both were run with infrastructure enabled. Focused counts overlap and must not be added together.
+
+## Validation history and failed attempts
+
+The first all-groups run after the main review changes passed 267 of 268 Python tests. The subprocess running `benchmarks/run.py --quick` failed during a concurrent Compose rehearsal. The host ran out of disk space, and Docker reported a write failure. The subprocess captured its own stderr and did not identify its underlying failure in the parent test output. The overlap is known. The cause of that specific subprocess exit is unconfirmed.
+
+The checks were separated, space was reclaimed from temporary test images, and the individual benchmark test passed. The benchmark tests now forward child diagnostics. The full run at `2c87de5` passed all 274 tests in 313.91 seconds with **96.51% combined branch and statement coverage**. The threshold remained 85%. This included the new disk-pressure and lock tests. The quota failure in those tests uses a deliberately limited disposable SQLite database independently of the earlier host event.
+
+At that revision, an isolated Compose lab with the monitoring and MQTT profiles also passed. The test used separately tagged local builds with the same Compose services and pinned dependencies. It checked generated TLS trust, login and request authorization, reading ingestion, live data, MQTT, restart recovery, Prometheus scraping and all the provisioned Grafana queries. The project network and its temporary volumes were removed. It ran separately from the Kafka and TimescaleDB test fixtures to fit the local disk.
+
+An early browser check caught a code block that required horizontal scrolling but lacked keyboard focus. The report now makes code blocks and wrapped tables focusable. Automated accessibility scans cover common WCAG A and AA rules. Assistive-technology testing with real users remains outstanding.
 
 ## Local validation
 
 - `make lint typecheck contract` passed. Strict typing covered 58 source files. The OpenAPI snapshot and validator covered 36 paths. Success payloads, roles and error shape were unchanged.
 - `make audit` reported no known advisories for the checked Python resolution, dashboard dependencies or diagram renderer. This is a point-in-time dependency check.
-- `npm --prefix tools/diagrams run render` and `make diagrams` verified the 13 offline diagrams. The paired benchmark verifier reproduced the summary and rejected a deliberately changed detector digest in a temporary copy.
+- `npm --prefix tools/diagrams run render` and `make diagrams` verified the 13 offline diagrams. The benchmark checks regenerated the primary, follow-up, reader and source-schedule summaries. Tests modified temporary copies and verified rejection of a changed detector output, an inconsistent response digest, a repeated run and an unreconciled schedule.
 - `scripts/check_chart.py --schema` with the pinned ServiceMonitor CRD validated 14 default and 16 configured resources, single-replica and mixed configurations and invalid values. Helm 3.20.2 checked Kubernetes 1.35 schemas. Terraform 1.14.7 formatting, initialization with backend disabled and validation with Helm provider 3.3.0 passed. Actionlint 1.7.9 passed. No infrastructure was applied.
 
 ## External evidence still required
