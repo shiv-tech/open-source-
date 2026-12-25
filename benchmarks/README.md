@@ -179,6 +179,14 @@ Snapshot the quiescent SQLite database and journal. Initialize the updated code,
 
 The [four elapsed times](results/architecture/upgrade.json) describe one local run. Backup and restore include two snapshot utility invocations and their integrity checks. First upgrade includes application SQL and journal initialization. Downgrade only covers Alembic SQL rollback. Timers exclude seeding, detailed field comparisons and subsequent replay. There is no throughput threshold or downtime target. Run the same checks on a separate replica with representative data, WAL and backup storage before a real upgrade.
 
+### Managed upgrade from 0003
+
+In a full checkout with `make install-all` and no operator settings, run `uv run --no-sync python benchmarks/managed_upgrade.py --quick` for a small correctness check. Omit `--quick` for three paired observations using 10,000 sensors and 100,000 committed readings. Run on a quiet host. See the [maintenance procedure](../docs/deployment/backup.md#managed-upgrade-to-0004).
+
+The driver reuses the `0001` fixture from `7190ef7`, opens it with the actual `0003` software from `680c1af` and clones the same closed seed for each trial. The manual path snapshots SQL and the matching journal separately and initializes the database. The managed path calls the new migration service, including reservations, durable manifest and verification. Both paths use the same SQLite snapshot implementation. The order alternates by pair. Printed elapsed time excludes setup, comparison, process launch and downstream replay. It is a local cost comparison between two workflows, without a claim about other installations or an estimate for a real maintenance window.
+
+Each trial compares the 19 tables, timer deadlines and journal payloads. The managed recovery drill verifies the set offline, restores both files, runs `0003` again and applies the guarded upgrade a second time. It reconciles duplicates, retained and new IDs, a held item, alerts and detector values. Temporary copies are removed. Preserve stdout JSON for review.
+
 ## Earlier local exercises
 
 From the repository root, use a quiet machine with local disk space. All database paths and ports in the harness are temporary. The server only accepts connections on loopback. The authenticated workload creates a random credential for each run. No real sensor or customer dataset is used.

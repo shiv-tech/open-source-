@@ -109,7 +109,7 @@ The server provides an offline API reference at [`/docs`](http://127.0.0.1:8765/
 
 [Read the printable report](reports/SensorFlow-architecture-review.pdf) for the full text, diagrams and evidence tables. For the interactive version, [open the offline review file](reports/SensorFlow-architecture-review.html) and select **Download raw file** on GitHub. Open the saved HTML to compare individual benchmark runs, explore all nine fleet scenarios and read the decision records without a server. To regenerate it use `make install-all architecture-report`. If local HTML files are restricted, run `python -m http.server 8766 --bind 127.0.0.1 --directory reports` in the checkout and visit the [loopback report](http://127.0.0.1:8766/SensorFlow-architecture-review.html).
 
-**Upgrading an existing installation** requires a coordinated writer pause, backup and migration to revision 0004. Follow the [upgrade and rollback procedure](docs/architecture/database-design.md#upgrade-from-0001) before starting an updated process.
+**Existing installation moving to `0004`** · Set `SENSORFLOW_AUTO_MIGRATE=false` before starting updated processes. Run `sensorflow migrate` to inspect storage. Pause all writers and follow the [managed backup and upgrade procedure](docs/deployment/backup.md#managed-upgrade-to-0004). One `--backup-to` command captures the database and listed journals, verifies the set and applies the migration. The default still permits automatic migration. For an existing Docker project use the [one-shot maintenance profile](docs/tutorials/docker.md#upgrade-an-existing-compose-lab).
 
 ```mermaid
 flowchart LR
@@ -129,7 +129,15 @@ flowchart LR
 
 [Design and trade-offs](docs/architecture/high-level-design.md) · [Data flow](docs/architecture/data-flow.md) · [Reliability](docs/architecture/failure-handling.md) · [Database design](docs/architecture/database-design.md) · [Scale estimates](docs/architecture/capacity-planning.md)
 
+## Rehearse acquisition and delivery
+
+From a checkout with `make install-all`, run `uv run --no-sync python examples/industrial_bench.py`. This [pressure transmitter simulation](docs/tutorials/modbus.md#pressure-transmitter-bench) serves 4–20 mA register values on loopback, drops one connection and checks alarm recovery through storage and replay. It uses mock alerts. `make notification-lab` separately tests SMTP over TLS and three HTTPS payload formats against isolated local receivers. No physical device or vendor account is needed.
+
+Read the [lab results](reports/industrial-lab.md) and [reproduction commands](docs/development/testing.md#isolated-labs) for the adapter, migration, private package index and disposable deployment checks.
+
 ## Docker lab
+
+For a fresh lab, use the following from the repository root. Keep existing credentials and volumes for an upgrade.
 
 ```sh
 python3 scripts/compose_setup.py

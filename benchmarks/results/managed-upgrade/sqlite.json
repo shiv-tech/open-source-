@@ -1,0 +1,88 @@
+{
+  "revision": "98834926cc37d87a4afb2a7c618f8913e2d183a4",
+  "source_tree": "f74a683de67f7e1ac2e94c78b865d1574b972e73",
+  "driver_sha256": "ba484ef32ebaa4c36448a61273850391c461a2135da9f0e664ae979938965a83",
+  "fixture_revision": "7190ef7062763fd7fc2864a6d37d39f0b039e494",
+  "previous_revision": "680c1afaf853353d22e60e2411bd5a1fdca59b5e",
+  "environment": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "os": "Debian GNU/Linux 13 (trixie)",
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "packages": {
+      "sensorflow-industrial": "0.1.0.dev0",
+      "sqlalchemy": "2.1.10",
+      "pydantic": "2.14.4",
+      "fastapi": "0.168.4",
+      "uvicorn": "0.58.0",
+      "websockets": "15.0.1",
+      "psutil": "7.2.2"
+    },
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "logical_processors": 5,
+    "cgroup_cpu_max": "400000 100000",
+    "cgroup_memory_max": "17179869184",
+    "visible_memory_bytes": 18882637824
+  },
+  "sensors": 10000,
+  "sweeps": 10,
+  "initial_measurements": 100000,
+  "journal_pending": 256,
+  "journal_held": 1,
+  "trials": [
+    {
+      "method": "manual",
+      "seconds": 0.88181,
+      "tables": 19,
+      "backup_bytes": 122236928
+    },
+    {
+      "method": "managed",
+      "seconds": 2.011578,
+      "tables": 19,
+      "backup_bytes": 122237478
+    },
+    {
+      "method": "managed",
+      "seconds": 1.782782,
+      "tables": 19,
+      "backup_bytes": 122237478
+    },
+    {
+      "method": "manual",
+      "seconds": 0.92822,
+      "tables": 19,
+      "backup_bytes": 122236928
+    },
+    {
+      "method": "manual",
+      "seconds": 0.818866,
+      "tables": 19,
+      "backup_bytes": 122236928
+    },
+    {
+      "method": "managed",
+      "seconds": 1.785895,
+      "tables": 19,
+      "backup_bytes": 122237478
+    }
+  ],
+  "recovery_seconds": {
+    "offline_verify": 0.717329,
+    "restore": 1.397811
+  },
+  "after": {
+    "recovered": 129,
+    "duplicates_in_journal": 128,
+    "manual_retry": 1,
+    "pending_mock_notifications": 3,
+    "active_episodes": 2,
+    "heat_occurrences": 11,
+    "flags": {
+      "static": 11,
+      "automatic": 847
+    },
+    "ids_and_receipts": 100129,
+    "ordered_ids_sha256": "11be376a3ae2edcac1f92faf6c33ac74e35e0d42c366a933a9503eb24d8b5593"
+  }
+}

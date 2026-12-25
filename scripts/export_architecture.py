@@ -21,6 +21,7 @@ REPO = "https://github.com/shiv-tech/open-source-/blob/main/"
 PAGES = {
     "docs/architecture/review.md": ("review", "Review"),
     "reports/maintenance-review.md": ("maintenance", "Maintenance"),
+    "reports/industrial-lab.md": ("lab", "Industrial lab"),
     "docs/architecture/measurements.md": ("tests", "Measurements"),
     "docs/architecture/capacity-planning.md": ("sizing", "Capacity"),
     "docs/architecture/data-flow.md": ("flow", "Data flow"),
@@ -34,6 +35,7 @@ PAGES = {
     "docs/decisions/0009-timer-repair.md": ("repair", "Timer repair"),
     "docs/decisions/0010-backlog-age.md": ("queue-age", "Backlog"),
     "docs/decisions/0011-provider-dispatch.md": ("dispatch", "Senders"),
+    "docs/decisions/0012-managed-upgrades.md": ("upgrades", "Upgrades"),
 }
 
 

@@ -2,7 +2,16 @@
 
 ## Unreleased · 0.1.0.dev0
 
-The first local development preview starts from the repository's naming placeholder. No public release, tag or package publication has taken place.
+The first local development preview starts from the repository's naming placeholder. No public release, tag or public package upload has taken place.
+
+### Industrial simulation and recovery
+
+- Add a read-only 4–20 mA Modbus TCP bench with an injected disconnect, mock alarm transitions, restart and replay. Run it with `make hardware-lab`.
+- Verify SMTP with implicit TLS and HTTPS delivery on loopback. Configure `SENSORFLOW_SMTP_PORT` for a non-default port. The default remains 465.
+- Add `sensorflow migrate` for [managed upgrades](docs/deployment/backup.md#managed-upgrade-to-0004), matched journal snapshots and offline verification. Set `SENSORFLOW_AUTO_MIGRATE=false` to prevent startup from bypassing a scheduled upgrade. No existing Alembic revision changed.
+- Forward the startup guard to both Compose services and to the API and worker via Helm and Terraform. The optional Compose maintenance image includes matching PostgreSQL 17 clients. Run `make maintenance-image compose-upgrade-test` in an isolated lab.
+- Rehearse Twine uploads and a hash-checked installation with `make index-lab` on a private temporary index. Check SQL history, WebSockets, alerts and restart from the installed wheel.
+- Add `make offline-test` to install the kit in an unprivileged container with only loopback networking and exercise a two-journal upgrade, restore and retry against the previous software.
 
 ### Maintenance
 

@@ -8,6 +8,7 @@ Install `uv sync --locked --extra postgres --extra distributed`. Use an approved
 
 | Environment suffix after `SENSORFLOW_` | Use |
 | --- | --- |
+| `AUTO_MIGRATE` | Set `false` on managed API and worker processes. Set Helm `autoMigrate=false` or Terraform `auto_migrate=false` for both workloads. All three settings default to true. |
 | `DATABASE_URL` | SQLAlchemy `postgresql+psycopg` URL. Use `sslmode=verify-full` and an approved `sslrootcert` for remote databases. |
 | `REDIS_URL`, `REDIS_NAMESPACE` | Authenticated `rediss://` URL and an isolated namespace unique to the installation. Redis Pub/Sub crosses logical database numbers. |
 | `KAFKA_SERVERS`, `KAFKA_TOPIC`, `KAFKA_GROUP` | Explicit comma-separated brokers with ports, pre-created topic, shared storage consumer group. |
@@ -18,6 +19,8 @@ Install `uv sync --locked --extra postgres --extra distributed`. Use an approved
 | `METRICS_TOKEN` | Independent random bearer secret of at least 24 characters for private scrapes. |
 
 Pre-create the topic and a second topic suffixed `.dead`. Use a replication factor, minimum in-sync replica count and retention interval approved for the site's loss budget. For example, a three-broker installation can require two in-sync copies and replication factor three. Assign the API write access to the input topic and the worker group read access with write access to the dead-letter topic. Use distinct principals. The chart references separate Secrets for the API, consumer and scrape token. Restrict access to rejected data. A dead letter can contain sensitive source fields.
+
+For an existing installation, pause producers, API pods, consumers, collectors and checkers. Record broker offsets and mount the matching per-writer journals. Use one operator session for the [managed upgrade](backup.md#managed-upgrade-to-0004) before starting the new application generation. An automatic application rollback cannot restore the SQL destination or the journals.
 
 For a first installation, use `sensorflow init --admin NAME` against the intended database with the same trusted environment. It prompts for a password. Use a single controlled session for initialization. Avoid storing bootstrap credentials in workload manifests. The local CLI defaults to the `local` organization.
 

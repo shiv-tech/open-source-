@@ -109,7 +109,7 @@ try {
   }));
   expect(structure.broken).toEqual([]);
   expect(new Set(structure.ids).size).toBe(structure.ids.length);
-  expect(structure.images.length).toBeGreaterThanOrEqual(6);
+  expect(structure.images.length).toBeGreaterThanOrEqual(7);
   expect(structure.images.every(Boolean)).toBeTruthy();
   expect(structure.plots.length).toBe(6);
   expect(matrix.scenarios.length).toBe(9);
@@ -117,7 +117,9 @@ try {
   const chapterIds = await page
     .locator("article")
     .evaluateAll((items) => items.map((item) => "#" + item.id));
-  expect(chapterIds).toHaveLength(15);
+  expect(chapterIds).toHaveLength(17);
+  expect(chapterIds).toContain("#lab");
+  expect(chapterIds).toContain("#upgrades");
   expect(chapterIds).toContain("#maintenance");
   expect(chapterIds).toContain("#dispatch");
   const contents = await page

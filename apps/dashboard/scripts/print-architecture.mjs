@@ -40,7 +40,7 @@ try {
   expect(chapters).toBeGreaterThan(0);
   await expect(page.locator("article:visible")).toHaveCount(chapters);
   await expect(page.locator(".print-cover")).toBeVisible();
-  await expect(page.locator("article img:visible")).toHaveCount(6);
+  await expect(page.locator("article img:visible")).toHaveCount(7);
   const hidden = await page
     .locator("article > :is(h1,h2,h3,p,figure,pre,ol,ul,.scroll):not(:visible)")
     .allTextContents();
@@ -67,7 +67,7 @@ try {
     printBackground: true,
   });
   console.log(
-    "Printed the cover, " + chapters + " chapters and 6 diagrams to " + output,
+    "Printed the cover, " + chapters + " chapters and 7 diagrams to " + output,
   );
 } finally {
   await browser.close();

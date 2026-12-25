@@ -1,6 +1,6 @@
 # Rehearse a release
 
-This repository contains an unpublished development preview. A successful local build is one input to a release decision. Only the owner or an expressly authorized maintainer may approve distribution. Nothing in these instructions pushes a branch, tags a release, publishes a package or deploys a service.
+This repository contains a development preview with no public package release. A successful local build is one input to a release decision. Only the owner or an expressly authorized maintainer may approve distribution. The optional index rehearsal uploads only to a temporary server on this machine. No step tags a release or uploads to a public package service.
 
 ## Inspect the inputs
 
@@ -21,6 +21,7 @@ make dashboard frontend-test e2e
 make diagrams contract manual-test review-test
 make audit
 make chart terraform
+make maintenance-image compose-upgrade-test
 make docker-images compose-test
 git diff --exit-code
 ```
@@ -43,11 +44,40 @@ The exercise checks the version, help, API and live socket, a rule and a simulat
 
 For a disconnected destination, build the [target-specific offline kit](../reference/offline.md) with `make offline-kit` after `make package` on a matching staging host. This requires the audit group provided by `make install-all`. Check the resulting ZIP against a separately recorded digest and repeat the installation on the target platform.
 
+### Disconnected installation and rollback
+
+For the CPython 3.12 Linux x86-64 kit, use a full clone of `main`, an isolated local Docker daemon on `/var/run/docker.sock` and the pinned Python image from `infrastructure/docker/api.Dockerfile`. The source ZIP lacks the Git history needed to seed revision `0003`. Preload the image on the staging host while connected. Run the test against a freshly built, trusted archive in `dist/`.
+
+```sh
+image=$(awk '$1 == "FROM" && $2 ~ /^python:/ {print $2; exit}' infrastructure/docker/api.Dockerfile)
+docker pull "$image"
+make offline-test
+```
+
+The test disables image downloads and external networking. A non-root user checks the inventory, installs from local wheels and exercises the dashboard server, live data, alerts, exports and restart. The container has a read-only root and temporary working storage. The test then imports the previous application from `680c1af` to create a synthetic database and two journals. A separate process runs the installed `sensorflow migrate` command, verifies the backup with invalid live settings and checks rejection of a damaged journal. The old application must recover the original event ID and both queued payloads before a second upgrade. All copies are disposable. Use the [operator procedure](../deployment/backup.md#managed-upgrade-to-0004) for real data.
+
 ### Scope of the two inventories
 
 `make inventory` requires a single freshly built project wheel. It generates two CycloneDX files. `python-core.cdx.json` comes from the locked core dependency graph, including environment-specific alternatives. Python libraries are installed separately from the wheel. Optional extras, test tools and container layers require separate inventories. The uv SBOM exporter is a preview feature pinned to the version in CI.
 
 `dashboard.cdx.json` matches the actual bundled JS and font attribution to npm's complete lock, includes the emitted Tailwind CSS and checks the reachable dependency graph. Review the accompanying license file for notices about embedded code such as D3. Asset terms and an inventory cannot decide compatibility for a particular distribution.
+
+## Private index rehearsal
+
+To exercise a real upload and installation without an external package service, use a clean checkout on the same CPython platform as the offline kit. Back up earlier builds before choosing a new output directory. Run the first three commands just once per candidate.
+
+```sh
+make install-all
+make package verify-package inventory
+make offline-kit
+make index-lab
+```
+
+The last target runs Twine 7.0.0 and pypiserver 2.4.3 in an isolated tool environment. Obtaining those tools and building the offline kit can download dependencies. The publishing step has no configurable destination. It starts an authenticated HTTP server on a temporary `127.0.0.1` port with public fallback disabled. Use a trusted machine. The temporary password protects access, and the loopback transport is unencrypted.
+
+Only dependency wheels matching the lock can seed the server. Twine uploads the new project wheel and source distribution. The test compares the stored hashes, denies anonymous listing, downloads and uploads, and requires a local 404 for a missing project. A new virtual environment installs the pinned core requirements with hash checking and no pip cache. The download report must identify only files on this server. The server stops before the installed demo, replay and restart checks. Temporary credentials, packages and the test environment are removed on exit. The checked build remains in `dist/`.
+
+This gives evidence for the package metadata and installation path. Public registry ownership, namespace availability, signatures and approval to release remain separate decisions.
 
 ## Record the outcome
 

@@ -37,4 +37,6 @@ make offline-kit
 
 The helper checks both project archives, exports the locked core graph and downloads compatible binary wheels with required hashes. It verifies the presence of upstream license files, then uses an unrelated temporary virtual environment to check installation with no index or wheel cache, exercise the demo, export readings, replay and restart. Only after the checks pass does it create a new target-specific ZIP in `dist/`. It refuses to replace an existing file. A build for another platform requires its own rehearsal and an appropriate activation path.
 
+For a second check on CPython 3.12 Linux x86-64, use a full Git clone, a trusted local Docker daemon and a preloaded image matching the API Dockerfile. Run `make offline-test` on the staging host to verify the archive and the upgrade from `0003` with external networking disabled. The test uses disposable data and its own temporary storage. It never takes a backup of your installation.
+
 The ZIP retains upstream licenses inside the wheels. Review `LICENSE`, `NOTICE.md`, the embedded dashboard notices and all redistribution obligations before sharing. A private offline install does not confer permission to publish packages or redistribute a release.

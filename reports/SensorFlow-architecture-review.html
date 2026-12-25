@@ -132,7 +132,7 @@
         color: #005747;
         font-weight: bold;
       }
-      nav a:nth-of-type(9) {
+      nav a[href="#replay"] {
         margin-top: 26px;
       }
       nav .branch {
@@ -502,7 +502,7 @@
           display: none;
         }
         nav a,
-        nav a:nth-of-type(9) {
+        nav a[href="#replay"] {
           margin: 0;
           font-size: 14px;
           padding: 8px 10px;
@@ -552,7 +552,7 @@
           gap: 10px;
         }
         nav a,
-        nav a:nth-of-type(9) {
+        nav a[href="#replay"] {
           font-size: 13px;
           padding: 6px 8px;
         }
@@ -717,9 +717,25 @@
           line-height: 1.23;
           padding: 2.75pt 4pt;
         }
+        #lab {
+          font-size: 9.6pt;
+          line-height: 1.33;
+        }
+        #lab :is(td, th) {
+          padding: 3pt 4pt;
+          line-height: 1.27;
+        }
+        #lab .scroll {
+          margin: 6pt 0 8pt;
+          break-inside: avoid;
+        }
+        :is(#lab--schema-upgrade-and-rollback, #lab--local-package-and-deployment, #lab--verification-history) {
+          break-before: page;
+        }
         #maintenance li {
           break-inside: avoid;
         }
+        #evidence--maintenance-after-merging-to-main,
         #review--required-before-wider-deployment {
           break-before: page;
         }
@@ -969,19 +985,21 @@
       <div class="chapters">
         <a href="#review"><span>01</span>Review</a>
 <a href="#maintenance"><span>02</span>Maintenance</a>
-<a href="#tests"><span>03</span>Measurements</a>
-<a href="#sizing"><span>04</span>Capacity</a>
-<a href="#flow"><span>05</span>Data flow</a>
-<a href="#storage"><span>06</span>Storage</a>
-<a href="#recovery"><span>07</span>Recovery</a>
-<a href="#evidence"><span>08</span>Verification</a>
-<a href="#replay"><span>09</span>Replay</a>
-<a href="#timers"><span>10</span>Scheduling</a>
-<a href="#admission"><span>11</span>Admission</a>
-<a href="#registry"><span>12</span>Registry</a>
-<a href="#repair"><span>13</span>Timer repair</a>
-<a href="#queue-age"><span>14</span>Backlog</a>
-<a href="#dispatch"><span>15</span>Senders</a>
+<a href="#lab"><span>03</span>Industrial lab</a>
+<a href="#tests"><span>04</span>Measurements</a>
+<a href="#sizing"><span>05</span>Capacity</a>
+<a href="#flow"><span>06</span>Data flow</a>
+<a href="#storage"><span>07</span>Storage</a>
+<a href="#recovery"><span>08</span>Recovery</a>
+<a href="#evidence"><span>09</span>Verification</a>
+<a href="#replay"><span>10</span>Replay</a>
+<a href="#timers"><span>11</span>Scheduling</a>
+<a href="#admission"><span>12</span>Admission</a>
+<a href="#registry"><span>13</span>Registry</a>
+<a href="#repair"><span>14</span>Timer repair</a>
+<a href="#queue-age"><span>15</span>Backlog</a>
+<a href="#dispatch"><span>16</span>Senders</a>
+<a href="#upgrades"><span>17</span>Upgrades</a>
       </div>
       <p class="cover-note">
         Local synthetic workloads and disposable infrastructure. No field
@@ -998,6 +1016,7 @@
         <a href="#review">Review</a>
 <a href="#review--prioritized-engineering-plan">Action plan</a>
 <a href="#maintenance">Maintenance</a>
+<a href="#lab">Industrial lab</a>
 <a href="#tests">Measurements</a>
 <a href="#sizing">Capacity</a>
 <a href="#flow">Data flow</a>
@@ -1011,6 +1030,7 @@
 <a href="#repair">Timer repair</a>
 <a href="#queue-age">Backlog</a>
 <a href="#dispatch">Senders</a>
+<a href="#upgrades">Upgrades</a>
         <div class="branch">
           Initial comparison<br /><code>7190ef7</code> → <code>8446219</code
           ><br /><br />Local synthetic workloads<br />Monitoring only
@@ -1324,7 +1344,7 @@
 </tr>
 <tr>
 <td>P0.5 · Platform</td>
-<td>Use the <a href="#evidence--upgrade-rollback-and-journal-recovery">SQLite rehearsal</a> as a template for the coordinated upgrade on site data. Check index build time, storage headroom, database connections, probe response and rollback. Rotate a broker partition and drain a node under load.</td>
+<td>Rehearse the <a href="https://github.com/shiv-tech/open-source-/blob/main/docs/deployment/backup.md#managed-upgrade-to-0004">managed upgrade</a> on an isolated copy with every writer home. See <a href="#upgrades">ADR 12</a>. Check index build time, storage headroom, database connections, probe response and rollback. Rotate a broker partition and drain a node under load.</td>
 <td>No mixed-version writers, stranded journals or lost offsets. Verify the target admission and backlog alarms, TLS, ACLs, network enforcement and mock-only notification settings.</td>
 </tr>
 <tr>
@@ -1651,6 +1671,240 @@
 <li><strong>Before releasing</strong>, keep anonymous simulation on loopback and notifications mocked. Confirm package ownership, licensing, security contacts and approved distribution targets. Exercise the <a href="https://github.com/shiv-tech/open-source-/blob/main/docs/development/release.md">release procedure</a> on the selected commit. Live providers, physical gateways, remote telemetry collectors, production credentials and a real Kubernetes cluster are outside this verification.</li>
 </ul>
 <p>The <a href="https://github.com/shiv-tech/open-source-/blob/main/FINAL_REPORT.md">release assessment</a> records feature status and the <a href="https://github.com/shiv-tech/open-source-/blob/main/TASKS.md">verification ledger</a> records previous runs. Use <a href="https://github.com/shiv-tech/open-source-/blob/main/docs/development/testing.md">the testing guide</a> to rerun individual gates.</p></article>
+<article id="lab"><h1 id="lab--industrial-lab-verification">Industrial lab verification</h1>
+<p><strong>25 December 2026 · SensorFlow 0.1.0.dev0</strong></p>
+<p><a href="https://github.com/shiv-tech/open-source-/commit/98834926cc37d87a4afb2a7c618f8913e2d183a4">Application <code>9883492</code></a> and <a href="https://github.com/shiv-tech/open-source-/commit/b358a1c6bf4a5c5a4888920ebb73af7c88628324">deployment checks <code>b358a1c</code></a> used synthetic data, loopback services and temporary containers. Thresholds are examples.</p>
+<h2 id="lab--read-only-pressure-transmitter">Read-only pressure transmitter</h2>
+<p>The <a href="https://github.com/shiv-tech/open-source-/blob/main/examples/industrial_bench.py">bench</a> models a pump discharge transmitter with a 0–10 bar span and a 4–20 mA current loop. A loopback server exposes only unit 1, input register 12, count 1. The application uses its normal pymodbus driver and function 04. An intentional disconnect occurs immediately after the 8 bar sample.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Register (µA)</th>
+<th>Scaled (bar)</th>
+<th>Observed state</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4,000</td>
+<td>0</td>
+<td>No episode</td>
+</tr>
+<tr>
+<td>12,000</td>
+<td>5</td>
+<td>No episode</td>
+</tr>
+<tr>
+<td>16,800</td>
+<td>8</td>
+<td>At threshold, no episode</td>
+</tr>
+<tr>
+<td>18,400</td>
+<td>9</td>
+<td>First consecutive high after reconnect</td>
+</tr>
+<tr>
+<td>20,000</td>
+<td>10</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>16,400</td>
+<td>7.75</td>
+<td>Still open</td>
+</tr>
+<tr>
+<td>15,600</td>
+<td>7.25</td>
+<td>Resolved</td>
+</tr>
+<tr>
+<td>4,000</td>
+<td>0</td>
+<td>Still resolved</td>
+</tr>
+</tbody>
+</table></div>
+<p>One read failed and the driver reconnected once. All eight rows survived restart. All eight replays were duplicates. The mock received two transitions and the journal emptied. The server rejected other units, addresses and counts. Separate fixtures exercised OPC UA, MQTT, Modbus RTU, serial, HTTP and WebSockets.</p>
+<p>These tests cannot assess wiring, electrical accuracy, field latency, controller compatibility or equipment safety.</p>
+<h2 id="lab--notification-transports">Notification transports</h2>
+<p>The skid rejected all four non-mock routes. A separate outbox fixture used one-day TLS credentials and receivers on ephemeral <code>127.0.0.1</code> ports.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Observed result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SMTP with implicit TLS</td>
+<td>Login succeeded. Sender, recipient, Unicode subject and MIME body matched.</td>
+</tr>
+<tr>
+<td>Slack-compatible HTTPS</td>
+<td>Exact text and <code>mrkdwn=false</code>.</td>
+</tr>
+<tr>
+<td>Discord-compatible HTTPS</td>
+<td>Exact content with no allowed mentions.</td>
+</tr>
+<tr>
+<td>Generic webhook</td>
+<td>Only this route retried after 429. The next eligible attempt received 204.</td>
+</tr>
+<tr>
+<td>Certificate trust</td>
+<td>Both clients rejected the untrusted certificate before sending a payload.</td>
+</tr>
+<tr>
+<td>Refused login and redirect</td>
+<td>Five attempts each. No mail accepted or redirect followed.</td>
+</tr>
+</tbody>
+</table></div>
+<p>After three receivers accepted the opening message, the test closed the SQL pool. The restarted service retried only the webhook. All four routes accepted the resolution. Replaying both event IDs left <strong>eight intents, nine attempts and eight acceptances</strong>.</p>
+<p>External delivery and inbox receipt remain unverified. See <a href="#dispatch">outbox guarantees</a>.</p>
+<h2 id="lab--schema-upgrade-and-rollback">Schema upgrade and rollback</h2>
+<p>The <a href="https://github.com/shiv-tech/open-source-/blob/main/docs/deployment/backup.md#managed-upgrade-to-0004">managed command</a> replaces a sequence of independent snapshot and DDL steps. With <code>SENSORFLOW_AUTO_MIGRATE=false</code> the application refused a pending revision before opening the ingestion journal. The command held writer reservations through SQL commit or rollback and checked a private recovery set before changing the schema. The default automatic startup behavior remains available.</p>
+<ul>
+<li>SQLite upgraded all three starting revisions. Two distinct homes retained pending and held work. A busy journal, a conflicting path, a newly appearing journal and deliberate file damage prevented a successful migration. An exception after DDL rolled back the version and new column together.</li>
+<li>PostgreSQL 17 and TimescaleDB 2.22.1 on PostgreSQL 17 each restored a custom-format <code>0003</code> archive into a new database. After upgrading the copy, all 19 application tables matched the source in primary-key order. Forty retained IDs replayed as duplicates, a second tenant retained its separate row and a new reading resolved only the restored alert. The TimescaleDB copy retained its hypertable.</li>
+<li>The same managed restore checks passed with native PostgreSQL 17.12 clients using a temporary password file over loopback TCP. Removing the PostgreSQL client from the temporary test path prevented DDL. Offline verification rejected a truncated archive. Live writers, remote journal discovery, continuous WAL recovery and failover between hosts remain outside the exercise.</li>
+</ul>
+<p>The <a href="https://github.com/shiv-tech/open-source-/blob/main/tests/integration/test_managed_migration.py">process-exit drill</a> terminated a SQLite child without cleanup. Before commit, the live schema returned to <code>0003</code> and a retry produced a new backup. After commit, the plan found <code>0004</code> and the retry created no second backup. In both cases the original recovery set verified, the pending journal payload matched and replay detected the existing event.</p>
+<h3 id="lab--cost-of-a-verified-recovery-point">Cost of a verified recovery point</h3>
+<p>The <a href="https://github.com/shiv-tech/open-source-/blob/main/benchmarks/managed_upgrade.py">SQLite drill</a> used the actual <code>0003</code> software from <code>680c1af</code> on a legacy fixture. Each trial started with the same closed files, 10,000 sensors, 100,000 committed readings, 256 pending journal events and one held event. The application used CPython 3.12.14 and SQLite 3.53.1 on x86-64 Linux with a four-core quota. See the <a href="https://github.com/shiv-tech/open-source-/blob/main/benchmarks/results/managed-upgrade/sqlite.json">raw measurements</a> and <a href="https://github.com/shiv-tech/open-source-/blob/main/benchmarks/README.md#managed-upgrade-from-0003">method</a>.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Workflow</th>
+<th>Three runs (seconds)</th>
+<th>Median</th>
+<th>Backup bytes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Two separate snapshots and startup</td>
+<td>0.882 / 0.928 / 0.819</td>
+<td>0.882 s</td>
+<td>122,236,928</td>
+</tr>
+<tr>
+<td>Managed backup, verification and upgrade</td>
+<td>2.012 / 1.783 / 1.786</td>
+<td>1.786 s</td>
+<td>122,237,478</td>
+</tr>
+</tbody>
+</table></div>
+<p>The extra checks cost 0.904 seconds at the median and 550 bytes for the manifest and checksum. The six trials matched all 19 application tables and retained the scheduled checks and journal batches. Timing excludes the subsequent comparison and replay. This is a small local maintenance cost, unsuitable for estimating site downtime.</p>
+<p>A separate offline verification took 0.717 seconds and restoring both files took 1.398 seconds. The previous software successfully reopened that recovery point. After a second upgrade the journal recognized 128 already committed events and recovered 129 more, including one explicit retry of held work. The final store contained <strong>100,129 distinct event IDs and matching receipts</strong>, with zero pending or held journal events.</p>
+<h3 id="lab--before-resuming-a-writer">Before resuming a writer</h3>
+<p>Set <code>SENSORFLOW_AUTO_MIGRATE=false</code> before starting updated processes. Check that the plan covers the intended revision and every writer home. Pause producers, consumers, checkers and senders. Keep the URL unchanged and record offsets. Review the <a href="#upgrades--upgrade-sequence">upgrade sequence</a> and compare the saved digest after transferring the backup. A successful file check alone cannot show that a replacement database will work.</p>
+<h2 id="lab--local-package-and-deployment">Local package and deployment</h2>
+<h3 id="lab--authenticated-private-index">Authenticated private index</h3>
+<p>On a clean checkout of <code>9883492</code>, Twine 7.0.0 accepted the metadata of the wheel and source archive. It uploaded both to a temporary pypiserver 2.4.3 instance. The index listened on loopback only. It used a disposable password over HTTP. The stored SHA-256 digests matched the uploads. Anonymous listing, download and upload returned 401. An authenticated lookup of a missing project returned 404 without a redirect.</p>
+<p>The pip installation report identified this index as the source of all <strong>35 wheels</strong>, including SensorFlow. The install used pinned hashes with the cache disabled. After the server stopped, <code>pip check</code> passed. The installed application detected a 4.567 mm/s synthetic vibration value above a 4.5 mm/s threshold. It served live readings, acknowledged the alert, exported history and retained <strong>984 rows</strong> across shutdown, CSV replay and restart.</p>
+<p>A separate installation rendered the built dashboard in Chromium and stored three readings from the example plug-in. The two CycloneDX inventories contained 35 Python components and 12 dashboard components. They exclude optional runtime packages and container layers. The <a href="https://github.com/shiv-tech/open-source-/blob/main/docs/development/release.md">release guide</a> describes their scope.</p>
+<h3 id="lab--disconnected-rollback">Disconnected rollback</h3>
+<p>A non-root user installed the offline kit in a read-only container with only loopback networking. The <a href="https://github.com/shiv-tech/open-source-/blob/main/tests/e2e/installed_upgrade.py">installed CLI</a> refused startup on <code>0003</code> with the guard enabled. It upgraded the database, detected an altered copy of the second journal and verified the original recovery set without live settings. The earlier application recovered the original event ID and both queued payloads. A second upgrade passed and the original backup still verified.</p>
+<h3 id="lab--disposable-docker-projects">Disposable Docker projects</h3>
+<ul>
+<li><strong>Application.</strong> The API, dashboard, collector, MQTT, PostgreSQL, Redis, Prometheus and Grafana processes ran without root. HTTPS, access control, secure session cookies, CSRF rejection, WebSockets, paged search and simulated telemetry passed. A synthetic MQTT temperature of 23.5 arrived over the live socket and matched the stored record. History and the login survived API restart. Prometheus scraped committed readings. All ten dashboard panel queries passed. The collector handled SIGTERM and exited with code zero.</li>
+<li><strong>Migration.</strong> A separate <a href="https://github.com/shiv-tech/open-source-/blob/main/infrastructure/docker/maintenance.Dockerfile">one-shot image</a> used the same PostgreSQL 17.12 tools as the lab server. One event was staged in each of two journal volumes. New containers planned the upgrade, migrated the database under the application role and confirmed <code>current</code>. With PostgreSQL stopped, a fresh container verified the snapshot on a read-only volume and returned the same manifest digest.</li>
+<li><strong>Cleanup.</strong> Both projects removed their containers, test volumes and networks. The backup volume was disposable. Operators must retain their own backups outside the project's lifecycle. The app and collector accept <code>SENSORFLOW_AUTO_MIGRATE=false</code>. Helm and Terraform expose the guard for the API and worker. Chart rendering and schema checks passed. There was no cluster rollout.</li>
+</ul>
+<h3 id="lab--what-changes-for-operators">What changes for operators</h3>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Installation</th>
+<th>How to prevent a startup migration</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Single host</td>
+<td>Export <code>SENSORFLOW_AUTO_MIGRATE=false</code> before starting a command or service.</td>
+</tr>
+<tr>
+<td>Docker Compose</td>
+<td>Use the same setting for the API and collector. Use the <a href="https://github.com/shiv-tech/open-source-/blob/main/docs/tutorials/docker.md#upgrade-an-existing-compose-lab">maintenance profile</a> to include the collector volume.</td>
+</tr>
+<tr>
+<td>Helm and Terraform</td>
+<td>Use <code>autoMigrate=false</code> or <code>auto_migrate=false</code> for the API and worker. Perform maintenance separately.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Before this change the Compose and chart templates omitted the guard. A render with the setting disabled now returns the string <code>false</code> for all four workloads. The defaults still allow automatic initialization.</p>
+<h2 id="lab--verification-history">Verification history</h2>
+<p>The <a href="https://github.com/shiv-tech/open-source-/actions/runs/51833993470">expanded hosted run</a> at <a href="https://github.com/shiv-tech/open-source-/commit/b73b82e2821885f204dd173b9282f39369878ed0"><code>b73b82e</code></a> passed all ten jobs. The <a href="https://github.com/shiv-tech/open-source-/actions/runs/51833993470/job/160249100984">full Python job</a> passed 469 cases with no skips. The 85% gate for combined branch and statement coverage stayed in place.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/shiv-tech/open-source-/blob/main/reports/maintenance-verification.txt">Previous local run</a></td>
+<td>430 passed, 97.18% coverage</td>
+</tr>
+<tr>
+<td>Local application at <code>9883492</code></td>
+<td>464 passed, 97.13% coverage</td>
+</tr>
+<tr>
+<td>Local at <code>b358a1c</code></td>
+<td>466 passed, 97.10% coverage in 518.26 s</td>
+</tr>
+<tr>
+<td>GitHub at <code>b358a1c</code></td>
+<td>466 passed, 97.13% coverage in 240.34 s</td>
+</tr>
+<tr>
+<td>Local at <code>b73b82e</code></td>
+<td>469 passed, 97.16% coverage in 488.02 s</td>
+</tr>
+<tr>
+<td>GitHub at <code>b73b82e</code></td>
+<td>469 passed, 97.16% coverage in 242.62 s</td>
+</tr>
+<tr>
+<td>Python 3.12, 3.13 and 3.14, each</td>
+<td>424 passed and 38 skipped for core. 446 passed and 23 skipped with extras.</td>
+</tr>
+<tr>
+<td>Dashboard</td>
+<td>16 component tests and 19 Chromium tests passed.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/shiv-tech/open-source-/actions/runs/51833993470/job/160249101184">Docker job</a></td>
+<td>Guarded API and collector startup, recovery, all ten panels and clean shutdown passed.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The <a href="https://github.com/shiv-tech/open-source-/blob/main/reports/lab-verification.txt">terminal output</a> records commands, failures and exclusions. Focused checks overlap the full suite. The runs cover different cases, so elapsed time cannot show a performance improvement. <a href="https://github.com/shiv-tech/open-source-/actions/runs/51833993417">CodeQL</a> and the <a href="https://github.com/shiv-tech/open-source-/actions/runs/51833993502">dependency audit</a> passed. The dependency comparison runs only on pull requests.</p>
+<p>Between <code>9883492</code> and <code>b358a1c</code> the local suite missed one more line and branch in Redis. A socket can close before another retry. The <a href="https://github.com/shiv-tech/open-source-/blob/main/tests/integration/test_relay.py">regression</a> verifies a ten-second retry cap, a reset to 250 ms on subscription and one warning during the simulated outage. The <code>b73b82e</code> run also reached a timing-dependent simulator pause. Coverage can vary slightly between runs.</p>
+<p>The first package rehearsal rejected an earlier wheel that lacked revision <code>0002</code>. A fresh checkout and empty <code>dist</code> fixed the input. Docker's VFS storage driver also exhausted the local 32 GiB filesystem during the first monitoring pull and again at container creation. Retiring temporary SensorFlow build layers and separating the broker tests from the monitoring stack allowed the complete check to run. No check was dropped to fit the disk.</p>
+<h2 id="lab--reproduction">Reproduction</h2>
+<p>Use a full checkout on Linux with CPython 3.12, uv, Node 24, OpenSSL, Chromium and a trusted local Docker daemon. Keep operator settings unset. Run commands independently from the project root and use a clean distribution directory for package checks.</p>
+<pre tabindex="0"><code class="language-sh">make install-all
+make hardware-lab notification-lab migration-lab
+make full-test
+uv run --no-sync python benchmarks/managed_upgrade.py
+make package verify-package inventory offline-kit index-lab
+make offline-test
+make maintenance-image compose-upgrade-test
+make docker-images compose-test
+</code></pre>
+<p>For <code>make offline-test</code>, first <a href="https://github.com/shiv-tech/open-source-/blob/main/docs/development/release.md#disconnected-installation-and-rollback">preload the pinned Python image</a>. The <a href="https://github.com/shiv-tech/open-source-/blob/main/docs/development/testing.md#isolated-labs">verification guide</a> covers prerequisites. The <a href="https://github.com/shiv-tech/open-source-/blob/main/docs/development/release.md#private-index-rehearsal">release procedure</a> explains which setup steps download dependencies. The local index and deployment are temporary. There is no public release, production rollout or claim of field readiness.</p></article>
 <article id="tests"><h1 id="tests--paired-performance-measurements">Paired performance measurements</h1>
 <p>These are local synthetic observations for the <a href="#review">architecture review</a>. The <a href="#sizing">fleet model</a> is a separate calculation. The fastest result in this report does not establish a supported deployment size.</p>
 <h2 id="tests--reproduce-or-inspect">Reproduce or inspect</h2>
@@ -2791,8 +3045,8 @@ ORDER BY timestamp DESC, event_id DESC LIMIT 100
 <p>Revision <code>0004</code> adds the nullable <code>timer_fault</code> code and the partial <code>ix_timer_fault</code> index over affected organization and rule IDs. The initial marker is null. Creating the index can visit every snapshot and hold a DDL lock. It stores one key per fault in addition to normal B-tree overhead. Event history is untouched by 0004. See <a href="#repair">ADR 0009</a>.</p>
 <ol>
 <li>Rehearse on a restored copy with the target SQLite JSON functions and <code>DROP COLUMN</code> support (SQLite 3.35+ with JSON) or the intended PostgreSQL and TimescaleDB versions. Measure DDL lock time, backup restore time, free space, WAL and replication lag on representative data. Index creation scans history and can block writes. Small fixture timings are unsuitable for sizing this window.</li>
-<li>Stop producers or retain inputs upstream with their original IDs. Quiesce <strong>all</strong> writers and checkers, including the SDK, collectors, API replicas and workers. Drain or safely preserve each local journal and record broker offsets. Take and verify a <a href="https://github.com/shiv-tech/open-source-/blob/main/docs/deployment/backup.md">backup</a>. Keep external delivery disabled during rehearsal. Do not mix binaries that maintain deadlines with binaries that ignore them. A rolling application upgrade alone is unsafe for this change.</li>
-<li>From the new checkout against the intended private database, run <code>uv run alembic current</code>, <code>uv run alembic upgrade head</code>, <code>uv run alembic current</code> and <code>uv run alembic check</code>. Expect <code>0004</code>. Startup also migrates. The application serializes Alembic use in process and takes a PostgreSQL advisory transaction lock on startup. SQLite starts a write transaction before reading or changing schema so a failed index build rolls back the column and version together. Use only one migration operator.</li>
+<li>Stop producers or retain inputs upstream with their original IDs. Quiesce <strong>all</strong> writers and checkers, including the SDK, collectors, API replicas and workers. Drain or safely preserve each local journal and record broker offsets. Choose the <a href="https://github.com/shiv-tech/open-source-/blob/main/docs/deployment/backup.md">backup method</a> before proceeding. Keep external delivery disabled during rehearsal. Do not mix binaries that maintain deadlines with binaries that ignore them. A rolling application upgrade alone is unsafe for this change.</li>
+<li>Use the <a href="https://github.com/shiv-tech/open-source-/blob/main/docs/deployment/backup.md#managed-upgrade-to-0004">managed upgrade</a> to hold writer reservations, verify the recovery set and run the packaged revisions. On managed processes set <code>SENSORFLOW_AUTO_MIGRATE=false</code> before startup. The default still allows automatic initialization. For a site-managed recovery point with separately verified backups, the manual path is <code>uv run alembic current</code>, <code>uv run alembic upgrade head</code>, <code>uv run alembic current</code> and <code>uv run alembic check</code>. Expect <code>0004</code>. See <a href="#upgrades">ADR 0012</a>. The application serializes Alembic use in process and takes a PostgreSQL advisory transaction lock on startup. SQLite starts a write transaction before reading or changing schema so a failed index build rolls back the column and version together. Use only one migration operator.</li>
 <li>Inspect <code>ix_rule_due</code>, <code>ix_anomaly_time</code> and <code>ix_timer_fault</code>, compare tenant counts and inspect pending notifications. Start one updated checker and confirm overdue work declines. Verify an isolated open, acknowledge, resolve, new contact and same-ID replay. Bring back matching replicas and producers. Monitor backlog and late checks. Restored outbox messages can be repeated at the receiver.</li>
 <li>On unexpected errors, keep writers paused and verify the version and actual columns before retrying. To return to <code>0003</code> first preserve the fault list and reconcile damaged rules. On a verified copy run <code>uv run alembic downgrade 0003</code>. This removes the fault marker and its index. The retry deadline and audit entries remain. To return to <code>0001</code>, use the new migration files against a backed-up, quiescent target, run <code>uv run alembic downgrade 0001</code>, verify counts, then restart the matching 0001 binaries. This removes the new indexes and schedule. Earlier code scans rules. It cannot restore already discarded extra samples or reverse deliveries. Restore the verified pre-upgrade database and matching journals for a point-in-time rollback, then reconcile newer inputs by ID. Never downgrade to <code>base</code> to roll back this change.</li>
 </ol></article>
@@ -3117,8 +3371,11 @@ uv run --no-sync pytest -q --infrastructure --performance tests/unit/test_archit
 <h2 id="evidence--maintenance-after-merging-to-main">Maintenance after merging to main</h2>
 <p>The <a href="https://github.com/shiv-tech/open-source-/blob/main/reports/maintenance-review.md">maintenance review</a> compares the merged snapshot <code>2443be1</code> with <code>43ce520</code>. The <a href="https://github.com/shiv-tech/open-source-/tree/main/benchmarks/results/maintenance">first archive</a> contains two earlier series. The <a href="https://github.com/shiv-tech/open-source-/tree/main/benchmarks/results/maintenance-repeat">repeat</a> used the same baseline and drivers after the collector and packaging changes. Run <code>make maintenance-evidence</code> to check the samples, digests, rates, isolated trials and summaries offline. The <a href="https://github.com/shiv-tech/open-source-/tree/main/benchmarks/results/extended-writes">longer single-row study</a> uses 4,800 readings per process.</p>
 <p>The <a href="https://github.com/shiv-tech/open-source-/blob/main/reports/maintenance-verification.txt">local full suite</a> grew from 300 to 430 passing tests at <code>6d54a51</code> with no skips. Combined coverage rose from 96.61% to 97.18%. In each set of three recovery drills, one tenant submitted batches to a hot sensor as the worker replayed a journal and checked timers for both tenants. Each drill reconciled 3,072 IDs. One damaged timer remained visible for repair. The 1,025 healthy openings generated 1,025 mock notifications.</p>
+<h2 id="evidence--industrial-lab">Industrial lab</h2>
+<p>The <a href="https://github.com/shiv-tech/open-source-/blob/main/reports/industrial-lab.md">lab report</a> records the 4–20 mA Modbus simulation, isolated SMTP and HTTPS delivery checks and the <a href="https://github.com/shiv-tech/open-source-/blob/main/docs/deployment/backup.md#managed-upgrade-to-0004">managed migration</a>. The <a href="https://github.com/shiv-tech/open-source-/blob/main/benchmarks/results/managed-upgrade/sqlite.json">three-pair SQLite exercise</a> began with 100,000 committed events at <code>0003</code>. All six trials preserved the existing records. A restored copy reopened under the original software and finished a second upgrade and recovery with 100,129 IDs and matching receipts.</p>
+<p>At <a href="https://github.com/shiv-tech/open-source-/commit/b73b82e2821885f204dd173b9282f39369878ed0"><code>b73b82e</code></a> all ten <a href="https://github.com/shiv-tech/open-source-/actions/runs/51833993470">GitHub verification jobs</a> passed. The <a href="https://github.com/shiv-tech/open-source-/actions/runs/51833993470/job/160249100984">combined suite</a> passed 469 tests with no skips at 97.16% coverage. After forced exits on either side of the SQLite commit, a retry upgraded only the uncommitted case. Both runs preserved the original backup and journal. The <a href="https://github.com/shiv-tech/open-source-/actions/runs/51833993470/job/160249101184">guarded Docker startup</a> checked the API and collector, TLS, synthetic MQTT, database persistence and monitoring. A separate <a href="https://github.com/shiv-tech/open-source-/blob/main/docs/tutorials/docker.md#upgrade-an-existing-compose-lab">local exercise</a> verified both journal volumes and the database snapshot with PostgreSQL offline.</p>
 <h2 id="evidence--external-evidence-still-required">External evidence still required</h2>
-<p>The test database and message brokers run on one local host. The cluster templates have no observed production drain, zone failure, storage reattachment, high-availability failover, field-hardware or provider-delivery evidence. No public package was released, deployment triggered or notification sent. Site acceptance and an owner-approved release rehearsal are separate checks. Follow the <a href="#review--prioritized-engineering-plan">engineering gates</a>.</p></article>
+<p>The test database and message brokers run on one local host. The cluster templates have no observed production drain, zone failure, storage reattachment, high-availability failover, field-hardware or provider-delivery evidence. The private index, Docker deployment and TLS receivers were temporary local services. No public registry, production cluster or external notification account was used. Site acceptance and public release approval remain separate checks. Follow the <a href="#review--prioritized-engineering-plan">engineering gates</a>.</p></article>
 <article id="replay"><h1 id="replay--adr-0005-fence-local-recovery-and-notification-attempts">ADR 0005 · Fence local recovery and notification attempts</h1>
 <p><strong>Accepted on 25 December 2026.</strong> Extends <a href="https://github.com/shiv-tech/open-source-/blob/main/docs/decisions/0003-durable-acceptance.md">ADR 3</a> and <a href="https://github.com/shiv-tech/open-source-/blob/main/docs/decisions/0004-separate-stream-acceptance.md">ADR 4</a>.</p>
 <h2 id="replay--evidence">Evidence</h2>
@@ -3260,7 +3517,33 @@ uv run --no-sync pytest -q --infrastructure --performance tests/unit/test_archit
 <h2 id="dispatch--consequences-and-recovery">Consequences and recovery</h2>
 <p>One admitted page bounds concurrency even when using custom providers. With the standard configurations there are at most five configured instances. Distinct instances targeting the same downstream service can still compete. Shared quotas need provider-side controls. There is no global ordering, per-tenant fairness guarantee or cross-process lock on provider instances. If one provider owns the entire page, the next page still waits.</p>
 <p>A timed-out operation can have reached its receiver. An SMTP call already running in a worker thread can outlive cancellation of its coroutine. Reconcile ambiguous deliveries with the receiver before manual retries. Use the <a href="#recovery">recovery runbook</a>. Reverting this scheduler needs no migration. Drain existing work and preserve unexpired leases.</p>
-<p><code>tests/integration/test_dispatch.py</code> uses only in-memory senders. It checks alias order, independent progress, cancellation during delivery and database completion, storage failure and a second connection changing a pending claim. The <a href="#replay">attempt fencing decision</a> still applies.</p></article></main>
+<p><code>tests/integration/test_dispatch.py</code> uses only in-memory senders. It checks alias order, independent progress, cancellation during delivery and database completion, storage failure and a second connection changing a pending claim. The <a href="#replay">attempt fencing decision</a> still applies.</p></article>
+<article id="upgrades"><h1 id="upgrades--adr-0012-back-up-the-destination-and-its-journals-before-upgrading">ADR 0012 · Back up the destination and its journals before upgrading</h1>
+<p><strong>Accepted for the local preview.</strong> Covers existing SQLite and PostgreSQL installations at revisions <code>0001</code> through <code>0003</code> moving to <code>0004</code>, including the tested TimescaleDB extension.</p>
+<h2 id="upgrades--why-this-matters">Why this matters</h2>
+<p>The SQL destination owns receipts, sensor state, alerts and the notification outbox. A process can also have accepted batches in its own SQLite journal. Restoring SQL alone can strand those batches. An operator can accidentally start a migration with a command as ordinary as <code>status</code>. A sequence of manual file copies also risks dropping the tail of a WAL or mixing recovery points.</p>
+<h2 id="upgrades--decision">Decision</h2>
+<p>Give operators a separate <code>sensorflow migrate</code> command. It reports the revision and the presence of each matching journal in argument order. It does not initialize a new store. Set <code>SENSORFLOW_AUTO_MIGRATE=false</code> on managed application processes to refuse a pending migration on startup. Keep automatic initialization enabled by default for existing local workflows. Direct Alembic calls remain an administrative operation outside this guard.</p>
+<p>For SQLite, reserve the writer with <code>BEGIN IMMEDIATE</code>. Read the committed state through the SQLite backup API on a separate connection. PostgreSQL takes the startup advisory lock and share locks on SensorFlow tables. Application writes wait while a matching <code>pg_dump</code> imports the exported snapshot. The schema transaction also holds the locks while PostgreSQL upgrades them for DDL. Each existing local journal has its own writer reservation through SQL commit or rollback. A missing primary journal gets an explicit empty slot. An additional home without the expected file is an error.</p>
+<h3 id="upgrades--operator-preflight">Operator preflight</h3>
+<p>Start with the intended release and the exact database URL and home of the stopped writer. The example assumes one home and an existing private <code>/private/backups</code> directory. For more writers, add one <code>--journal-home</code> per additional home to the plan and apply commands in the same order.</p>
+<pre tabindex="0"><code class="language-sh">export SENSORFLOW_AUTO_MIGRATE=false
+sensorflow migrate
+sensorflow migrate --backup-to /private/backups/before-0004
+sensorflow migrate --verify-backup /private/backups/before-0004
+</code></pre>
+<p>Stop after the plan if a journal is missing or the source revision differs from the intended one. The last command checks the saved set offline. Record the manifest digest separately. If a commit outcome is uncertain, inspect the destination and journals before retrying or restoring.</p>
+<p>In Compose, use the <a href="https://github.com/shiv-tech/open-source-/blob/main/docs/tutorials/docker.md#upgrade-an-existing-compose-lab">maintenance profile</a> with the original project volumes. It includes clients matched to the database. The API and collector inherit the startup setting. The chart applies the guard to both the API and storage workers. Operators still decide when to stop and resume input.</p>
+<h3 id="upgrades--upgrade-sequence">Upgrade sequence</h3>
+<figure><button type="button" class="expand"><img src="data:image/svg+xml;base64,PCEtLSBzZW5zb3JmbG93LXNvdXJjZSA3MTExMzlkYmY5MjIyYjg2M2E3NzU3NzJlZWQwYmYyZTYxYmJhZGFmZWFkYTdmMWIwODgwODI3MTU2MzZmMTYwIC0tPgo8c3ZnIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgaWQ9ImRlY2lzaW9ucy0wMDEyLW1hbmFnZWQtdXBncmFkZXMtMSIgY2xhc3M9Im1lcm1haWQgbWVybWFpZC1zZXF1ZW5jZSIgdmlld0JveD0iLTUwIC0xMCAxMDIzIDgxMCIgd2lkdGg9IjEwMCUiIHJvbGU9ImltZyIgYXJpYS1yb2xlZGVzY3JpcHRpb249InNlcXVlbmNlIiBkYXRhLW1lcm1haWQtdmVyc2lvbj0iMTMuMC4wIiBzdHlsZT0ibWF4LXdpZHRoOjEwMjNweDstLV9hYjp2YXIoLS1tZXJtYWlkLWFjdG9yQmtnLHZhcigtLV9tYikpOy0tX21iOnZhcigtLW1lcm1haWQtbWFpbkJrZywjZjBmMWZlKTstLV9hcjp2YXIoLS1tZXJtYWlkLWFjdG9yQm9yZGVyLHZhcigtLV9uYikpOy0tX25iOnZhcigtLW1lcm1haWQtbm9kZUJvcmRlcix2YXIoLS1fcGIpKTstLV9wYjp2YXIoLS1tZXJtYWlkLXByaW1hcnlCb3JkZXJDb2xvciwjNmE2ZmRjKTstLV9zdzp2YXIoLS1tZXJtYWlkLXN0cm9rZVdpZHRoLDJweCk7LS1fYXQ6dmFyKC0tbWVybWFpZC1hY3RvclRleHRDb2xvcix2YXIoLS1fcHQpKTstLV9wdDp2YXIoLS1tZXJtYWlkLXByaW1hcnlUZXh0Q29sb3IsIzFmMjI0MCk7LS1fYWxjOnZhcigtLW1lcm1haWQtYWN0b3JMaW5lQ29sb3IsdmFyKC0tX3NjKSk7LS1fc2M6dmFyKC0tbWVybWFpZC1zaWduYWxDb2xvcix2YXIoLS1fdHgpKTstLV90eDp2YXIoLS1tZXJtYWlkLXRleHRDb2xvcix2YXIoLS1fcHQpKTstLV9zdGM6dmFyKC0tbWVybWFpZC1zaWduYWxUZXh0Q29sb3IsdmFyKC0tX3R4KSk7LS1fbGJyOnZhcigtLW1lcm1haWQtbGFiZWxCb3hCb3JkZXJDb2xvcix2YXIoLS1fYXIpKTstLV9sYmI6dmFyKC0tbWVybWFpZC1sYWJlbEJveEJrZ0NvbG9yLHZhcigtLV9hYikpOy0tX2x0Yzp2YXIoLS1tZXJtYWlkLWxhYmVsVGV4dENvbG9yLHZhcigtLV9hdCkpOy0tX2xwdDp2YXIoLS1tZXJtYWlkLWxvb3BUZXh0Q29sb3IsdmFyKC0tX2F0KSk7LS1fZHM6dmFyKC0tbWVybWFpZC1kcm9wU2hhZG93LGRyb3Atc2hhZG93KDRweCA0cHggMCByZ2IoMCAwIDAgLyAwLjA2KSkpOy0tX2ZmOnZhcigtLW1lcm1haWQtZm9udEZhbWlseSxBcmltbywgQXJpYWwsICZxdW90O0xpYmVyYXRpb24gU2FucyZxdW90OywgSGVsdmV0aWNhLCBzYW5zLXNlcmlmKTstLV9mczp2YXIoLS1tZXJtYWlkLWZvbnRTaXplLDE0cHgpIiBmb250LWZhbWlseT0idmFyKC0tX2ZmKSIgZm9udC1zaXplPSJ2YXIoLS1fZnMpIj48ZyBjbGFzcz0icGFydGljaXBhbnRzIj48ZyBjbGFzcz0icGFydGljaXBhbnQgcGFydGljaXBhbnQtcGFydGljaXBhbnQiIGRhdGEtaWQ9Ik9wIiBkYXRhLWFzdD0icDpPcCIgZGF0YS1jb2xvci1pZD0iY29sb3ItMCI+PGxpbmUgY2xhc3M9ImFjdG9yLWxpbmUiIGRhdGEtaWQ9Ik9wIiB4MT0iNzUiIHkxPSI3Mi4xIiB4Mj0iNzUiIHkyPSI2ODYuMyIgc3Ryb2tlPSJ2YXIoLS1fYWxjKSIgc3Ryb2tlLXdpZHRoPSIyIi8+PGcgY2xhc3M9ImFjdG9yLXRvcCIgZGF0YS1pZD0iT3AiPjxyZWN0IGNsYXNzPSJhY3RvciIgZmlsbD0iI2ZkZjRmZiIgc3Ryb2tlPSIjZTg3OWY5IiBzdHJva2Utd2lkdGg9InZhcigtLV9zdykiIHg9IjAiIHk9IjAiIHdpZHRoPSIxNTAiIGhlaWdodD0iNzIuMSIgcng9IjYiIHJ5PSI2IiBmaWx0ZXI9InZhcigtLV9kcykiLz48dGV4dCBjbGFzcz0iYWN0b3IgYWN0b3ItYm94IiBkYXRhLWlkPSJPcCIgZmlsbD0idmFyKC0tX2F0KSIgeD0iNzUiIHk9IjQwLjY3IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5PcGVyYXRvcjwvdGV4dD48L2c+PGcgY2xhc3M9ImFjdG9yLWJvdHRvbSIgZGF0YS1pZD0iT3AiPjxyZWN0IGNsYXNzPSJhY3RvciIgZmlsbD0iI2ZkZjRmZiIgc3Ryb2tlPSIjZTg3OWY5IiBzdHJva2Utd2lkdGg9InZhcigtLV9zdykiIHg9IjAiIHk9IjY4Ni4zIiB3aWR0aD0iMTUwIiBoZWlnaHQ9IjcyLjEiIHJ4PSI2IiByeT0iNiIgZmlsdGVyPSJ2YXIoLS1fZHMpIi8+PHRleHQgY2xhc3M9ImFjdG9yIGFjdG9yLWJveCIgZGF0YS1pZD0iT3AiIGZpbGw9InZhcigtLV9hdCkiIHg9Ijc1IiB5PSI3MjYuOTciIHRleHQtYW5jaG9yPSJtaWRkbGUiPk9wZXJhdG9yPC90ZXh0PjwvZz48L2c+PGcgY2xhc3M9InBhcnRpY2lwYW50IHBhcnRpY2lwYW50LXBhcnRpY2lwYW50IiBkYXRhLWlkPSJDTEkiIGRhdGEtYXN0PSJwOkNMSSIgZGF0YS1jb2xvci1pZD0iY29sb3ItMSI+PGxpbmUgY2xhc3M9ImFjdG9yLWxpbmUiIGRhdGEtaWQ9IkNMSSIgeDE9IjM2NS4xOSIgeTE9IjcyLjEiIHgyPSIzNjUuMTkiIHkyPSI2ODYuMyIgc3Ryb2tlPSJ2YXIoLS1fYWxjKSIgc3Ryb2tlLXdpZHRoPSIyIi8+PGcgY2xhc3M9ImFjdG9yLXRvcCIgZGF0YS1pZD0iQ0xJIj48cmVjdCBjbGFzcz0iYWN0b3IiIGZpbGw9IiNmMGZkZmEiIHN0cm9rZT0iIzJkZDRiZiIgc3Ryb2tlLXdpZHRoPSJ2YXIoLS1fc3cpIiB4PSIyOTAuMTkiIHk9IjAiIHdpZHRoPSIxNTAiIGhlaWdodD0iNzIuMSIgcng9IjYiIHJ5PSI2IiBmaWx0ZXI9InZhcigtLV9kcykiLz48dGV4dCBjbGFzcz0iYWN0b3IgYWN0b3ItYm94IiBkYXRhLWlkPSJDTEkiIGZpbGw9InZhcigtLV9hdCkiIHg9IjM2NS4xOSIgeT0iNDAuNjciIHRleHQtYW5jaG9yPSJtaWRkbGUiPk1pZ3JhdGlvbiBDTEk8L3RleHQ+PC9nPjxnIGNsYXNzPSJhY3Rvci1ib3R0b20iIGRhdGEtaWQ9IkNMSSI+PHJlY3QgY2xhc3M9ImFjdG9yIiBmaWxsPSIjZjBmZGZhIiBzdHJva2U9IiMyZGQ0YmYiIHN0cm9rZS13aWR0aD0idmFyKC0tX3N3KSIgeD0iMjkwLjE5IiB5PSI2ODYuMyIgd2lkdGg9IjE1MCIgaGVpZ2h0PSI3Mi4xIiByeD0iNiIgcnk9IjYiIGZpbHRlcj0idmFyKC0tX2RzKSIvPjx0ZXh0IGNsYXNzPSJhY3RvciBhY3Rvci1ib3giIGRhdGEtaWQ9IkNMSSIgZmlsbD0idmFyKC0tX2F0KSIgeD0iMzY1LjE5IiB5PSI3MjYuOTciIHRleHQtYW5jaG9yPSJtaWRkbGUiPk1pZ3JhdGlvbiBDTEk8L3RleHQ+PC9nPjwvZz48ZyBjbGFzcz0icGFydGljaXBhbnQgcGFydGljaXBhbnQtcGFydGljaXBhbnQiIGRhdGEtaWQ9IkRCIiBkYXRhLWFzdD0icDpEQiIgZGF0YS1jb2xvci1pZD0iY29sb3ItMiI+PGxpbmUgY2xhc3M9ImFjdG9yLWxpbmUiIGRhdGEtaWQ9IkRCIiB4MT0iNjQ3LjU5IiB5MT0iNzIuMSIgeDI9IjY0Ny41OSIgeTI9IjY4Ni4zIiBzdHJva2U9InZhcigtLV9hbGMpIiBzdHJva2Utd2lkdGg9IjIiLz48ZyBjbGFzcz0iYWN0b3ItdG9wIiBkYXRhLWlkPSJEQiI+PHJlY3QgY2xhc3M9ImFjdG9yIiBmaWxsPSIjZmZmN2VkIiBzdHJva2U9IiNmYjkyM2MiIHN0cm9rZS13aWR0aD0idmFyKC0tX3N3KSIgeD0iNTcyLjU5IiB5PSIwIiB3aWR0aD0iMTUwIiBoZWlnaHQ9IjcyLjEiIHJ4PSI2IiByeT0iNiIgZmlsdGVyPSJ2YXIoLS1fZHMpIi8+PHRleHQgY2xhc3M9ImFjdG9yIGFjdG9yLWJveCIgZGF0YS1pZD0iREIiIGZpbGw9InZhcigtLV9hdCkiIHg9IjY0Ny41OSIgeT0iNDAuNjciIHRleHQtYW5jaG9yPSJtaWRkbGUiPlNRTCBkYXRhYmFzZTwvdGV4dD48L2c+PGcgY2xhc3M9ImFjdG9yLWJvdHRvbSIgZGF0YS1pZD0iREIiPjxyZWN0IGNsYXNzPSJhY3RvciIgZmlsbD0iI2ZmZjdlZCIgc3Ryb2tlPSIjZmI5MjNjIiBzdHJva2Utd2lkdGg9InZhcigtLV9zdykiIHg9IjU3Mi41OSIgeT0iNjg2LjMiIHdpZHRoPSIxNTAiIGhlaWdodD0iNzIuMSIgcng9IjYiIHJ5PSI2IiBmaWx0ZXI9InZhcigtLV9kcykiLz48dGV4dCBjbGFzcz0iYWN0b3IgYWN0b3ItYm94IiBkYXRhLWlkPSJEQiIgZmlsbD0idmFyKC0tX2F0KSIgeD0iNjQ3LjU5IiB5PSI3MjYuOTciIHRleHQtYW5jaG9yPSJtaWRkbGUiPlNRTCBkYXRhYmFzZTwvdGV4dD48L2c+PC9nPjxnIGNsYXNzPSJwYXJ0aWNpcGFudCBwYXJ0aWNpcGFudC1wYXJ0aWNpcGFudCIgZGF0YS1pZD0iSiIgZGF0YS1hc3Q9InA6SiIgZGF0YS1jb2xvci1pZD0iY29sb3ItMyI+PGxpbmUgY2xhc3M9ImFjdG9yLWxpbmUiIGRhdGEtaWQ9IkoiIHgxPSI4NDcuNTkiIHkxPSI3Mi4xIiB4Mj0iODQ3LjU5IiB5Mj0iNjg2LjMiIHN0cm9rZT0idmFyKC0tX2FsYykiIHN0cm9rZS13aWR0aD0iMiIvPjxnIGNsYXNzPSJhY3Rvci10b3AiIGRhdGEtaWQ9IkoiPjxyZWN0IGNsYXNzPSJhY3RvciIgZmlsbD0iI2VjZmVmZiIgc3Ryb2tlPSIjMjJkM2VlIiBzdHJva2Utd2lkdGg9InZhcigtLV9zdykiIHg9Ijc3Mi41OSIgeT0iMCIgd2lkdGg9IjE1MCIgaGVpZ2h0PSI3Mi4xIiByeD0iNiIgcnk9IjYiIGZpbHRlcj0idmFyKC0tX2RzKSIvPjx0ZXh0IGNsYXNzPSJhY3RvciBhY3Rvci1ib3giIGRhdGEtaWQ9IkoiIGZpbGw9InZhcigtLV9hdCkiIHg9Ijg0Ny41OSIgeT0iNDAuNjciIHRleHQtYW5jaG9yPSJtaWRkbGUiPkpvdXJuYWxzPC90ZXh0PjwvZz48ZyBjbGFzcz0iYWN0b3ItYm90dG9tIiBkYXRhLWlkPSJKIj48cmVjdCBjbGFzcz0iYWN0b3IiIGZpbGw9IiNlY2ZlZmYiIHN0cm9rZT0iIzIyZDNlZSIgc3Ryb2tlLXdpZHRoPSJ2YXIoLS1fc3cpIiB4PSI3NzIuNTkiIHk9IjY4Ni4zIiB3aWR0aD0iMTUwIiBoZWlnaHQ9IjcyLjEiIHJ4PSI2IiByeT0iNiIgZmlsdGVyPSJ2YXIoLS1fZHMpIi8+PHRleHQgY2xhc3M9ImFjdG9yIGFjdG9yLWJveCIgZGF0YS1pZD0iSiIgZmlsbD0idmFyKC0tX2F0KSIgeD0iODQ3LjU5IiB5PSI3MjYuOTciIHRleHQtYW5jaG9yPSJtaWRkbGUiPkpvdXJuYWxzPC90ZXh0PjwvZz48L2c+PC9nPjxnIGNsYXNzPSJmcmFnbWVudHMiPjxnIGNsYXNzPSJmcmFnbWVudCBmcmFnbWVudC1hbHQiIGRhdGEtaWQ9ImY6YWx0IzEiIGRhdGEtYXN0PSJmOmFsdCMxIj48bGluZSBjbGFzcz0ibG9vcExpbmUiIHN0cm9rZT0idmFyKC0tX2xicikiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWRhc2hhcnJheT0iMiwgMiIgeDE9IjM1NC4xOSIgeTE9IjM2NS4zIiB4Mj0iNjU4LjU5IiB5Mj0iMzY1LjMiLz48bGluZSBjbGFzcz0ibG9vcExpbmUiIHN0cm9rZT0idmFyKC0tX2xicikiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWRhc2hhcnJheT0iMiwgMiIgeDE9IjY1OC41OSIgeTE9IjM2NS4zIiB4Mj0iNjU4LjU5IiB5Mj0iNTgxLjkiLz48bGluZSBjbGFzcz0ibG9vcExpbmUiIHN0cm9rZT0idmFyKC0tX2xicikiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWRhc2hhcnJheT0iMiwgMiIgeDE9IjM1NC4xOSIgeTE9IjU4MS45IiB4Mj0iNjU4LjU5IiB5Mj0iNTgxLjkiLz48bGluZSBjbGFzcz0ibG9vcExpbmUiIHN0cm9rZT0idmFyKC0tX2xicikiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWRhc2hhcnJheT0iMiwgMiIgeDE9IjM1NC4xOSIgeTE9IjM2NS4zIiB4Mj0iMzU0LjE5IiB5Mj0iNTgxLjkiLz48cG9seWdvbiBjbGFzcz0ibGFiZWxCb3giIHBvaW50cz0iMzU0LjE5LDM2NS4zIDQwNC4xOSwzNjUuMyA0MDQuMTksMzkzLjMgMzk1Ljc5LDQwMC4zIDM1NC4xOSw0MDAuMyIgZmlsbD0idmFyKC0tX2xiYikiIHN0cm9rZT0idmFyKC0tX2xicikiIGZpbHRlcj0idmFyKC0tX2RzKSIvPjx0ZXh0IGNsYXNzPSJsYWJlbFRleHQiIGRhdGEtaWQ9ImY6YWx0IzEiIGZpbGw9InZhcigtLV9sdGMpIiB4PSIzNzkuMTkiIHk9IjM4Ny40MiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+YWx0PC90ZXh0Pjx0ZXh0IGNsYXNzPSJsb29wVGV4dCIgcGFpbnQtb3JkZXI9InN0cm9rZSBmaWxsIiBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGRhdGEtaWQ9ImY6YWx0IzEiIGZpbGw9InZhcigtLV9scHQpIiB4PSI1MzEuMzkiIHk9IjM4Mi44IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5bQmFja3VwIGFuZCBEREwgY2hlY2tzIHBhc3NdPC90ZXh0PjxnIGNsYXNzPSJsb29wU2VjdGlvbiIgZGF0YS1pZD0ic3Q6MSIgZGF0YS1hc3Q9InN0OjEiPjxsaW5lIGNsYXNzPSJsb29wTGluZSIgc3Ryb2tlPSJ2YXIoLS1fbGJyKSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtZGFzaGFycmF5PSIzLCAzIiB4MT0iMzU0LjE5IiB5MT0iNDk5LjciIHgyPSI2NTguNTkiIHkyPSI0OTkuNyIvPjx0ZXh0IGNsYXNzPSJzZWN0aW9uVGl0bGUiIHBhaW50LW9yZGVyPSJzdHJva2UgZmlsbCIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBkYXRhLWlkPSJzdDoxIiBmaWxsPSJ2YXIoLS1fbHB0KSIgeD0iNTA2LjM5IiB5PSI1MTcuMiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+W1ZlcmlmaWNhdGlvbiBvciBtaWdyYXRpb24gZmFpbHNdPC90ZXh0PjwvZz48L2c+PC9nPjxnIGNsYXNzPSJtZXNzYWdlcyI+PGcgY2xhc3M9Im1lc3NhZ2UiIGRhdGEtaWQ9Im06T3AmZ3Q7Q0xJIiBkYXRhLWFzdD0ibTpPcCZndDtDTEkiPjx0ZXh0IGNsYXNzPSJtZXNzYWdlVGV4dCIgcGFpbnQtb3JkZXI9InN0cm9rZSBmaWxsIiBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGRhdGEtaWQ9Im06T3AmZ3Q7Q0xJIiBmaWxsPSJ2YXIoLS1fc3RjKSIgeD0iMjE3LjEiIHk9IjEwNS4zIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5QYXVzZSB3cml0ZXJzIGFuZCBzdXBwbHkgYWxsIGhvbWVzPC90ZXh0PjxsaW5lIGNsYXNzPSJtZXNzYWdlTGluZTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0idmFyKC0tX3NjKSIgc3Ryb2tlLXdpZHRoPSIxLjUiIHgxPSI3NiIgeTE9IjExNC4zIiB4Mj0iMzU4LjE5IiB5Mj0iMTE0LjMiLz48cG9seWdvbiBjbGFzcz0iYXJyb3doZWFkIiBwb2ludHM9IjM1MC4yOSwxMDkuMyAzNjAuMjksMTE0LjMgMzUwLjI5LDExOS4zIiBmaWxsPSJ2YXIoLS1fc2MpIiBzdHJva2U9InZhcigtLV9zYykiIHN0cm9rZS13aWR0aD0iMSIvPjwvZz48ZyBjbGFzcz0ibWVzc2FnZSIgZGF0YS1pZD0ibTpDTEkmZ3Q7REIiIGRhdGEtYXN0PSJtOkNMSSZndDtEQiI+PHRleHQgY2xhc3M9Im1lc3NhZ2VUZXh0IiBwYWludC1vcmRlcj0ic3Ryb2tlIGZpbGwiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZGF0YS1pZD0ibTpDTEkmZ3Q7REIiIGZpbGw9InZhcigtLV9zdGMpIiB4PSI1MDMuMzkiIHk9IjE0Ny41IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5SZXNlcnZlIHdyaXRlcyBhbmQgY2hlY2sgcmV2aXNpb248L3RleHQ+PGxpbmUgY2xhc3M9Im1lc3NhZ2VMaW5lMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ2YXIoLS1fc2MpIiBzdHJva2Utd2lkdGg9IjEuNSIgeDE9IjM2Ni4xOSIgeTE9IjE1Ni41IiB4Mj0iNjQwLjU5IiB5Mj0iMTU2LjUiLz48cG9seWdvbiBjbGFzcz0iYXJyb3doZWFkIiBwb2ludHM9IjYzMi42OSwxNTEuNSA2NDIuNjksMTU2LjUgNjMyLjY5LDE2MS41IiBmaWxsPSJ2YXIoLS1fc2MpIiBzdHJva2U9InZhcigtLV9zYykiIHN0cm9rZS13aWR0aD0iMSIvPjwvZz48ZyBjbGFzcz0ibWVzc2FnZSIgZGF0YS1pZD0ibTpDTEkmZ3Q7SiIgZGF0YS1hc3Q9Im06Q0xJJmd0O0oiPjx0ZXh0IGNsYXNzPSJtZXNzYWdlVGV4dCIgcGFpbnQtb3JkZXI9InN0cm9rZSBmaWxsIiBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGRhdGEtaWQ9Im06Q0xJJmd0O0oiIGZpbGw9InZhcigtLV9zdGMpIiB4PSI2MDMuMzkiIHk9IjE4OS43IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5SZXNlcnZlIGVhY2ggZXhpc3Rpbmcgam91cm5hbDwvdGV4dD48bGluZSBjbGFzcz0ibWVzc2FnZUxpbmUwIiBmaWxsPSJub25lIiBzdHJva2U9InZhcigtLV9zYykiIHN0cm9rZS13aWR0aD0iMS41IiB4MT0iMzY2LjE5IiB5MT0iMTk4LjciIHgyPSI4NDAuNTkiIHkyPSIxOTguNyIvPjxwb2x5Z29uIGNsYXNzPSJhcnJvd2hlYWQiIHBvaW50cz0iODMyLjY5LDE5My43IDg0Mi42OSwxOTguNyA4MzIuNjksMjAzLjciIGZpbGw9InZhcigtLV9zYykiIHN0cm9rZT0idmFyKC0tX3NjKSIgc3Ryb2tlLXdpZHRoPSIxIi8+PC9nPjxnIGNsYXNzPSJtZXNzYWdlIiBkYXRhLWlkPSJtOkRCJmd0O0NMSSIgZGF0YS1hc3Q9Im06REImZ3Q7Q0xJIj48dGV4dCBjbGFzcz0ibWVzc2FnZVRleHQiIHBhaW50LW9yZGVyPSJzdHJva2UgZmlsbCIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBkYXRhLWlkPSJtOkRCJmd0O0NMSSIgZmlsbD0idmFyKC0tX3N0YykiIHg9IjUwOS4zOSIgeT0iMjMxLjkiIHRleHQtYW5jaG9yPSJtaWRkbGUiPkNvbnNpc3RlbnQgU1FMIHNuYXBzaG90PC90ZXh0PjxsaW5lIGNsYXNzPSJtZXNzYWdlTGluZTEiIGZpbGw9Im5vbmUiIHN0cm9rZT0idmFyKC0tX3NjKSIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1kYXNoYXJyYXk9IjMsIDMiIHgxPSI2NDYuNTkiIHkxPSIyNDAuOSIgeDI9IjM3Mi4xOSIgeTI9IjI0MC45Ii8+PHBvbHlnb24gY2xhc3M9ImFycm93aGVhZCIgcG9pbnRzPSIzODAuMDksMjQ1LjkgMzcwLjA5LDI0MC45IDM4MC4wOSwyMzUuOSIgZmlsbD0idmFyKC0tX3NjKSIgc3Ryb2tlPSJ2YXIoLS1fc2MpIiBzdHJva2Utd2lkdGg9IjEiLz48L2c+PGcgY2xhc3M9Im1lc3NhZ2UiIGRhdGEtaWQ9Im06SiZndDtDTEkiIGRhdGEtYXN0PSJtOkomZ3Q7Q0xJIj48dGV4dCBjbGFzcz0ibWVzc2FnZVRleHQiIHBhaW50LW9yZGVyPSJzdHJva2UgZmlsbCIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBkYXRhLWlkPSJtOkomZ3Q7Q0xJIiBmaWxsPSJ2YXIoLS1fc3RjKSIgeD0iNjA5LjM5IiB5PSIyNzQuMSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+Q29tbWl0dGVkIGJhdGNoZXM8L3RleHQ+PGxpbmUgY2xhc3M9Im1lc3NhZ2VMaW5lMSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ2YXIoLS1fc2MpIiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLWRhc2hhcnJheT0iMywgMyIgeDE9Ijg0Ni41OSIgeTE9IjI4My4xIiB4Mj0iMzcyLjE5IiB5Mj0iMjgzLjEiLz48cG9seWdvbiBjbGFzcz0iYXJyb3doZWFkIiBwb2ludHM9IjM4MC4wOSwyODguMSAzNzAuMDksMjgzLjEgMzgwLjA5LDI3OC4xIiBmaWxsPSJ2YXIoLS1fc2MpIiBzdHJva2U9InZhcigtLV9zYykiIHN0cm9rZS13aWR0aD0iMSIvPjwvZz48ZyBjbGFzcz0ibWVzc2FnZSIgZGF0YS1pZD0ibTpDTEkmZ3Q7Q0xJIiBkYXRhLWFzdD0ibTpDTEkmZ3Q7Q0xJIj48dGV4dCBjbGFzcz0ibWVzc2FnZVRleHQiIHBhaW50LW9yZGVyPSJzdHJva2UgZmlsbCIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBkYXRhLWlkPSJtOkNMSSZndDtDTEkiIGZpbGw9InZhcigtLV9zdGMpIiB4PSIzNjYuMTkiIHk9IjMxNi4zIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5TeW5jIGZpbGVzIGFuZCB2ZXJpZnkgdGhlIHNldDwvdGV4dD48cGF0aCBjbGFzcz0ibWVzc2FnZUxpbmUwIiBmaWxsPSJub25lIiBzdHJva2U9InZhcigtLV9zYykiIHN0cm9rZS13aWR0aD0iMS41IiBkPSJNMzY2LjE5LDMyNS4zQzQyNi4xOSwzMTUuMyA0MjYuMTksMzU1LjMgMzY2LjE5LDM0NS4zIi8+PHBvbHlnb24gY2xhc3M9ImFycm93aGVhZCIgcG9pbnRzPSIzNzMuMTYsMzUxLjUzIDM2NC4xMiwzNDQuOTUgMzc0LjgxLDM0MS42NyIgZmlsbD0idmFyKC0tX3NjKSIgc3Ryb2tlPSJ2YXIoLS1fc2MpIiBzdHJva2Utd2lkdGg9IjEiLz48L2c+PGcgY2xhc3M9Im1lc3NhZ2UiIGRhdGEtaWQ9Im06Q0xJJmd0O0RCIzIiIGRhdGEtYXN0PSJtOkNMSSZndDtEQiMyIj48dGV4dCBjbGFzcz0ibWVzc2FnZVRleHQiIHBhaW50LW9yZGVyPSJzdHJva2UgZmlsbCIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBkYXRhLWlkPSJtOkNMSSZndDtEQiMyIiBmaWxsPSJ2YXIoLS1fc3RjKSIgeD0iNTAzLjM5IiB5PSI0MzMuNSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+QXBwbHkgYW5kIHZlcmlmeSByZXZpc2lvbiAwMDA0PC90ZXh0PjxsaW5lIGNsYXNzPSJtZXNzYWdlTGluZTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0idmFyKC0tX3NjKSIgc3Ryb2tlLXdpZHRoPSIxLjUiIHgxPSIzNjYuMTkiIHkxPSI0NDIuNSIgeDI9IjY0MC41OSIgeTI9IjQ0Mi41Ii8+PHBvbHlnb24gY2xhc3M9ImFycm93aGVhZCIgcG9pbnRzPSI2MzIuNjksNDM3LjUgNjQyLjY5LDQ0Mi41IDYzMi42OSw0NDcuNSIgZmlsbD0idmFyKC0tX3NjKSIgc3Ryb2tlPSJ2YXIoLS1fc2MpIiBzdHJva2Utd2lkdGg9IjEiLz48L2c+PGcgY2xhc3M9Im1lc3NhZ2UiIGRhdGEtaWQ9Im06Q0xJJmd0O0RCIzMiIGRhdGEtYXN0PSJtOkNMSSZndDtEQiMzIj48dGV4dCBjbGFzcz0ibWVzc2FnZVRleHQiIHBhaW50LW9yZGVyPSJzdHJva2UgZmlsbCIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBkYXRhLWlkPSJtOkNMSSZndDtEQiMzIiBmaWxsPSJ2YXIoLS1fc3RjKSIgeD0iNTAzLjM5IiB5PSI0NzUuNyIgdGV4dC1hbmNob3I9Im1pZGRsZSI+Q29tbWl0PC90ZXh0PjxsaW5lIGNsYXNzPSJtZXNzYWdlTGluZTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0idmFyKC0tX3NjKSIgc3Ryb2tlLXdpZHRoPSIxLjUiIHgxPSIzNjYuMTkiIHkxPSI0ODQuNyIgeDI9IjY0MC41OSIgeTI9IjQ4NC43Ii8+PHBvbHlnb24gY2xhc3M9ImFycm93aGVhZCIgcG9pbnRzPSI2MzIuNjksNDc5LjcgNjQyLjY5LDQ4NC43IDYzMi42OSw0ODkuNyIgZmlsbD0idmFyKC0tX3NjKSIgc3Ryb2tlPSJ2YXIoLS1fc2MpIiBzdHJva2Utd2lkdGg9IjEiLz48L2c+PGcgY2xhc3M9Im1lc3NhZ2UiIGRhdGEtaWQ9Im06Q0xJJmd0O0RCIzQiIGRhdGEtYXN0PSJtOkNMSSZndDtEQiM0Ij48dGV4dCBjbGFzcz0ibWVzc2FnZVRleHQiIHBhaW50LW9yZGVyPSJzdHJva2UgZmlsbCIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBkYXRhLWlkPSJtOkNMSSZndDtEQiM0IiBmaWxsPSJ2YXIoLS1fc3RjKSIgeD0iNTAzLjM5IiB5PSI1NjIuOSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+Um9sbCBiYWNrPC90ZXh0PjxsaW5lIGNsYXNzPSJtZXNzYWdlTGluZTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0idmFyKC0tX3NjKSIgc3Ryb2tlLXdpZHRoPSIxLjUiIHgxPSIzNjYuMTkiIHkxPSI1NzEuOSIgeDI9IjY0MC41OSIgeTI9IjU3MS45Ii8+PHBvbHlnb24gY2xhc3M9ImFycm93aGVhZCIgcG9pbnRzPSI2MzIuNjksNTY2LjkgNjQyLjY5LDU3MS45IDYzMi42OSw1NzYuOSIgZmlsbD0idmFyKC0tX3NjKSIgc3Ryb2tlPSJ2YXIoLS1fc2MpIiBzdHJva2Utd2lkdGg9IjEiLz48L2c+PGcgY2xhc3M9Im1lc3NhZ2UiIGRhdGEtaWQ9Im06Q0xJJmd0O0ojMiIgZGF0YS1hc3Q9Im06Q0xJJmd0O0ojMiI+PHRleHQgY2xhc3M9Im1lc3NhZ2VUZXh0IiBwYWludC1vcmRlcj0ic3Ryb2tlIGZpbGwiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZGF0YS1pZD0ibTpDTEkmZ3Q7SiMyIiBmaWxsPSJ2YXIoLS1fc3RjKSIgeD0iNjAzLjM5IiB5PSI2MTUuMSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+UmVsZWFzZSByZXNlcnZhdGlvbnM8L3RleHQ+PGxpbmUgY2xhc3M9Im1lc3NhZ2VMaW5lMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ2YXIoLS1fc2MpIiBzdHJva2Utd2lkdGg9IjEuNSIgeDE9IjM2Ni4xOSIgeTE9IjYyNC4xIiB4Mj0iODQwLjU5IiB5Mj0iNjI0LjEiLz48cG9seWdvbiBjbGFzcz0iYXJyb3doZWFkIiBwb2ludHM9IjgzMi42OSw2MTkuMSA4NDIuNjksNjI0LjEgODMyLjY5LDYyOS4xIiBmaWxsPSJ2YXIoLS1fc2MpIiBzdHJva2U9InZhcigtLV9zYykiIHN0cm9rZS13aWR0aD0iMSIvPjwvZz48ZyBjbGFzcz0ibWVzc2FnZSIgZGF0YS1pZD0ibTpDTEkmZ3Q7T3AiIGRhdGEtYXN0PSJtOkNMSSZndDtPcCI+PHRleHQgY2xhc3M9Im1lc3NhZ2VUZXh0IiBwYWludC1vcmRlcj0ic3Ryb2tlIGZpbGwiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZGF0YS1pZD0ibTpDTEkmZ3Q7T3AiIGZpbGw9InZhcigtLV9zdGMpIiB4PSIyMjMuMSIgeT0iNjU3LjMiIHRleHQtYW5jaG9yPSJtaWRkbGUiPlJldmlldyBvdXRjb21lIGJlZm9yZSByZXN1bWluZzwvdGV4dD48bGluZSBjbGFzcz0ibWVzc2FnZUxpbmUxIiBmaWxsPSJub25lIiBzdHJva2U9InZhcigtLV9zYykiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtZGFzaGFycmF5PSIzLCAzIiB4MT0iMzY0LjE5IiB5MT0iNjY2LjMiIHgyPSI4MiIgeTI9IjY2Ni4zIi8+PHBvbHlnb24gY2xhc3M9ImFycm93aGVhZCIgcG9pbnRzPSI4OS45LDY3MS4zIDc5LjksNjY2LjMgODkuOSw2NjEuMyIgZmlsbD0idmFyKC0tX3NjKSIgc3Ryb2tlPSJ2YXIoLS1fc2MpIiBzdHJva2Utd2lkdGg9IjEiLz48L2c+PC9nPjwvc3ZnPgo=" alt="Upgrade sequence diagram"><span>Enlarge diagram</span></button></figure>
+
+<h2 id="upgrades--consequences">Consequences</h2>
+<ul>
+<li>The checked backup survives a failed DDL transaction. A retry after rollback uses a new directory. A successful second invocation at <code>0004</code> reports <code>current</code>. It creates no additional backup.</li>
+<li>A full copy and readback increase the maintenance window. SQLite integrity checks and PostgreSQL archive decoding detect different failure classes. A matching hash detects accidental changes. Keep a separate trusted digest, encrypted storage and a tested restore procedure.</li>
+<li>The command cannot enumerate other machines, capture broker offsets, freeze a receiver or reconcile an in-flight send. Pause producers, replicas and checkers and inventory all homes first. Do not mix application generations or expect a zero-downtime upgrade.</li>
+<li>For large stores or unavailable local journals, coordinate a site-specific recovery point with the database administrator. Rehearse <a href="https://github.com/shiv-tech/open-source-/blob/main/docs/deployment/backup.md">restore, replay and rollback</a> on isolated copies. Existing migration files and the receipt protocol stay unchanged.</li>
+</ul></article></main>
     </div>
     <footer>
       <div class="frame">

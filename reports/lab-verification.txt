@@ -1,0 +1,450 @@
+SensorFlow 0.1.0.dev0 • isolated lab • 25 December 2026 UTC
+Selected local terminal output. Commands are grouped by purpose.
+All data are synthetic. Only the disposable receivers had addressable destinations.
+Linux x86-64 • CPython 3.12.14 • SQLite 3.53.1 • Node 24.22.3 • Docker VFS
+Lab commands and runtime         98834926cc37d87a4afb2a7c618f8913e2d183a4
+Container guard and added tests  b358a1c6bf4a5c5a4888920ebb73af7c88628324
+Process exit and retry tests     b73b82e2821885f204dd173b9282f39369878ed0
+Identical src tree               f74a683de67f7e1ac2e94c78b865d1574b972e73
+
+These are separate runs. Focused tests overlap the full suite.
+Artifact hashes identify that particular checkout. Later documentation changes
+can change the package bytes. Coverage XML files are in the local evidence kit.
+
+Failures that informed the changes
+----------------------------------
+Before SMTP port validation, invalid settings reached provider construction.
+7 failed in 0.18s
+Before the managed command, the CLI preflight failed.
+FAILED tests/integration/test_managed_migration.py::test_inspect_upgrade_verify_and_repeat
+1 failed in 0.44s
+Before the startup guard, status advanced a pending schema.
+FAILED tests/integration/test_managed_migration.py::test_guarded_startup_cannot_bypass_the_coordinated_backup
+1 failed, 14 deselected in 0.28s
+Setting the guard to false on the host and chart values, before and after wiring
+{'api': None, 'collector': None, 'chart-worker': None, 'chart-api': None}
+{'api': 'false', 'collector': 'false', 'chart-worker': 'false', 'chart-api': 'false'}
+Rules for simulated devices must remain mock-only. The intentional refusal
+led to separate transmitter and loopback delivery fixtures.
+E   ValueError: simulated devices require mock notifications
+
+Read-only instruments and isolated notification transports
+----------------------------------------------------------
+make hardware-lab notification-lab
+{
+  "protocol": "modbus_tcp",
+  "function": 4,
+  "alarm": [
+    null,
+    null,
+    null,
+    null,
+    "open",
+    "open",
+    "resolved",
+    "resolved"
+  ],
+  "reconnects": 1,
+  "read_failures": 1,
+  "register_uA": [
+    4000.0,
+    12000.0,
+    16800.0,
+    18400.0,
+    20000.0,
+    16400.0,
+    15600.0,
+    4000.0
+  ],
+  "pressure_bar": [
+    0.0,
+    5.0,
+    8.0,
+    9.0,
+    10.0,
+    7.75,
+    7.25,
+    0.0
+  ],
+  "stored_after_restart": 8,
+  "duplicate_replays": 8,
+  "journal_backlog": [
+    0,
+    0
+  ],
+  "mock_deliveries": 2
+}
+uv run --no-sync pytest -q --infrastructure tests/integration/test_industrial_bench.py tests/integration/test_adapters.py
+12 passed in 12.41s
+uv run --no-sync pytest -q tests/integration/test_notification_transports.py tests/integration/test_dispatch.py
+17 passed in 6.37s
+The source unavailable warning is the intentionally dropped connection.
+
+Process interruption and reconnect controls
+-------------------------------------------
+Real abrupt exits on both sides of the SQLite commit. Three repeats before the final read-only check.
+uv run --no-sync pytest -q tests/integration/test_managed_migration.py -k process_exit_during_managed_upgrade
+Crash trial 1
+2 passed, 15 deselected in 4.67s
+Crash trial 2
+2 passed, 15 deselected in 4.40s
+Crash trial 3
+2 passed, 15 deselected in 4.50s
+Final code on CPython 3.12, 3.13 and 3.14 with protocols, postgres and distributed extras
+python -m pytest -q --tb=short -m 'not infrastructure' tests/integration/test_{industrial_bench,notification_transports,managed_migration,relay,dispatch}.py
+Python 3.12.14
+SQLite 3.53.1
+42 passed, 1 deselected in 20.36s
+Python 3.13.5
+SQLite 3.46.1
+42 passed, 1 deselected in 20.49s
+Python 3.14.10
+SQLite 3.53.1
+42 passed, 1 deselected in 33.35s
+
+Recovery
+--------
+make migration-lab   (client programs inside the database containers)
+31 passed in 118.84s (0:01:58)
+SF_TEST_PG_CLIENTS=host make migration-lab   (loopback with matching client programs)
+pg_dump (PostgreSQL) 17.12 (Debian 17.12-0+deb13u1)
+pg_restore (PostgreSQL) 17.12 (Debian 17.12-0+deb13u1)
+31 passed in 119.42s (0:01:59)
+make review-upgrade   (short legacy upgrade, downgrade and restore)
+    "ids_and_receipts": 2689,
+uv run --no-sync python benchmarks/managed_upgrade.py
+c6cb74523acc998a4bdbf18e8f266ae4416ac78490435c4da384a42406c44526  benchmarks/results/managed-upgrade/sqlite.json
+sensors 10000
+sweeps 10
+initial_measurements 100000
+journal_pending 256
+journal_held 1
+trials [{"backup_bytes": 122236928, "method": "manual", "seconds": 0.88181, "tables": 19}, {"backup_bytes": 122237478, "method": "managed", "seconds": 2.011578, "tables": 19}, {"backup_bytes": 122237478, "method": "managed", "seconds": 1.782782, "tables": 19}, {"backup_bytes": 122236928, "method": "manual", "seconds": 0.92822, "tables": 19}, {"backup_bytes": 122236928, "method": "manual", "seconds": 0.818866, "tables": 19}, {"backup_bytes": 122237478, "method": "managed", "seconds": 1.785895, "tables": 19}]
+recovery_seconds {"offline_verify": 0.717329, "restore": 1.397811}
+after {"active_episodes": 2, "duplicates_in_journal": 128, "flags": {"automatic": 847, "static": 11}, "heat_occurrences": 11, "ids_and_receipts": 100129, "manual_retry": 1, "ordered_ids_sha256": "11be376a3ae2edcac1f92faf6c33ac74e35e0d42c366a933a9503eb24d8b5593", "pending_mock_notifications": 3, "recovered": 129}
+
+Disposable Docker projects
+--------------------------
+API and dashboard images from 9883492 • make compose-test
+First monitoring pull and first project creation ran out of storage on VFS.
+The lines below are from the successful retry after freeing test layers.
+Verified PostgreSQL registry paging and literal search through HTTPS.
+Verified TLS, RBAC, CSRF, WebSockets, simulated and MQTT readings.
+Verified PostgreSQL history and session after restart.
+Prometheus scraped committed readings. Verified 10 Grafana panels.
+Verified collector shutdown after SIGTERM with exit code 0.
+Checked Compose cleanup for all test containers, networks and volumes.
+Optional maintenance image and Compose upgrade test at b358a1c • make maintenance-image compose-upgrade-test
+Found revision 0003 and both journals in the disposable project.
+Upgraded to 0004 with the application role. Both journals are present.
+Verified the recovery set offline from a read-only volume.
+Verified Compose upgrade cleanup including the scratch backup.
+
+Private package rehearsal at 9883492
+------------------------------------
+An earlier untracked build was rejected before upload.
+KeyError: "There is no item named 'sensorflow/storage/migrations/versions/0002_rule_deadlines.py' in the archive"
+Clean checkout • make package verify-package inventory offline-kit index-lab
+Checking dist/sensorflow_industrial-0.1.0.dev0-py3-none-any.whl: PASSED
+Checking dist/sensorflow_industrial-0.1.0.dev0.tar.gz: PASSED
+Installed wheel has the CLI, local dashboard and only core dependencies.
+Installed dashboard rendered live values and the configured alert in Chromium.
+Synthetic vibration anomaly: Simulated raw value 4.567 above upper bound 4.5 mm/s
+Verified SQL history, live socket, rule creation, acknowledgement and JSON export.
+Preserved 984 rows through shutdown, CSV replay and restart.
+Installed the reviewed example plugin and verified three stored readings.
+python-core 35 components with a connected dependency graph.
+dashboard 12 components with a connected dependency graph.
+No broken requirements found.
+Installed wheel has the CLI, local dashboard and only core dependencies.
+Synthetic vibration anomaly: Simulated raw value 4.567 above upper bound 4.5 mm/s
+Verified SQL history, live socket, rule creation, acknowledgement and JSON export.
+Preserved 984 rows through shutdown, CSV replay and restart.
+Verified upload 648eefde4a3fa13077d48650338d76c0ad4ad0edfb673b375b1e35fcdeb9a14f sensorflow_industrial-0.1.0.dev0-py3-none-any.whl
+Verified upload a7446805c222be83570f13a035e88b94f55efba0a790ccc5fa8e00d667e8fb25 sensorflow_industrial-0.1.0.dev0.tar.gz
+Anonymous listing, download and upload rejected. Missing package returned 404.
+Verified all 35 wheel downloads came from the private index.
+Private index stopped. Verifying the installed package.
+No broken requirements found.
+Installed wheel has the CLI, local dashboard and only core dependencies.
+Synthetic vibration anomaly: Simulated raw value 4.567 above upper bound 4.5 mm/s
+Verified SQL history, live socket, rule creation, acknowledgement and JSON export.
+Preserved 984 rows through shutdown, CSV replay and restart.
+sensorflow_industrial-0.1.0.dev0-py3-none-any.whl: OK
+sensorflow_industrial-0.1.0.dev0.tar.gz: OK
+dashboard.cdx.json: OK
+python-core.cdx.json: OK
+SensorFlow-offline-cpython-312-linux-x86_64.zip: OK
+
+Disconnected installation and legacy CLI rehearsal
+--------------------------------------------------
+make offline-test • offline archive from 9883492, exercised with the new scripts included with this report
+Local Python image with read-only root, temporary workspace and network none.
+UID 10001 interfaces [(1, 'lo')]
+No broken requirements found.
+SensorFlow 0.1.0.dev0
+Python 3.12.16 · SQLite 3.40.1
+Storage OK · 6 scenarios
+Dashboard built
+Installed wheel has the CLI, local dashboard and only core dependencies.
+Synthetic vibration anomaly: Simulated raw value 4.567 above upper bound 4.5 mm/s
+Verified SQL history, live socket, rule creation, acknowledgement and JSON export.
+Preserved 984 rows through shutdown, CSV replay and restart.
+Guard refused startup. The plan found both journals and left 0003 intact.
+Wheel CLI upgraded to 0004 once. Offline verification matched the saved digest.
+Rejected altered journal. Legacy code recovered the event ID and both journal payloads.
+Second upgrade passed and the original recovery set still verified.
+74d1b63986316351886cf071192692e29d13ee72101d4d2ab3eb0c2301a8598d  dist/SensorFlow-offline-cpython-312-linux-x86_64.zip
+
+Local quality and configuration checks
+--------------------------------------
+make dashboard frontend-test e2e
+ Test Files  4 passed (4)
+      Tests  16 passed (16)
+  19 passed (4.5m)
+make lint typecheck typecheck-tools repository hooks
+All checks passed!
+All checks passed!
+259 files already formatted
+Success: no issues found in 68 source files
+Success: no issues found in 41 source files
+Checked 16 maintainer skills.
+Checked 4 workflow files and local issue forms.
+OpenAPI snapshot..........................................................Passed
+Success: no issues found in 1 source file
+All checks passed!
+ShellCheck passed for 10 files.
+actionlint • make chart terraform • ServiceMonitor schema using v0.96.0
+actionlint passed
+Validated 14 default and 16 configured resources plus negative cases.
+Success! The configuration is valid.
+ServiceMonitor validated against the v0.96.0 CRD's v1 schema.
+Validated 14 default and 16 configured resources plus negative cases.
+make audit • project dependencies and the two npm locks. Also pip-audit over the pinned index tools.
+No known vulnerabilities found
+npm --prefix apps/dashboard audit
+found 0 vulnerabilities
+npm --prefix tools/diagrams audit
+found 0 vulnerabilities
+No known vulnerabilities found
+All matched files use Prettier code style!
+
+Local full Python tests with coverage
+-------------------------------------
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 make full-test
+Application 9883492
+platform linux -- Python 3.12.14, pytest-9.2.0, pluggy-1.7.0
+plugins: platformdirs-4.16.0, anyio-4.16.0, cov-7.1.0, asyncio-1.5.0, locust-2.48.0, hypothesis-6.178.0
+collected 464 items
+tests/integration/test_databases.py ...............                      [ 17%]
+tests/integration/test_dispatch.py .....                                 [ 18%]
+tests/integration/test_industrial_bench.py ....                          [ 19%]
+tests/integration/test_managed_migration.py ...............              [ 31%]
+tests/integration/test_notification_transports.py ...........            [ 35%]
+TOTAL                                       5369    108   1352     83  97.13%
+Required test coverage of 85% reached. Total coverage: 97.13%
+======================= 464 passed in 437.25s (0:07:17) ========================
+19c88de27fe8e1d35dc4bfb55d65d89c3b4dfe2f7a832cb410c9b63fc6aefcb6  coverage.xml
+Expanded cases on b358a1c
+platform linux -- Python 3.12.14, pytest-9.2.0, pluggy-1.7.0
+plugins: platformdirs-4.16.0, anyio-4.16.0, cov-7.1.0, asyncio-1.5.0, locust-2.48.0, hypothesis-6.178.0
+collected 466 items
+tests/integration/test_databases.py ...............                      [ 17%]
+tests/integration/test_dispatch.py .....                                 [ 18%]
+tests/integration/test_industrial_bench.py .....                         [ 19%]
+tests/integration/test_managed_migration.py ...............              [ 31%]
+tests/integration/test_notification_transports.py ............           [ 36%]
+TOTAL                                       5369    109   1352     84  97.10%
+Required test coverage of 85% reached. Total coverage: 97.10%
+======================= 466 passed in 518.26s (0:08:38) ========================
+ae7fdadfa80ba966b693651cb315c2be380bdf342818a6e474c915c1b65ec8db  coverage-deployment.xml
+Final interruption and reconnect tests at b73b82e
+platform linux -- Python 3.12.14, pytest-9.2.0, pluggy-1.7.0
+plugins: platformdirs-4.16.0, anyio-4.16.0, cov-7.1.0, asyncio-1.5.0, locust-2.48.0, hypothesis-6.178.0
+collected 469 items
+tests/integration/test_databases.py ...............                      [ 17%]
+tests/integration/test_dispatch.py .....                                 [ 18%]
+tests/integration/test_industrial_bench.py .....                         [ 19%]
+tests/integration/test_managed_migration.py .................            [ 32%]
+tests/integration/test_notification_transports.py ............           [ 36%]
+TOTAL                                       5369    107   1352     82  97.16%
+Required test coverage of 85% reached. Total coverage: 97.16%
+======================= 469 passed in 488.02s (0:08:08) ========================
+18b33d0b693fd1e8bad16fded99fc12574b843758e080923a7d489340eb7976c  coverage-safety.xml
+
+GitHub Actions
+--------------
+Verified on main at b358a1c • selected log lines with runner timestamps
+audit-locks
+https://github.com/shiv-tech/open-source-/actions/runs/51832219718/job/160243441829
+2026-12-25T18:52:58.1711923Z No known vulnerabilities found
+2026-12-25T18:52:59.0282852Z found 0 vulnerabilities
+2026-12-25T18:52:59.4565735Z found 0 vulnerabilities
+
+dashboard
+https://github.com/shiv-tech/open-source-/actions/runs/51832219703/job/160243441923
+2026-12-25T18:53:04.5172561Z found 0 vulnerabilities
+2026-12-25T18:53:18.6459083Z  Test Files  4 passed (4)
+2026-12-25T18:53:18.6460195Z       Tests  16 passed (16)
+2026-12-25T18:55:33.2728025Z   19 passed (1.8m)
+2026-12-25T18:55:34.6895014Z OpenAPI contract covers 36 paths.
+2026-12-25T18:55:59.6780035Z Verified 52 pages at two widths, local resources, links and search.
+2026-12-25T18:56:18.4434743Z Verified 15 chapters, 6 comparisons, 3 PostgreSQL batch sizes, 9 workload estimates and measured schedules, and 6 diagrams offline at three widths. Automated WCAG A/AA checks passed on desktop.
+
+quality
+https://github.com/shiv-tech/open-source-/actions/runs/51832219703/job/160243442155
+2026-12-25T18:52:56.4296644Z All checks passed!
+2026-12-25T18:52:56.4518280Z All checks passed!
+2026-12-25T18:53:03.5106949Z Success: no issues found in 68 source files
+2026-12-25T18:53:05.0402399Z Success: no issues found in 41 source files
+2026-12-25T18:53:07.6612937Z OpenAPI contract covers 36 paths.
+
+infrastructure
+https://github.com/shiv-tech/open-source-/actions/runs/51832219703/job/160243442261
+2026-12-25T18:53:03.0230616Z Success! The configuration is valid.
+
+package
+https://github.com/shiv-tech/open-source-/actions/runs/51832219703/job/160243442270
+2026-12-25T18:52:59.3257714Z found 0 vulnerabilities
+2026-12-25T18:53:25.8398187Z Checking dist/sensorflow_industrial-0.1.0.dev0-py3-none-any.whl: PASSED
+2026-12-25T18:53:25.8954413Z Checking dist/sensorflow_industrial-0.1.0.dev0.tar.gz: PASSED
+2026-12-25T18:53:49.2310329Z Installed dashboard rendered live values and the configured alert in Chromium.
+2026-12-25T18:53:57.5162950Z Verified SQL history, live socket, rule creation, acknowledgement and JSON export.
+2026-12-25T18:54:00.5552914Z Preserved 984 rows through shutdown, CSV replay and restart.
+2026-12-25T18:54:40.8529483Z Verified SQL history, live socket, rule creation, acknowledgement and JSON export.
+2026-12-25T18:54:43.6867038Z Preserved 984 rows through shutdown, CSV replay and restart.
+
+docker
+https://github.com/shiv-tech/open-source-/actions/runs/51832219703/job/160243442301
+2026-12-25T18:54:13.1053628Z Verified explicit initialization and guarded API and collector startup.
+2026-12-25T18:54:14.6350228Z Verified PostgreSQL registry paging and literal search through HTTPS.
+2026-12-25T18:54:14.6351130Z Verified TLS, RBAC, CSRF, WebSockets, simulated and MQTT readings.
+2026-12-25T18:54:17.9546491Z Verified PostgreSQL history and session after restart.
+2026-12-25T18:54:22.2963769Z Prometheus scraped committed readings. Verified 10 Grafana panels.
+2026-12-25T18:54:22.9840088Z Verified collector shutdown after SIGTERM with exit code 0.
+
+manual
+https://github.com/shiv-tech/open-source-/actions/runs/51832219703/job/160243442332
+2026-12-25T18:52:58.2336825Z found 0 vulnerabilities
+2026-12-25T18:53:01.3771592Z OpenAPI contract covers 36 paths.
+2026-12-25T18:53:04.0026372Z OpenAPI contract covers 36 paths.
+
+python (3.14)
+https://github.com/shiv-tech/open-source-/actions/runs/51832219703/job/160243442339
+2026-12-25T18:53:54.3024777Z ======================= 422 passed, 37 skipped in 53.78s =======================
+2026-12-25T18:55:06.2499476Z ================== 443 passed, 23 skipped in 69.06s (0:01:09) ==================
+
+python (3.12)
+https://github.com/shiv-tech/open-source-/actions/runs/51832219703/job/160243442364
+2026-12-25T18:53:43.7174235Z ======================= 422 passed, 37 skipped in 39.30s =======================
+2026-12-25T18:54:35.1764216Z ======================= 443 passed, 23 skipped in 49.17s =======================
+
+python (3.13)
+https://github.com/shiv-tech/open-source-/actions/runs/51832219703/job/160243442377
+2026-12-25T18:53:36.5471276Z ======================= 422 passed, 37 skipped in 38.01s =======================
+2026-12-25T18:54:26.7729922Z ======================= 443 passed, 23 skipped in 48.16s =======================
+
+integration
+https://github.com/shiv-tech/open-source-/actions/runs/51832219703/job/160243442727
+2026-12-25T18:57:00.7484432Z Required test coverage of 85% reached. Total coverage: 97.13%
+2026-12-25T18:57:00.7484860Z ======================= 466 passed in 240.34s (0:04:00) ========================
+Verified on main at b73b82e • selected log lines with runner timestamps
+audit-locks
+https://github.com/shiv-tech/open-source-/actions/runs/51833993502/job/160249099906
+2026-12-25T19:07:44.4362343Z No known vulnerabilities found
+2026-12-25T19:07:45.1027745Z found 0 vulnerabilities
+2026-12-25T19:07:45.4188907Z found 0 vulnerabilities
+
+quality
+https://github.com/shiv-tech/open-source-/actions/runs/51833993470/job/160249100782
+2026-12-25T19:07:39.6482130Z All checks passed!
+2026-12-25T19:07:39.6679053Z All checks passed!
+2026-12-25T19:07:44.8110297Z Success: no issues found in 68 source files
+2026-12-25T19:07:45.9845796Z Success: no issues found in 41 source files
+2026-12-25T19:07:47.6486358Z OpenAPI contract covers 36 paths.
+
+manual
+https://github.com/shiv-tech/open-source-/actions/runs/51833993470/job/160249100973
+2026-12-25T19:07:48.9165311Z found 0 vulnerabilities
+2026-12-25T19:07:51.8313149Z OpenAPI contract covers 36 paths.
+2026-12-25T19:07:54.2370206Z OpenAPI contract covers 36 paths.
+
+integration
+https://github.com/shiv-tech/open-source-/actions/runs/51833993470/job/160249100984
+2026-12-25T19:11:47.7183928Z Required test coverage of 85% reached. Total coverage: 97.16%
+2026-12-25T19:11:47.7184398Z ======================= 469 passed in 242.62s (0:04:02) ========================
+
+package
+https://github.com/shiv-tech/open-source-/actions/runs/51833993470/job/160249101019
+2026-12-25T19:07:53.8532967Z found 0 vulnerabilities
+2026-12-25T19:08:36.4597496Z Checking dist/sensorflow_industrial-0.1.0.dev0-py3-none-any.whl: PASSED
+2026-12-25T19:08:36.5348704Z Checking dist/sensorflow_industrial-0.1.0.dev0.tar.gz: PASSED
+2026-12-25T19:09:12.5021195Z Installed dashboard rendered live values and the configured alert in Chromium.
+2026-12-25T19:09:12.6847501Z Verified SQL history, live socket, rule creation, acknowledgement and JSON export.
+2026-12-25T19:09:16.0190427Z Preserved 1020 rows through shutdown, CSV replay and restart.
+2026-12-25T19:09:58.8693179Z Verified SQL history, live socket, rule creation, acknowledgement and JSON export.
+2026-12-25T19:10:02.2733245Z Preserved 984 rows through shutdown, CSV replay and restart.
+
+dashboard
+https://github.com/shiv-tech/open-source-/actions/runs/51833993470/job/160249101063
+2026-12-25T19:07:57.1988512Z found 0 vulnerabilities
+2026-12-25T19:08:11.1594128Z  Test Files  4 passed (4)
+2026-12-25T19:08:11.1596216Z       Tests  16 passed (16)
+2026-12-25T19:10:20.2445535Z   19 passed (1.7m)
+2026-12-25T19:10:21.3489278Z OpenAPI contract covers 36 paths.
+2026-12-25T19:10:45.5280366Z Verified 52 pages at two widths, local resources, links and search.
+2026-12-25T19:11:04.2259635Z Verified 15 chapters, 6 comparisons, 3 PostgreSQL batch sizes, 9 workload estimates and measured schedules, and 6 diagrams offline at three widths. Automated WCAG A/AA checks passed on desktop.
+
+python (3.14)
+https://github.com/shiv-tech/open-source-/actions/runs/51833993470/job/160249101136
+2026-12-25T19:08:39.5687100Z ======================= 424 passed, 38 skipped in 54.15s =======================
+2026-12-25T19:09:50.8169719Z ================== 446 passed, 23 skipped in 68.37s (0:01:08) ==================
+
+python (3.12)
+https://github.com/shiv-tech/open-source-/actions/runs/51833993470/job/160249101161
+2026-12-25T19:08:21.5496728Z ======================= 424 passed, 38 skipped in 38.54s =======================
+2026-12-25T19:09:13.3373917Z ======================= 446 passed, 23 skipped in 49.40s =======================
+
+python (3.13)
+https://github.com/shiv-tech/open-source-/actions/runs/51833993470/job/160249101173
+2026-12-25T19:08:25.5339126Z ======================= 424 passed, 38 skipped in 39.19s =======================
+2026-12-25T19:09:18.4186238Z ======================= 446 passed, 23 skipped in 50.63s =======================
+
+docker
+https://github.com/shiv-tech/open-source-/actions/runs/51833993470/job/160249101184
+2026-12-25T19:08:47.4594452Z Verified explicit initialization and guarded API and collector startup.
+2026-12-25T19:08:48.6307413Z Verified PostgreSQL registry paging and literal search through HTTPS.
+2026-12-25T19:08:48.6307995Z Verified TLS, RBAC, CSRF, WebSockets, simulated and MQTT readings.
+2026-12-25T19:08:50.8005926Z Verified PostgreSQL history and session after restart.
+2026-12-25T19:08:51.5156013Z Prometheus scraped committed readings. Verified 10 Grafana panels.
+2026-12-25T19:08:51.9743479Z Verified collector shutdown after SIGTERM with exit code 0.
+
+infrastructure
+https://github.com/shiv-tech/open-source-/actions/runs/51833993470/job/160249101237
+2026-12-25T19:07:46.8919026Z Success! The configuration is valid.
+
+Repeat with the interruption tests included
+-------------------------------------------
+make hardware-lab notification-lab migration-lab • focused, overlapping checks
+12 passed in 8.54s
+17 passed in 6.54s
+33 passed in 240.54s (0:04:00)
+
+Guarded Compose deployment
+--------------------------
+Verified explicit initialization and guarded API and collector startup.
+Verified PostgreSQL registry paging and literal search through HTTPS.
+Verified TLS, RBAC, CSRF, WebSockets, simulated and MQTT readings.
+Verified PostgreSQL history and session after restart.
+Prometheus scraped committed readings. Verified 10 Grafana panels.
+Verified collector shutdown after SIGTERM with exit code 0.
+Checked Compose cleanup for all test containers, networks and volumes.
+
+Updated offline documentation
+-----------------------------
+Verified 14 local diagrams.
+OpenAPI contract covers 36 paths.
+docs/reference/openapi.json: OK
+OpenAPI contract covers 36 paths.
+Verified 53 pages at two widths, local resources, links and search.
+Verified 17 chapters, 6 comparisons, 3 PostgreSQL batch sizes, 9 workload estimates and measured schedules, and 7 diagrams offline at three widths. Automated WCAG A/AA checks passed on desktop.

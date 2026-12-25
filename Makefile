@@ -162,7 +162,7 @@ maintenance-image:
 compose-upgrade-test:
 	$(RUN) python scripts/compose_upgrade.py
 
-.PHONY: package verify-package inventory offline-kit index-lab
+.PHONY: package verify-package inventory offline-kit offline-test index-lab
 package: dashboard
 	uv build --no-sources
 
@@ -175,6 +175,9 @@ inventory:
 
 offline-kit:
 	$(RUN) python scripts/prepare_offline.py
+
+offline-test:
+	bash scripts/verify_disconnected.sh
 
 index-lab:
 	uv run --isolated --no-project --python "$$($(RUN) python -c 'import sys; print(sys.executable)')" --with pypiserver==2.4.3 --with twine==7.0.0 python scripts/verify_local_index.py

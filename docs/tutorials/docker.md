@@ -54,6 +54,42 @@ The restricted fixture publishes one **synthetic** reading to the private broker
 
 Open `http://127.0.0.1:19090/targets` to check the scrape. Grafana at `http://127.0.0.1:13000` uses username `admin` and the separate `SF_LOCAL_GRAFANA` password. Open **SensorFlow · Runtime** and allow a minute for rate queries. Prometheus has no UI authentication here. Both monitoring ports are for a trusted single-user workstation. To change published ports, set `SF_HTTPS_PORT`, `SF_PROM_PORT` and `SF_GRAFANA_PORT` before starting. The API permits only the configured loopback origins.
 
+## Upgrade an existing Compose lab
+
+Use the original project name, checkout directory, protected `.sensorflow/compose.env` and corresponding volumes. Starting a new project gives you a different database. The [maintenance procedure](../deployment/backup.md#managed-upgrade-to-0004) applies before starting the new API or collector. Do the first rehearsal on a separate copy. Never use `down --volumes` on an existing lab.
+
+The optional `maintenance` profile provides the same PostgreSQL 17 client version as the pinned database image. It runs the installed migration command as UID 10001 with a read-only root, no host database port, no admin bootstrap credentials and no external notifications. Its default action is a plan. Build the image with a trusted network before the write pause. The normal application images do not need the client tools.
+
+```sh
+export SENSORFLOW_AUTO_MIGRATE=false
+docker compose --env-file .sensorflow/compose.env build maintenance
+```
+
+Pause incoming data and all processes that can write or send notifications. Stop the collector when present. Keep only the intended database available for the operation. The example assumes the MQTT lab has been used. Include `--journal-home /var/lib/collector` in **both** commands when this journal exists. For an API-only deployment omit that option after confirming no collector has written to this database. Account for every other writer separately.
+
+```sh
+docker compose --env-file .sensorflow/compose.env --profile mqtt-lab stop collector api
+docker compose --env-file .sensorflow/compose.env run --rm --no-deps \
+  maintenance --journal-home /var/lib/collector
+```
+
+Check the revision and journal list. The two slots identify the API and collector homes, in that order. A missing expected file requires investigation. Prepare a separate, private, persistent directory on encrypted storage. Check the UID mapping and permissions for container user 10001 on the Docker host. Do not relax unrelated directory permissions. The example uses a pre-existing `/private/backups` and a new `before-0004` child.
+
+```sh
+docker compose --env-file .sensorflow/compose.env run --rm --no-deps \
+  -v /private/backups:/backups maintenance \
+  --journal-home /var/lib/collector --backup-to /backups/before-0004
+docker compose --env-file .sensorflow/compose.env run --rm --no-deps \
+  -v /private/backups:/backups:ro maintenance \
+  --verify-backup /backups/before-0004
+docker compose --env-file .sensorflow/compose.env run --rm --no-deps \
+  maintenance --journal-home /var/lib/collector
+```
+
+Compare the reported manifest hashes and keep one separately. Verify `current` at `0004` and rehearse restoration in isolation. Review pending, held and in-flight work before resuming. Keep `SENSORFLOW_AUTO_MIGRATE=false` in the runtime configuration, recreate the guarded services with the original profiles and confirm health. A restart alone does not change the environment of an existing container.
+
+For a disposable rehearsal use `make maintenance-image compose-upgrade-test`. It creates its own empty PostgreSQL database at `0003`, one synthetic pending event in each journal and a temporary Docker backup volume. It applies the migration using the application role, stops PostgreSQL, reopens the backup read-only in a new container and removes the project and its backup volume. Never use the test project as persistent storage.
+
 ## Stop and resume
 
 ```sh
@@ -66,11 +102,13 @@ The `down` command above keeps named volumes. Repeat the appropriate `up` comman
 
 ## Reproduce the integration check
 
-From a development checkout with built images and the development dependencies installed, use `uv run --no-sync python scripts/compose_smoke.py`. It creates a uniquely named project, independent random credentials and loopback ports. The test copies only the eight public bind-mount inputs listed in `scripts/compose_smoke.py` into its private temporary directory. It rejects linked inputs, preserves the originals and keeps credentials separate. When adding a bind mount, update `PUBLIC_INPUTS` and rerun `tests/unit/test_maintainer_tools.py`. It verifies non-root process users, certificate validation, session and CSRF behavior, static assets, the live socket, synthetic MQTT acquisition, SQL history after API restart, Prometheus scraping and all Grafana panel queries. The check stops the collector and requires exit code zero and the completion message. A successful `docker compose stop` alone can hide a forced kill. It removes only the test project and its volumes. This check needs Docker and sufficient disk for several service images.
+From a development checkout with built images and the development dependencies installed, use `uv run --no-sync python scripts/compose_smoke.py`. It creates a uniquely named project, independent random credentials and loopback ports. The test copies only the eight public bind-mount inputs listed in `scripts/compose_smoke.py` into its private temporary directory. It rejects linked inputs, preserves the originals and keeps credentials separate. When adding a bind mount, update `PUBLIC_INPUTS` and rerun `tests/unit/test_maintainer_tools.py`. It initializes a fresh database once and checks that API and collector startup respect `SENSORFLOW_AUTO_MIGRATE=false`. It verifies non-root process users, certificate validation, session and CSRF behavior, static assets, the live socket, synthetic MQTT acquisition, SQL history after API restart, Prometheus scraping and all Grafana panel queries. The check stops the collector and requires exit code zero and the completion message. A successful `docker compose stop` alone can hide a forced kill. It removes only the test project and its volumes. This check needs Docker and sufficient disk for several service images.
 
 When an HTTPS-inspecting network supplies its own trusted CA, the Dockerfiles accept a temporary BuildKit secret containing an approved PEM trust bundle. Supply the same option to each manual build and then use `up --no-build`. Keep certificate verification on.
 
 ```sh
 docker build --secret id=build_ca,src="$TRUST_BUNDLE" -t sensorflow-api:local -f infrastructure/docker/api.Dockerfile .
 docker build --secret id=build_ca,src="$TRUST_BUNDLE" -t sensorflow-dashboard:local -f infrastructure/docker/dashboard.Dockerfile .
+# Optional tool for a coordinated database upgrade
+docker build --secret id=build_ca,src="$TRUST_BUNDLE" -t sensorflow-maintenance:local -f infrastructure/docker/maintenance.Dockerfile .
 ```

@@ -19,7 +19,7 @@ Open [the local dashboard](http://127.0.0.1:8765/). In a fresh motor demo the vi
 
 ## Architecture and evidence
 
-The [architecture review](architecture/review.md) follows a reading through durable storage and failure recovery. Compare the [paired measurements](architecture/measurements.md) with the [hypothetical fleets](architecture/capacity-planning.md) and inspect the [verification ledger](architecture/verification.md). Existing databases need a [coordinated upgrade](architecture/database-design.md#upgrade-from-0001).
+The [architecture review](architecture/review.md) follows a reading through durable storage and failure recovery. Compare the [paired measurements](architecture/measurements.md) with the [hypothetical fleets](architecture/capacity-planning.md) and inspect the [verification ledger](architecture/verification.md). For an existing database, use the [managed backup and upgrade](deployment/backup.md#managed-upgrade-to-0004) before the first startup with new code.
 
 ## Ten guided exercises
 

@@ -27,6 +27,8 @@ Use a virtual serial endpoint created by the integration test. The example path 
 
 For HTTP, MQTT, WebSocket and serial, send a JSON number or an object such as `{"value": 24.7, "sequence_number": 7}`. Include a stable UUID `event_id` and timezone-aware `timestamp` for redelivery. Local metadata fills omitted fields. A device or unit mismatch is rejected. Without supplied IDs repeated frames count as separate observations. Optional non-identity scaling records the original number, scale and offset in metadata. Incoming messages have a 64 KiB bound. Polling clients wait one sampling interval between responses.
 
+For a complete read path with an injected disconnect, run the [pressure transmitter bench](../tutorials/modbus.md#pressure-transmitter-bench). Its simulated device can only create mock notification rules.
+
 Each source owns a connection. A second iterator on an active reader is rejected. Close the current one before reuse. Its `health` records accepted frames, validation failures, cleanup failures (`close_failures`), last message time, retry count and error class. Connection attempts and reads use the configured timeout. Choose it longer than the largest expected gap. Transport failures close the handle and retry with bounded exponential backoff and jitter, capped at 60 s. Set `max_retries: 0` to fail immediately. Malformed frames increment a counter and do not reach storage. A local MQTT client buffer can overflow. Broker QoS alone cannot ensure end-to-end delivery. Use an upstream durable source for loss-sensitive work.
 
 ## Local replay

@@ -4,7 +4,8 @@ In a checkout use `uv run --no-sync sensorflow --help` after a locked sync. In a
 
 | Command | Purpose and options |
 | --- | --- |
-| `init` | Migrate storage. `--organization NAME --admin USER` creates a first administrator with an interactive password prompt. The default organization is `local`. |
+| `migrate` | Inspect an existing installation without initializing it. Use `--backup-to NEW_DIR` for a [verified upgrade](../deployment/backup.md#managed-upgrade-to-0004). Repeat `--journal-home PATH` for other writers. Use `--verify-backup DIR` alone for an offline check. |
+| `init` | Migrate storage when automatic initialization is enabled. `--organization NAME --admin USER` creates a first administrator with an interactive password prompt. The default organization is `local`. |
 | `demo` | Serve synthetic data on `127.0.0.1:8765` using separate SQLite storage. Options include `--port`, `--scenario` and `--seed`. Anonymous users have administrative access to the demo. |
 | `serve` | Start the authenticated service. Set `--host` and `--port` explicitly if needed. `--local-http` is only for loopback development. |
 | `worker` | Consume the configured Kafka topic. Private probes default to `127.0.0.1:8770`. Install the distributed extra and [configure the worker](../deployment/distributed.md) first. |
@@ -24,7 +25,7 @@ In a checkout use `uv run --no-sync sensorflow --help` after a locked sync. In a
 
 On POSIX, a standalone `collect` process with the default `SIGTERM` disposition cancels its read, closes the adapter and waits for the runtime to shut down. A graceful termination prints `Collection stopped.` and exits with code zero. A completed `--count` run still reports the number of unique readings stored. Embedded callers with a custom handler retain control of the signal. Do not treat the stop message as confirmation of durable storage. Reconcile the [journal and database](../deployment/backup.md) if the database was unavailable or shutdown was interrupted.
 
-`simulate`, the three list commands for devices, sensors and alerts, `alerts faults`, `export`, `replay`, `retention`, `journal` and `status` accept `--demo` to select demonstration storage. Use the same current directory or absolute `SENSORFLOW_HOME` across commands. Most operations address `local`. An explicit organization on `init` does not switch other CLI commands.
+`migrate`, `simulate`, the three list commands for devices, sensors and alerts, `alerts faults`, `export`, `replay`, `retention`, `journal` and `status` accept `--demo` to select demonstration storage. Use the same current directory or absolute `SENSORFLOW_HOME` across commands. Most operations address `local`. An explicit organization on `init` does not switch other CLI commands.
 
 ## A bounded test
 

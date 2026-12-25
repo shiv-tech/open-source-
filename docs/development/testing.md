@@ -31,13 +31,38 @@ Use the `paused_api` fixture before measuring a demo database delta or asserting
 
 Run `make maintenance-evidence` to check the [original inputs](https://github.com/shiv-tech/open-source-/tree/main/benchmarks/results/maintenance) and the [repeat](https://github.com/shiv-tech/open-source-/tree/main/benchmarks/results/maintenance-repeat) and regenerate both summaries in memory. It also checks the [longer single-row trials](https://github.com/shiv-tech/open-source-/blob/main/benchmarks/README.md#longer-single-row-writes) separately. This step uses only the Python standard library. It also runs under `make review-evidence`. For a new timing experiment, use the [two-checkout instructions](https://github.com/shiv-tech/open-source-/blob/main/benchmarks/README.md#maintenance-review). Keep the older installation separate so both drivers load the intended product version. The raw files identify the product trees and show the cost of replay validation alongside the memory reduction.
 
-Run `uv run --no-sync pytest -q tests/unit/test_maintenance_evidence.py tests/integration/test_dispatch.py` for the archive controls and the two-provider failure cases. All notification senders in the tests are local objects.
+Run `uv run --no-sync pytest -q tests/unit/test_maintenance_evidence.py tests/integration/test_dispatch.py` for the archive controls and the two-provider failure cases. This selection uses in-memory senders.
 
 ## Exercise error paths
 
 Run `uv run --no-sync pytest -q tests/integration/test_observability.py tests/integration/test_kafka.py -m 'not infrastructure'` after installing the optional libraries. The fixtures force database errors during registration, auditing and worker readiness. A failed registration returns a sanitized 409 or 503. A failed audit after a committed registration preserves that registration and logs the request ID. During a database outage, worker readiness returns 503 while liveness remains available. The tests also check recovery.
 
 On POSIX, `uv run --no-sync pytest -q tests/integration/test_collector_shutdown.py tests/unit/test_maintainer_tools.py` exercises a standalone collector against a loopback WebSocket, checks that a committed reading and receipt survive a stop request, and verifies the Compose check's private files. This subset runs without a Docker daemon. The [full stack check](../tutorials/docker.md#reproduce-the-integration-check) also checks the collector's exit status inside Docker.
+
+## Isolated labs
+
+From a Linux checkout run `make install-all` first. Use a disposable local Docker daemon and keep operator settings unset. OpenSSL with `req -addext` support must be on the path for the notification checks.
+
+| Command | What it checks |
+| --- | --- |
+| `make hardware-lab` | [4–20 mA transmitter](../tutorials/modbus.md#pressure-transmitter-bench), input register scaling, link failure, advisory hysteresis, SQL reopen, replay, mock outbox and loopback adapters including a temporary MQTT broker. |
+| `make notification-lab` | [Local TLS receivers](../tutorials/alerts.md#verify-the-local-transports), real MIME and webhook payloads, refusal, redirects, retry, stale claims and cancellation. The simulated device rule remains mock-only. |
+| `make migration-lab` | [Managed upgrade](../deployment/backup.md#managed-upgrade-to-0004), SQLite and journal locks, rollback, damaged sets, startup guard, real PostgreSQL 17 and TimescaleDB archives. The Docker CLI invokes the matching PostgreSQL tools inside the test containers. |
+| `make maintenance-image compose-upgrade-test` | The installed [Compose migration tool](../tutorials/docker.md#upgrade-an-existing-compose-lab), two populated journal volumes and verification in a fresh container after PostgreSQL stops. |
+| `make offline-test` | Run the [disconnected installation and rollback](release.md#disconnected-installation-and-rollback) with a fresh CPython 3.12 Linux x86-64 offline kit and preloaded Python image. |
+| `make index-lab` | After `make package offline-kit`, [publish to a temporary private index](release.md#private-index-rehearsal) and install with no public fallback. |
+| `make docker-images compose-test` | Build local images and rehearse the authenticated [Docker deployment](../tutorials/docker.md#reproduce-the-integration-check) with MQTT and monitoring. |
+
+To repeat the managed PostgreSQL tests over TCP from the host, install matching PostgreSQL 17 `pg_dump` and `pg_restore` on the path and run `SF_TEST_PG_CLIENTS=host make migration-lab`. The opt-in path checks both versions and requires loopback. Only freshly created database containers are used.
+
+To reproduce both migration interruption cases and the Redis reconnect schedule without Docker, install the distributed extra and run the following against a temporary local fixture.
+
+```sh
+uv run --no-sync pytest -q tests/integration/test_managed_migration.py tests/integration/test_relay.py \
+  -k 'process_exit_during_managed_upgrade or listener_backoff'
+```
+
+`make full-test` includes the Python integration checks. Run the index, disconnected installation and Docker deployment checks separately. Check individual skips and disk headroom, especially with Docker's VFS storage driver.
 
 ## Optional services and coverage
 
@@ -80,11 +105,11 @@ The React tests include a delayed history response, bounded bursts, a refresh ch
 
 The tests run the built dashboard with three temporary servers on `127.0.0.1` ports 18765, 18766 and 18767. The separate registry fixture loads 5,002 devices, 5,002 probes and a reading older than the global history window before starting the demo. They check the live clock and charts, 15 routes at three widths, user permissions, keyboard interaction, themes, errors, exports, replay, scenario changes, pipeline revisions, alert state and optional ML. The accessibility suite runs automated WCAG A and AA checks against both palettes. It cannot replace screen-reader or manual usability testing. For visual changes, inspect the local PNGs in `apps/dashboard/test-results`. Do not attach browser traces containing session data.
 
-`make architecture-report` checks the archived comparisons and renders the [architecture review](../architecture/review.md), maintenance findings, capacity model, six diagrams and related decisions into `reports/SensorFlow-architecture-review.html`. It needs the locked docs group. No server is needed to open the file. The GitHub links require connectivity. To test a browser that restricts local file URLs, run `python -m http.server 8766 --bind 127.0.0.1 --directory reports` from the checkout and visit [the report on loopback](http://127.0.0.1:8766/SensorFlow-architecture-review.html). Use Ctrl-C to stop the temporary server.
+`make architecture-report` checks the archived comparisons and renders the [architecture review](../architecture/review.md), maintenance findings, capacity model, seven diagrams and related decisions into `reports/SensorFlow-architecture-review.html`. It needs the locked docs group. No server is needed to open the file. The GitHub links require connectivity. To test a browser that restricts local file URLs, run `python -m http.server 8766 --bind 127.0.0.1 --directory reports` from the checkout and visit [the report on loopback](http://127.0.0.1:8766/SensorFlow-architecture-review.html). Use Ctrl-C to stop the temporary server.
 
-`make review-test` checks that the tracked report matches its inputs and tests it with Playwright offline. Regenerate and commit the report after changing its inputs. It checks fragment navigation, chart medians and direction, the three PostgreSQL group profiles, all nine workload estimates and their measured schedules, diagram expansion and responsive layout at 320, 390 and 1,440 pixels. It also checks the fifteen chapters on desktop with axe. Use `REVIEW_SCREENSHOTS=/tmp/sensorflow-review make review-test` to save local screenshots.
+`make review-test` checks that the tracked report matches its inputs and tests it with Playwright offline. Regenerate and commit the report after changing its inputs. It checks fragment navigation, chart medians and direction, the three PostgreSQL group profiles, all nine workload estimates and their measured schedules, diagram expansion and responsive layout at 320, 390 and 1,440 pixels. It also checks the seventeen chapters on desktop with axe. Use `REVIEW_SCREENSHOTS=/tmp/sensorflow-review make review-test` to save local screenshots.
 
-`make review-pdf` regenerates the HTML and prints the same fifteen chapters to `reports/SensorFlow-architecture-review.pdf` using offline Chromium. The print edition includes the full evidence tables, a linked contents page, page numbers and chapter bookmarks. The selectors remain available in the HTML version. The script checks for unexpected requests, missing diagrams and wide tables. Review the printed pages before committing either report. Browser versions and print metadata can change PDF bytes.
+`make review-pdf` regenerates the HTML and prints the same seventeen chapters to `reports/SensorFlow-architecture-review.pdf` using offline Chromium. The print edition includes the full evidence tables, a linked contents page, page numbers and chapter bookmarks. The selectors remain available in the HTML version. The script checks for unexpected requests, missing diagrams and wide tables. Review the printed pages before committing either report. Browser versions and print metadata can change PDF bytes.
 
 ## Maintenance and deployment checks
 

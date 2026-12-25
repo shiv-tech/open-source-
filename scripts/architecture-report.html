@@ -132,7 +132,7 @@
         color: #005747;
         font-weight: bold;
       }
-      nav a:nth-of-type(9) {
+      nav a[href="#replay"] {
         margin-top: 26px;
       }
       nav .branch {
@@ -502,7 +502,7 @@
           display: none;
         }
         nav a,
-        nav a:nth-of-type(9) {
+        nav a[href="#replay"] {
           margin: 0;
           font-size: 14px;
           padding: 8px 10px;
@@ -552,7 +552,7 @@
           gap: 10px;
         }
         nav a,
-        nav a:nth-of-type(9) {
+        nav a[href="#replay"] {
           font-size: 13px;
           padding: 6px 8px;
         }
@@ -717,9 +717,25 @@
           line-height: 1.23;
           padding: 2.75pt 4pt;
         }
+        #lab {
+          font-size: 9.6pt;
+          line-height: 1.33;
+        }
+        #lab :is(td, th) {
+          padding: 3pt 4pt;
+          line-height: 1.27;
+        }
+        #lab .scroll {
+          margin: 6pt 0 8pt;
+          break-inside: avoid;
+        }
+        :is(#lab--schema-upgrade-and-rollback, #lab--local-package-and-deployment, #lab--verification-history) {
+          break-before: page;
+        }
         #maintenance li {
           break-inside: avoid;
         }
+        #evidence--maintenance-after-merging-to-main,
         #review--required-before-wider-deployment {
           break-before: page;
         }
