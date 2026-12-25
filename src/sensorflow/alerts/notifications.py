@@ -1,7 +1,6 @@
 """Bounded, leased delivery from the transactional notification outbox."""
 
 import asyncio
-import heapq
 import logging
 import os
 import smtplib
@@ -104,7 +103,7 @@ def claim(db: Database, now: datetime) -> list[tuple[datetime, str, str, str, st
             select(notifications, alerts.c.message, alerts.c.sensor_id)
             .select_from(notifications.join(alerts))
             .where(n.status == "pending", n.due_at <= now)
-            .order_by(n.due_at, n.id)
+            .order_by(n.due_at, n.id, n.org_id)
             .limit(32)
             .with_for_update(of=notifications, skip_locked=True)
         )
@@ -120,8 +119,7 @@ def claim(db: Database, now: datetime) -> list[tuple[datetime, str, str, str, st
                 .values(due_at=now + timedelta(minutes=6), attempts=n.attempts + 1)
             )
             if updated.rowcount:
-                heapq.heappush(
-                    queue,
+                queue.append(
                     (
                         row["due_at"],
                         row["id"],
@@ -153,8 +151,8 @@ async def dispatch(
     now = now or utcnow()
     queue = await asyncio.to_thread(claim, db, now)
     sent = 0
-    while queue:
-        _, key, org, provider, subject, detail, attempt = heapq.heappop(queue)
+    # The claim query already orders by due time and tenant-scoped identity.
+    for _, key, org, provider, subject, detail, attempt in queue:
         status = "sent"
         try:
             async with asyncio.timeout(8):

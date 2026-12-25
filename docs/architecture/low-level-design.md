@@ -126,12 +126,12 @@ Let `n` be input count, `w` window size, `k` requested results, `b` batch size, 
 | --- | --- | --- |
 | Dictionary device lookup, set membership | Expected O(1) per key | O(n) for an n-key registry. No global unbounded event set. |
 | Batch deduplication and ordered locking | Expected O(b) identity map plus O(b log b) key sort | O(b). Persistent unique SQL indexes cover prior batches. |
-| FIFO queue and fixed-length recent deque | O(1) append or removal | O(q) references. Batch contents add up to O(qb) events. Journal admission also sums stored batch sizes. |
+| FIFO queue and fixed-length recent deque | O(1) append or removal | O(q) references. Batch contents add up to O(qb) events. Journal admission reads a transactional occupancy counter. |
 | Rolling mean and variance | O(1) per `RollingStats.push` | O(w) deque with a reverse Welford update on eviction. Offline filtering allocates an output vector. |
 | Online transform | O(w) for tuple updates and window summaries, up to O(w log w) for order statistics | O(w) state per series. The independently usable incremental accumulator is cheaper than rebuilding a serialized window. |
 | Threshold crossings | O(n) | O(1) working state plus output indices. |
 | Top-k via `heapq.nlargest` | O(n log k) for small k | O(k) heap. Requesting the full sequence can sort it. |
-| Scheduled notifications | O(log k) push or pop | O(k) heap over at most 32 due claims. The SQL due index holds the full schedule. |
+| Scheduled notifications | O(k) client iteration | O(k) ordered results over at most 32 due claims. SQL owns ordering and the full schedule. |
 | Dependency graph | O(V + E) | O(V + E) for `TopologicalSorter`. Unknown dependencies and cycles fail before use. |
 | Fixed UTC windows | Expected O(n + g log g) | O(g) incremental moments and sorted output. Quality counts include missing readings. |
 | Indexed sensor history | Typically O(log n + offset + k) | O(k) materialized API response plus database buffers. Verify planner choices on real distributions. |

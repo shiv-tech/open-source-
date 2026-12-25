@@ -29,10 +29,16 @@ class Limiter:
 
 
 class BodyLimit:
-    """Bound bytes before typed JSON parsing, including chunked requests."""
+    """Bound raw request bytes until handlers return, including chunked uploads.
 
-    def __init__(self, app: ASGIApp) -> None:
+    One ASGI instance runs on one event loop. Check and reserve without an
+    intervening await. Account for each received chunk, never Content-Length.
+    """
+
+    def __init__(self, app: ASGIApp, *, budget: int) -> None:
         self.app = app
+        self.budget = budget
+        self.used = 0
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http" or scope["method"] not in {"POST", "PUT", "PATCH"}:
@@ -44,34 +50,49 @@ class BodyLimit:
             else 65536
         )
         buffer = bytearray()
-        while True:
-            message = await receive()
-            if message["type"] == "http.disconnect":
-                return
-            chunk = message.get("body", b"")
-            if len(buffer) + len(chunk) > maximum:
-                response = JSONResponse(
-                    {
-                        "error": {
-                            "code": 413,
-                            "message": "Request body too large",
-                            "request_id": scope["state"]["request_id"],
-                        }
-                    },
-                    status_code=413,
-                )
-                await response(scope, receive, send)
-                return
-            buffer.extend(chunk)
-            if not message.get("more_body"):
-                break
-        sent = False
+        reserved = 0
+        try:
+            while True:
+                message = await receive()
+                if message["type"] == "http.disconnect":
+                    return
+                chunk = message.get("body", b"")
+                too_large = reserved + len(chunk) > maximum
+                if too_large or self.used + len(chunk) > self.budget:
+                    status = 413 if too_large else 503
+                    response = JSONResponse(
+                        {
+                            "error": {
+                                "code": status,
+                                "message": "Request body too large"
+                                if too_large
+                                else "Request capacity exhausted. Retry later.",
+                                "request_id": scope["state"]["request_id"],
+                            }
+                        },
+                        status_code=status,
+                        headers=None if too_large else {"Retry-After": "1"},
+                    )
+                    await response(scope, receive, send)
+                    return
+                self.used += len(chunk)
+                reserved += len(chunk)
+                buffer.extend(chunk)
+                more = message.get("more_body")
+                del message, chunk
+                if not more:
+                    break
+            sent = False
 
-        async def bounded() -> Message:
-            nonlocal sent
-            if sent:
-                return await receive()
-            sent = True
-            return {"type": "http.request", "body": bytes(buffer), "more_body": False}
+            async def bounded() -> Message:
+                nonlocal sent
+                if sent:
+                    return await receive()
+                sent = True
+                payload = bytes(buffer)
+                buffer.clear()
+                return {"type": "http.request", "body": payload, "more_body": False}
 
-        await self.app(scope, bounded, send)
+            await self.app(scope, bounded, send)
+        finally:
+            self.used -= reserved

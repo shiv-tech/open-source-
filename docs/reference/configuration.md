@@ -45,6 +45,7 @@ uv run --no-sync sensorflow demo
 | `SIMULATOR_ENABLED` | true | Disable on distributed API and worker processes. |
 | `ORIGINS` | `[]` | JSON list of precise approved HTTP(S) origins with no wildcards, paths or credentials. |
 | `REQUESTS_PER_MINUTE` | 600 | Rolling local limit by connected client IP. Login has a separate ceiling of 10. |
+| `MAX_INFLIGHT_BODY_BYTES` | 16777216 | Aggregate raw upload budget in bytes per ASGI app, 4 MiB to 1 GiB. Charged as chunks arrive until the handler returns. Size it below process memory and leave headroom for parsing, buffers, worker threads and queued events. |
 | `SECURE_COOKIES`, `SESSION_HOURS` | true, 8 | HTTPS cookie policy and session lifetime from 1 to 168 hours. |
 | `BOOTSTRAP_USER`, `BOOTSTRAP_PASSWORD` | Unset | One-time first administrator for a trusted service. Remove from runtime after first use. |
 | `EXTERNAL_NOTIFICATIONS` | false | Keep false for examples and tests. Optional service providers require [explicit settings](../tutorials/alerts.md). |

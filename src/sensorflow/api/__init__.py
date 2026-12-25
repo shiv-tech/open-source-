@@ -77,7 +77,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     if config.demo:
         app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "[::1]"])
 
-    app.add_middleware(BodyLimit)
+    app.add_middleware(BodyLimit, budget=config.max_inflight_body_bytes)
     if config.origins:
         app.add_middleware(
             CORSMiddleware,

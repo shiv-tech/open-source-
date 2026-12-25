@@ -27,15 +27,20 @@ type Offset = Annotated[int, Query(ge=0, le=10_000_000)]
 
 
 @router.get("/health")
-def health() -> dict[str, str]:
+def health(request: Request) -> dict[str, str]:
+    runtime = request.app.state.runtime
+    worker = runtime.ingest.worker
+    if not runtime.maintenance_alive or not worker or worker.done():
+        raise HTTPException(503, "Background processor stopped")
     return {"status": "ok", "version": __version__}
 
 
 @router.get("/readiness")
 def readiness(request: Request) -> dict[str, str]:
+    health(request)
     runtime = request.app.state.runtime
     try:
-        if runtime.db.ping() and runtime.ingest.worker and not runtime.ingest.worker.done():
+        if runtime.ingest.ready.is_set() and runtime.db.ping():
             return {"status": "ready"}
     except SQLAlchemyError:
         pass

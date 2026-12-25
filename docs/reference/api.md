@@ -83,7 +83,7 @@ An API key cannot administer keys. It inherits the user's organization and permi
 
 | Relative path | Methods and behavior |
 | --- | --- |
-| `/health`, `/readiness` | Public GET liveness and direct-ingestion readiness. |
+| `/health`, `/readiness` | Public GET liveness for ingestion and maintenance tasks, and readiness for the direct path including SQL. |
 | `/auth/me`, `/users`, `/keys`, `/audit` | Current identity, user management, key metadata or revocation and audit history. Key issuance returns the secret once. |
 | `/devices`, `/sensors` | GET ordered registries or POST a definition. A sensor references an existing device. Filter sensors by `device_id`. |
 | `/sensors/{id}`, `/sensors/{id}/latest` | GET a definition or the most recent reading. The optional latest cache has a two-second TTL. |
@@ -100,6 +100,8 @@ An API key cannot administer keys. It inherits the user's organization and permi
 | `/system/metrics` | GET current workspace statistics. The process-wide Prometheus endpoint is at absolute path `/metrics`. |
 
 Use `limit` and `offset` for paginated resources. The history limit defaults to 100 and caps at 5,000. Use an inclusive aware `start` and exclusive `end`. Timestamp and event ID stabilize ordering. Paging over a moving result can miss or repeat records. Pin a time interval and reconcile by ID. Exports return `X-Row-Count`. See [data flow](../architecture/data-flow.md) for batch boundaries.
+
+The upload guard counts actual bytes, including chunked transfers. Each measurement or replay request may use up to 4 MiB. Other mutations may use 64 KiB. A single oversized request receives 413. If concurrent uploads consume the shared raw-byte budget (16 MiB per app by default), a new chunk can receive 503 with `Retry-After: 1` before the handler runs. Back off with jitter. The guard runs before authentication for login, session and bearer requests. It preserves the existing error envelope and permissions. Configure proxy connection and idle time limits separately. Parsed objects, network buffers, handlers, exports and the ingestion queue need additional memory.
 
 A successful direct ingestion response reports `stored`, `duplicates`, `dropped`, `quarantined` and `buffered`. A buffered event needs later destination confirmation. HTTP errors use `{"error":{"code":422,"message":"…","request_id":"…"}}` and an `X-Request-ID` header. Check 401 credentials, 403 permissions or origin, 409 conflicts, 413 size, 422 validation, 429 rate and 503 availability. A timeout or failed multi-batch request can have a committed prefix. Retry only with the same event IDs and back off on saturation.
 

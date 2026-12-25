@@ -49,12 +49,13 @@ def create_worker(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/health")
     def live() -> dict[str, str]:
-        if app.state.consumer.done():
-            raise HTTPException(503, "Consumer stopped")
+        if app.state.consumer.done() or not runtime.maintenance_alive:
+            raise HTTPException(503, "Background processor stopped")
         return {"status": "ok"}
 
     @app.get("/readiness")
     def ready() -> dict[str, str]:
+        live()
         try:
             if worker.health.ready and runtime.db.ping():
                 return {"status": "ready"}

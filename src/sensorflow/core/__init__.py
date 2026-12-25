@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     seed: int = Field(42, ge=0)
     origins: list[str] = Field(default_factory=list)
     requests_per_minute: int = Field(600, gt=0, le=1_000_000)
+    max_inflight_body_bytes: int = Field(16 * 1024**2, ge=4 * 1024**2, le=1024**3)
     secure_cookies: bool = True
     session_hours: int = Field(default=8, ge=1, le=168)
     bootstrap_user: str | None = None

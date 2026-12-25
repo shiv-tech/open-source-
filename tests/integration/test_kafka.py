@@ -328,6 +328,15 @@ def test_worker_probes_and_reconnect(tmp_path, monkeypatch):
         w.health.last_poll = time.monotonic()
         assert client.get("/readiness").status_code == 200
         assert w.health.retries == 1
+
+        async def stop_maintenance():
+            task = app.state.runtime.maintenance[0]
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+
+        client.portal.call(stop_maintenance)
+        assert client.get("/health").status_code == 503
+        assert client.get("/readiness").status_code == 503
     assert w.stop.is_set()
 
 

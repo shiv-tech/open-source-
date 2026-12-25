@@ -86,6 +86,10 @@ class Runtime:
             self.controllers[org] = SimulatorController(self, org)
         return self.controllers[org]
 
+    @property
+    def maintenance_alive(self) -> bool:
+        return bool(self.maintenance) and all(not task.done() for task in self.maintenance)
+
     def _organizations(self) -> list[str]:
         with self.db.engine.connect() as conn:
             return list(conn.scalars(select(organizations.c.id)))
@@ -94,7 +98,17 @@ class Runtime:
         for org in await asyncio.to_thread(self._organizations):
             if self.relay and not await self.relay.should_check(org):
                 continue
-            for message in await asyncio.to_thread(tick, self.db, org):
+            try:
+                updates = await asyncio.to_thread(tick, self.db, org)
+            except (ValueError, LookupError, OverflowError) as exc:
+                # A damaged configuration or episode belongs to this tenant.
+                # Leave it due, report the failed check and keep other tenants moving.
+                self.metrics.errors.inc()
+                logging.getLogger(__name__).warning(
+                    "invalid advisory state", extra={"reason": type(exc).__name__}
+                )
+                continue
+            for message in updates:
                 self.hub.broadcast(org, "alerts", message)
 
     async def _notifications(self) -> None:
