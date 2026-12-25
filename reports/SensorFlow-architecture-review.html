@@ -1358,13 +1358,13 @@
 <p>The comparison includes synthetic SQLite sweeps, independent PostgreSQL transactions, a two-minute live run, 27 bounded source windows, two sets of nine simultaneous read and write trials, local broker and restore tests and offline chart validation. One virtual machine, a finite number of batches and short authenticated reader runs cannot establish an availability percentage, production RPO/RTO, a hardware envelope or sustained operation at any of the nine proposed rates. The site still needs operational objectives, real distributions and a failover rehearsal. See <a href="#tests">observations and regressions</a> and <a href="#evidence">test scope</a>.</p></article>
 <article id="maintenance"><h1 id="maintenance--sensorflow-maintainer-review">SensorFlow maintainer review</h1>
 <p><strong>Recommendation</strong> · Keep <code>0.1.0.dev0</code> available for local review. Complete the site recovery and distribution checks below before an industrial pilot or public alpha.</p>
-<p>This review compares the <a href="https://github.com/shiv-tech/open-source-/tree/2443be11d0e16d9ca5d8da27c34d2deb16b63562">merged feature branch</a> with the <a href="https://github.com/shiv-tech/open-source-/tree/67c85d06805194f872b904d8284e784423d8ba2a">updated application</a>. The latter identifies the Python and dashboard source trees measured in the <a href="https://github.com/shiv-tech/open-source-/blob/main/benchmarks/results/maintenance/summary.md">sample archive</a>. Subsequent test, documentation and verification changes are identified separately. The <a href="#review">distributed systems review</a> starts at an earlier revision. Its fleet projections and historical throughput measurements have different baselines.</p>
+<p>This review compares the <a href="https://github.com/shiv-tech/open-source-/tree/2443be11d0e16d9ca5d8da27c34d2deb16b63562">merged feature branch</a> with the <a href="https://github.com/shiv-tech/open-source-/tree/43ce5202757628acbb554ddd2da5327c775fca85">maintained application</a>. The <a href="https://github.com/shiv-tech/open-source-/blob/main/benchmarks/results/maintenance-repeat/summary.md">independent repeat</a> covers the collector and packaging fixes. <a href="https://github.com/shiv-tech/open-source-/tree/6d54a516cbece8ac19ece8d6da1520b14332a649"><code>6d54a51</code></a> adds the longer SQLite comparison and its tests. The <a href="#review">architecture review</a> uses an earlier baseline for fleet projections and throughput.</p>
 <h2 id="maintenance--what-changed-for-users">What changed for users</h2>
 <ul>
-<li>A cancelled shutdown can no longer abandon a caller waiting behind a full ingestion queue. A stopped worker wakes waiting callers. Offloaded database work finishes before the owning runtime releases its pool.</li>
-<li>A broken alert rule can no longer hold back a whole timer page. Repair information is available to the affected organization. Independent senders on one leased notification page can make progress while another sender waits.</li>
-<li>Live charts retain new events when an older history response finishes late. Session changes discard the previous workspace's query cache. A refresh setting controls the next paint without discarding the pending window.</li>
-<li>Large imports use substantially less Python memory. Full validation before the first emitted event now costs additional time and temporary storage. The model and signal fixtures preserved their measured outputs.</li>
+<li>During shutdown the ingestor releases callers waiting for queue space. Accepted batches drain before the database pool closes. The collector now handles SIGTERM on POSIX systems.</li>
+<li>A broken alert rule no longer delays other rules on the same timer page. The affected organization can see what needs repair. Independent senders can deliver notifications concurrently within a leased page.</li>
+<li>Charts keep newer live readings when history arrives late. A login or role change clears data from the previous workspace. Changing the refresh interval preserves pending frames.</li>
+<li>Large file imports use less Python memory. Validating the entire input before delivery costs more time and temporary storage. The processing and signal fixtures produced the same results.</li>
 </ul>
 <p><strong>Upgrade requires coordination.</strong> Pause producers, writers and checkers. Back up SQL and every journal as a matching set, follow the <a href="#storage--upgrade-from-0001">migration procedure</a> and roll out the API and dashboard together. Revision <code>0004</code> adds a nullable timer fault marker and a partial index. Journal initialization preserves old rows and reports an unknown age when their admission time is unavailable. A rollback cannot reverse a delivered message.</p>
 <h2 id="maintenance--review-scope-and-decisions">Review scope and decisions</h2>
@@ -1398,6 +1398,11 @@
 <td>A stale history response could replace new frames. A previous login's cached responses could remain visible.</td>
 <td>Separate <a href="https://github.com/shiv-tech/open-source-/blob/main/apps/dashboard/src/live.ts">stream ownership</a>, <a href="https://github.com/shiv-tech/open-source-/blob/main/apps/dashboard/src/readings.ts">reading merges</a> and <a href="https://github.com/shiv-tech/open-source-/blob/main/apps/dashboard/src/plant.ts">workspace queries</a>. Keep a 1,200-row window and isolate organizational, identity and role changes.</td>
 <td>Three live-view cases reproduced before repair. Component tests cover delayed history, cancellation, bad frames and session changes. Browser tests exercise the built UI.</td>
+</tr>
+<tr>
+<td>Compose could report a successful stop after forcibly killing the collector. Restrictive file permissions also broke unprivileged startup.</td>
+<td>The <a href="https://github.com/shiv-tech/open-source-/blob/main/src/sensorflow/cli/collector.py">collector command</a> cancels the read on SIGTERM and waits for cleanup. The <a href="https://github.com/shiv-tech/open-source-/blob/main/scripts/compose_smoke.py">lab</a> stages only public inputs and checks shutdown status.</td>
+<td><a href="https://github.com/shiv-tech/open-source-/blob/main/reports/collector-shutdown.txt">Docker events</a> show exit 137 after 30.21 s and exit 0 after 0.52 s in two local runs. <a href="https://github.com/shiv-tech/open-source-/blob/main/tests/integration/test_collector_shutdown.py">The subprocess test</a> checks a normal socket close and a retained receipt.</td>
 </tr>
 </tbody>
 </table></div>
@@ -1446,9 +1451,9 @@
 <h3 id="maintenance--p2-prevent-recurrence-and-limit-abstraction">P2 · Prevent recurrence and limit abstraction</h3>
 <ul>
 <li><strong>Typing and naming.</strong> Strict Mypy checks the product and <code>make typecheck-tools</code> covers editable scripts, examples and benchmarks. Named delivery records replace seven positional fields in dispatch. Shared response types and explicit time units reduce ambiguous field names. Existing CLI spellings, environment names and external JSON keys remain compatible. Seven historical drivers retain their original bytes because prior comparisons validate those exact hashes.</li>
-<li><strong>Dead code and duplicate logic.</strong> Removed redundant live sorting work, repeated chart configuration and unused signal snapshots. An additional Vulture 2.14 scan at 80% confidence reported three unused parameters before and two after. The remaining <code>cls</code> arguments belong to Pydantic classmethod validators. The unused SQLAlchemy callback parameter now signals its required position with an underscore. The three repeated Python windows are shared type imports. The remaining browser repeats are imports and table closing markup. A new framework to eliminate those repetitions would obscure ownership.</li>
+<li><strong>Dead code and duplication.</strong> Removed repeated sorting, chart options and unused variance snapshots. Vulture 2.14 at 80% confidence flagged three parameters before and two after when scanning the package and tests together. Both remaining <code>cls</code> parameters belong to validators. A package-only scan also flags <code>offsets</code> in the Kafka commit protocol. Removing it would change that contract. Shared imports and table closing markup explain the remaining repeated Python and browser windows.</li>
 <li><strong>Exceptions.</strong> Five broad catches remain visible to Ruff's BLE001 check. Third-party senders, protocol cleanup and worker boundaries can raise exceptions outside a fixed library hierarchy. Check cancellation, caller resolution and logged error categories at those boundaries. Explicit cleanup handlers that re-raise are a separate category. See <a href="https://github.com/shiv-tech/open-source-/blob/main/tests/integration/test_lifecycle.py">lifecycle tests</a>, <a href="https://github.com/shiv-tech/open-source-/blob/main/tests/integration/test_resource_limits.py">resource checks</a> and <a href="https://github.com/shiv-tech/open-source-/blob/main/tests/integration/test_relay.py">Redis recovery</a>.</li>
-<li><strong>Dependencies.</strong> The dashboard no longer installs unused <code>@testing-library/jest-dom</code>. The release still needs 12 direct core Python and seven direct dashboard runtime dependencies. The separate typing group adds <code>types-jsonschema</code> and <code>types-markdown</code> plus their locked prerequisites. The optional protocol HTTP client and Starlette's test client use different packages. Scientific dependencies remain optional. No service, message broker or external account is required to run the default simulator.</li>
+<li><strong>Dependencies.</strong> Removed unused <code>@testing-library/jest-dom</code>. The dashboard has seven runtime requirements. Declaring Starlette directly brought Python's core requirements from 12 to 13. Both locked third-party exports stayed byte-identical. <a href="https://github.com/shiv-tech/open-source-/blob/main/reports/maintenance-verification.txt">The scan log</a> explains the 16 optional, dynamic and self-referencing entries Deptry classified as unused. Typing stubs and scientific packages stay outside the default installation.</li>
 </ul>
 <h2 id="maintenance--measured-source-changes">Measured source changes</h2>
 <div class="scroll" tabindex="0"><table>
@@ -1463,7 +1468,7 @@
 <tr>
 <td>Python product files / physical lines</td>
 <td style="text-align: right;">58 / 8,383</td>
-<td style="text-align: right;">64 / 9,307</td>
+<td style="text-align: right;">65 / 9,349</td>
 </tr>
 <tr>
 <td>Python functions above complexity 10 / highest score</td>
@@ -1517,9 +1522,9 @@
 </tr>
 </tbody>
 </table></div>
-<p>The source grew as the code gained lifecycle handling, observable recovery state and smaller components. Complexity limits catch large, branch-heavy functions. They cannot establish readability by themselves. The <a href="https://github.com/shiv-tech/open-source-/blob/main/benchmarks/README.md#maintenance-review">static inputs and methodology</a> record tools, scope and overlapping-window rules. The archived tools row covers the files present at measurement time. The current check also covers work added later.</p>
+<p>The project gained code for lifecycle handling, observable recovery state and smaller components. These counts use <code>43ce520</code>, before adding the longer trial. Complexity limits and overlapping seven-line windows are review aids. Exact repeats in developer tools rose from 11 to 13 as new benchmark scripts arrived. The <a href="https://github.com/shiv-tech/open-source-/blob/main/benchmarks/README.md#maintenance-review">methodology</a> explains the scope. Seven older benchmark drivers account for the remaining missing tool annotations.</p>
 <h2 id="maintenance--where-performance-changed">Where performance changed</h2>
-<p>All figures below came from one Linux workspace with a four-core CPU quota. These short, closed-loop measurements describe local behavior. The <a href="https://github.com/shiv-tech/open-source-/blob/main/benchmarks/results/maintenance/summary.md">full results</a> include 16 workloads per revision in each of two three-run series, plus a separate single-row follow-up. The <a href="https://github.com/shiv-tech/open-source-/blob/main/benchmarks/README.md#maintenance-review">reproduction guide</a> identifies the inputs and exclusions.</p>
+<p>Each revision ran 16 workloads in three separate processes on the same Linux host with a four-core CPU quota. The table uses the <a href="https://github.com/shiv-tech/open-source-/blob/main/benchmarks/results/maintenance-repeat/summary.md">independent repeat</a>. See the <a href="https://github.com/shiv-tech/open-source-/blob/main/benchmarks/results/maintenance/summary.md">first series</a> and <a href="https://github.com/shiv-tech/open-source-/blob/main/benchmarks/README.md#maintenance-review">reproduction guide</a> for the inputs and exclusions. These short closed-loop runs cannot establish sustained capacity.</p>
 <div class="scroll" tabindex="0"><table>
 <thead>
 <tr>
@@ -1532,75 +1537,76 @@
 <tbody>
 <tr>
 <td>Moving mean over 65,536 points, median of five</td>
-<td style="text-align: right;">77.98 ms</td>
-<td style="text-align: right;">35.23 ms</td>
+<td style="text-align: right;">78.55 ms</td>
+<td style="text-align: right;">36.67 ms</td>
 <td>Peak traced Python allocation fell from 7.94 to 2.14 MB. Both outputs had the same digest and a maximum reference error of 2.22 × 10⁻¹⁶.</td>
 </tr>
 <tr>
 <td>160 window merges, 12 incoming rows per update</td>
-<td style="text-align: right;">128.01 ms</td>
-<td style="text-align: right;">53.90 ms</td>
+<td style="text-align: right;">130.02 ms</td>
+<td style="text-align: right;">42.49 ms</td>
 <td>Matching IDs and values across every visible window. Node function time excludes rendering.</td>
 </tr>
 <tr>
 <td>160 window merges, 256 incoming rows per update</td>
-<td style="text-align: right;">241.28 ms</td>
-<td style="text-align: right;">87.37 ms</td>
+<td style="text-align: right;">274.43 ms</td>
+<td style="text-align: right;">84.95 ms</td>
 <td>Same 1,200-row bound with delayed rows, timestamp ties and replacements.</td>
 </tr>
 <tr>
 <td>CSV replay, 12,288 events</td>
-<td style="text-align: right;">354.17 ms</td>
-<td style="text-align: right;">399.29 ms</td>
+<td style="text-align: right;">309.73 ms</td>
+<td style="text-align: right;">403.88 ms</td>
 <td>Peak Python allocation fell from 19.46 to 1.45 MB.</td>
 </tr>
 <tr>
 <td>JSON replay, 12,288 events</td>
-<td style="text-align: right;">298.28 ms</td>
-<td style="text-align: right;">419.38 ms</td>
-<td>Peak fell from 32.45 to 1.66 MB. Time rose 40.6%. Budget space for the private staging file.</td>
+<td style="text-align: right;">278.49 ms</td>
+<td style="text-align: right;">388.99 ms</td>
+<td>Peak fell from 32.45 to 1.65 MB. Time rose 39.7%, consistent with 40.6% in the first series. Allow space for the private file.</td>
 </tr>
 <tr>
 <td>JSON Lines replay, 12,288 events</td>
-<td style="text-align: right;">271.22 ms</td>
-<td style="text-align: right;">368.87 ms</td>
-<td>Peak fell from 22.24 to 1.47 MB. All three formats produced the same ordered output digest.</td>
+<td style="text-align: right;">270.03 ms</td>
+<td style="text-align: right;">375.72 ms</td>
+<td>Peak fell from 22.24 to 1.46 MB. All three formats produced the same ordered output digest.</td>
 </tr>
 <tr>
 <td>First independent mock acceptance, median of five</td>
-<td style="text-align: right;">228.63 ms</td>
-<td style="text-align: right;">13.85 ms</td>
-<td>Eight preceding waits of 25 ms on another sender. Full-page completion fell only from 244.37 to 233.59 ms.</td>
+<td style="text-align: right;">231.65 ms</td>
+<td style="text-align: right;">12.27 ms</td>
+<td>Another sender waited 25 ms eight times. Finishing the page took 244.35 then 229.93 ms.</td>
 </tr>
 <tr>
 <td>Journaled writes, 1,000 sensors and batch 256</td>
-<td style="text-align: right;">4,648.74/s</td>
-<td style="text-align: right;">4,790.20/s</td>
-<td>Median p95 batch time changed from 77.87 to 77.19 ms. The earlier series showed a small rate decrease.</td>
+<td style="text-align: right;">4,552.41/s</td>
+<td style="text-align: right;">4,768.98/s</td>
+<td>Median p95 batch time fell from 84.61 to 77.47 ms. The rate rose 4.8% here and 3.0% at <code>67c85d0</code>.</td>
 </tr>
 <tr>
 <td>Journaled writes, 100 sensors and batch 256</td>
-<td style="text-align: right;">5,106.89/s</td>
-<td style="text-align: right;">4,941.74/s</td>
-<td>Rate fell 3.2%. The earlier series rose 8.5%. Use target data for sizing.</td>
+<td style="text-align: right;">5,035.76/s</td>
+<td style="text-align: right;">5,109.43/s</td>
+<td>Rate rose 1.5% after a 3.2% drop at <code>67c85d0</code>. The p95 was about 63 ms on both versions.</td>
 </tr>
 <tr>
 <td>HTTP plus ten WebSocket clients</td>
-<td style="text-align: right;">16.80/s</td>
-<td style="text-align: right;">16.41/s</td>
-<td>Median per-run p95 rose from 65.33 to 73.29 ms. At 32 clients the p95 fell slightly. Repeat with the target network and reader pace.</td>
+<td style="text-align: right;">16.67/s</td>
+<td style="text-align: right;">16.79/s</td>
+<td>Median p95 fell from 70.66 to 67.90 ms. At <code>67c85d0</code> it rose from 65.33 to 73.29 ms. Repeat on the target network.</td>
 </tr>
 </tbody>
 </table></div>
 <p>The pipeline comparison covered <strong>14,336 events</strong> across seven detector modes, four smoothing options, two missing-value policies and two temperature units. Both versions produced the same digest for rows and state, including 1,008 late events, 168 imputed readings, 11,984 assessed events and 1,005 flags. These are repeatability checks on synthetic input. They cannot establish detector accuracy on plant data.</p>
-<h3 id="maintenance--single-row-writes-needed-a-second-experiment">Single-row writes needed a second experiment</h3>
-<p>The full suite measured 468.26 then 439.41 direct inserts/s. An earlier series also showed a drop. Each trial runs for about half a second. The Python syntax trees of <code>store</code>, <code>validate</code>, <code>reading_to_row</code> and <code>add_once</code> were unchanged between the two revisions. The follow-up repeated the 240-event case with fresh processes and alternating order. The medians across 12 processes per revision were <strong>462.78 and 470.37/s</strong>. Ranges overlapped substantially, from 291.96 to 523.87/s before and 393.83 to 658.19/s after. The later revision was faster in eight of the twelve adjacent pairs. The original slowdown did not reproduce consistently. Keep the <a href="https://github.com/shiv-tech/open-source-/blob/main/benchmarks/results/maintenance/single-row.jsonl">raw runs</a> and measure longer intervals on the intended storage before changing the transaction path.</p>
+<h3 id="maintenance--does-the-slowdown-in-single-row-writes-persist">Does the slowdown in single-row writes persist?</h3>
+<p>With 12 sensors the suite measured 470.20 then 430.23 direct inserts/s. Each 240-reading trial lasted about half a second. <a href="https://github.com/shiv-tech/open-source-/blob/main/benchmarks/results/maintenance-repeat/single-row.jsonl">Isolating the workload</a> in 12 fresh processes per revision gave 476.36 and 471.31/s. The <a href="https://github.com/shiv-tech/open-source-/blob/main/benchmarks/results/maintenance/single-row.jsonl">first series</a> gave 462.78 and 470.37/s in isolation.</p>
+<p>The <a href="https://github.com/shiv-tech/open-source-/blob/main/benchmarks/results/extended-writes/summary.md">longer experiment</a> reconciled all 115,200 transactions. With 4,800 commits per process, median throughput changed from <strong>480.965 to 485.015/s</strong>. Ranges overlapped at 467.38–509.23 before and 469.06–495.88 after. The maintained version was faster in eight of twelve pairs. The syntax trees of <code>store</code>, <code>validate</code>, <code>reading_to_row</code> and <code>add_once</code> matched. The short-run slowdown did not persist. Retest on the intended storage.</p>
 <h3 id="maintenance--recovery-under-contention">Recovery under contention</h3>
-<p>Each of three SQLite drills began with 1,026 due rules across two organizations and a 1,024-reading journal. One organization had a damaged rule. The other submitted 2,048 new readings to one sensor in batches of 32. All receipts and reading IDs reconciled. The primary organization opened 511, 512 and one healthy episode over three passes. The other organization opened one. The damaged rule remained visible.</p>
-<p>Median elapsed time was 377 ms to the other tenant's opening, 796 ms to the first new batch returning and 1,637 ms to observing the entire replay complete. The median combined ingestion and timer interval was 2,013 ms. A separate notification drain took 3,008 ms across 33 nonempty passes. The tests advanced timer deadlines and omitted periodic sleeps. The operating system cache stayed intact. The measurements do not establish a maximum alert delay, a steady-state arrival limit or a recovery objective.</p>
-<p>A separate migration test backed up a <code>0001</code> destination with 100,000 events, exercised migration, downgrade and restore, and reconciled 100,129 event and receipt IDs. It recovered 129 readings and recognized 128 duplicates. The <a href="https://github.com/shiv-tech/open-source-/blob/main/benchmarks/results/maintenance/after/upgrade.json">raw upgrade record</a> includes durations and retained counts. Duplicate provider delivery is still possible if a send succeeds and the database fails before its completion update.</p>
+<p>Each of three SQLite drills began with 1,026 due rules and a 1,024-reading journal. One organization had a damaged rule. The other submitted 2,048 readings to one sensor in batches of 32. All IDs and receipts reconciled. The first tenant opened 511, 512 and one healthy episode in three passes. The second opened one. The damaged rule stayed visible.</p>
+<p>The other tenant's timer opened after a median 431 ms. The first new batch returned after 795 ms. All replays were visible at a batch boundary after 1,758 ms. The combined ingestion and timer interval was 2,147 ms. A separate notification drain took 2,892 ms across 33 nonempty passes. These medians exclude periodic sleeps. The tests advanced deadlines and kept the OS cache intact. They cannot establish a maximum alert delay or a recovery objective.</p>
+<p>A separate migration test backed up a <code>0001</code> destination with 100,000 events, exercised migration, downgrade and restore, and reconciled 100,129 event and receipt IDs. It recovered 129 readings and recognized 128 duplicates. The <a href="https://github.com/shiv-tech/open-source-/blob/main/benchmarks/results/maintenance-repeat/after/upgrade.json">raw upgrade record</a> includes durations and retained counts. Duplicate provider delivery is still possible if a send succeeds and the database fails before its completion update.</p>
 <h2 id="maintenance--verification-and-outstanding-risks">Verification and outstanding risks</h2>
-<p>The <a href="https://github.com/shiv-tech/open-source-/tree/2443be11d0e16d9ca5d8da27c34d2deb16b63562">merged baseline</a> and updated code used separate installations. Both full runs used CPython 3.12.14, pytest 9.2.0, coverage.py 7.18.0 and one OpenBLAS and OpenMP thread on the same Linux workspace. Both included infrastructure and load tests. Test durations differ with workloads and host conditions.</p>
+<p>The <a href="https://github.com/shiv-tech/open-source-/tree/2443be11d0e16d9ca5d8da27c34d2deb16b63562">merged baseline</a> and the <a href="https://github.com/shiv-tech/open-source-/tree/6d54a516cbece8ac19ece8d6da1520b14332a649">maintained checkout</a> used separate installations with CPython 3.12.14, pytest 9.2.0, coverage.py 7.18.0 and one OpenBLAS and OpenMP thread. Both enabled infrastructure and load tests. Elapsed times cover different test counts. The application code and dependency locks match the repeat at <code>43ce520</code>.</p>
 <div class="scroll" tabindex="0"><table>
 <thead>
 <tr>
@@ -1613,32 +1619,32 @@
 <tr>
 <td>Tests passed / skipped</td>
 <td style="text-align: right;">300 / 0</td>
-<td style="text-align: right;">417 / 0</td>
+<td style="text-align: right;">430 / 0</td>
 </tr>
 <tr>
 <td>Statements executed / total</td>
 <td style="text-align: right;">4,327 / 4,439</td>
-<td style="text-align: right;">4,917 / 5,014</td>
+<td style="text-align: right;">4,941 / 5,040</td>
 </tr>
 <tr>
 <td>Branches executed / total</td>
 <td style="text-align: right;">1,034 / 1,110</td>
-<td style="text-align: right;">1,152 / 1,228</td>
+<td style="text-align: right;">1,158 / 1,236</td>
 </tr>
 <tr>
 <td>Combined coverage</td>
 <td style="text-align: right;">96.61%</td>
-<td style="text-align: right;">97.23%</td>
+<td style="text-align: right;">97.18%</td>
 </tr>
 <tr>
 <td>Elapsed test time</td>
 <td style="text-align: right;">400.60 s</td>
-<td style="text-align: right;">439.63 s</td>
+<td style="text-align: right;">410.59 s</td>
 </tr>
 </tbody>
 </table></div>
 <p>Dashboard component tests increased from seven to 16 passes. Chromium Playwright cases increased from 17 to 19 passes. The <a href="https://github.com/shiv-tech/open-source-/blob/main/reports/maintenance-verification.txt">recorded output</a> lists the cases, environments and coverage counts. The maintained run also passed the strict OpenAPI check, 13 diagram checks, the Helm and Terraform checks and the dependency audits.</p>
-<p><a href="https://github.com/shiv-tech/open-source-/actions/runs/51814614060">GitHub at <code>2f0f167</code></a> passed all ten verification jobs including 414 Python tests at 97.08% coverage. <a href="https://github.com/shiv-tech/open-source-/actions/runs/51814614109">CodeQL</a> and <a href="https://github.com/shiv-tech/open-source-/actions/runs/51814614043">dependency checks</a> passed. The final local run added registration and audit failure cases and checked worker readiness during a database outage.</p>
+<p><a href="https://github.com/shiv-tech/open-source-/actions/runs/51822606150">GitHub at <code>6d54a51</code></a> passed all ten verification jobs including <a href="https://github.com/shiv-tech/open-source-/actions/runs/51822606150/job/160212809233">430 Python tests at 97.21% coverage</a>. <a href="https://github.com/shiv-tech/open-source-/actions/runs/51822606148">CodeQL</a> and <a href="https://github.com/shiv-tech/open-source-/actions/runs/51822606117">the dependency audit</a> passed. The <a href="https://github.com/shiv-tech/open-source-/actions/runs/51822606150/job/160212809575">Docker job</a> verified the collector exit, PostgreSQL history after restart and ten Grafana panels.</p>
 <ul>
 <li><strong>Before a site trial</strong>, agree maximum acceptable data loss, restore time and advisory delay. Rehearse failover, volume replacement, low disk, Kafka recovery and notification reconciliation against a staging copy under continuing load. A successful local restore cannot substitute for a site test.</li>
 <li><strong>Before scaling</strong>, use the <a href="#sizing">nine workload estimates</a> and <a href="#tests--paced-fleet-schedules">measured short schedules</a> to plan sustained open-loop runs. Include cold reads, slow subscribers, retention, broker reassignment and a failed component. Measure lock waits and journal growth. An outbox page monopolized by one sender can still delay the next page.</li>
@@ -3109,8 +3115,8 @@ uv run --no-sync pytest -q --infrastructure --performance tests/unit/test_archit
 <p><code>make offline-kit</code> prepared 35 local wheels. A separate run installed them from the archive on CPython 3.12.16 with SQLite 3.40.1 in a non-root container with a read-only root filesystem, temporary writable storage and loopback only. It verified package hashes, checked dependencies and repeated the simulated alert, anomaly, export, replay and restart. It retained all 984 rows. The <a href="https://github.com/shiv-tech/open-source-/blob/main/reports/validation-cc9cd82.txt">terminal excerpts</a> identify the tested checkout and its package hashes.</p>
 <p>The managed Chromium environment rejected direct <code>file://</code> navigation. For a separate check, a loopback server returned only the generated HTML. With the browser switched offline after loading, the mixed scenario, chapter links and back navigation worked. Print mode exposed all 11 chapters and six diagrams. The <a href="https://github.com/shiv-tech/open-source-/blob/main/docs/development/testing.md#browser-and-component-tests">browser guide</a> includes the local HTTP method. Direct file opening on that managed browser remains unverified.</p>
 <h2 id="evidence--maintenance-after-merging-to-main">Maintenance after merging to main</h2>
-<p>The <a href="https://github.com/shiv-tech/open-source-/blob/main/reports/maintenance-review.md">maintenance review</a> compares the merged snapshot <code>2443be1</code> with the product trees at <code>67c85d0</code>. The <a href="https://github.com/shiv-tech/open-source-/tree/main/benchmarks/results/maintenance">archived experiments</a> include two series, each with three runs per revision. Run <code>make maintenance-evidence</code> to check the samples, output digests, rates, independent trials and generated summary offline.</p>
-<p>The local full suite grew from 300 to 414 passing tests. Combined coverage rose from 96.61% to 97.05%. In three recovery drills, one tenant submitted batches to a hot sensor as the worker replayed a journal and checked timers for both tenants. Each drill reconciled 3,072 IDs. One damaged timer remained visible for repair. The 1,025 healthy openings generated 1,025 mock notifications.</p>
+<p>The <a href="https://github.com/shiv-tech/open-source-/blob/main/reports/maintenance-review.md">maintenance review</a> compares the merged snapshot <code>2443be1</code> with <code>43ce520</code>. The <a href="https://github.com/shiv-tech/open-source-/tree/main/benchmarks/results/maintenance">first archive</a> contains two earlier series. The <a href="https://github.com/shiv-tech/open-source-/tree/main/benchmarks/results/maintenance-repeat">repeat</a> used the same baseline and drivers after the collector and packaging changes. Run <code>make maintenance-evidence</code> to check the samples, digests, rates, isolated trials and summaries offline. The <a href="https://github.com/shiv-tech/open-source-/tree/main/benchmarks/results/extended-writes">longer single-row study</a> uses 4,800 readings per process.</p>
+<p>The <a href="https://github.com/shiv-tech/open-source-/blob/main/reports/maintenance-verification.txt">local full suite</a> grew from 300 to 430 passing tests at <code>6d54a51</code> with no skips. Combined coverage rose from 96.61% to 97.18%. In each set of three recovery drills, one tenant submitted batches to a hot sensor as the worker replayed a journal and checked timers for both tenants. Each drill reconciled 3,072 IDs. One damaged timer remained visible for repair. The 1,025 healthy openings generated 1,025 mock notifications.</p>
 <h2 id="evidence--external-evidence-still-required">External evidence still required</h2>
 <p>The test database and message brokers run on one local host. The cluster templates have no observed production drain, zone failure, storage reattachment, high-availability failover, field-hardware or provider-delivery evidence. No public package was released, deployment triggered or notification sent. Site acceptance and an owner-approved release rehearsal are separate checks. Follow the <a href="#review--prioritized-engineering-plan">engineering gates</a>.</p></article>
 <article id="replay"><h1 id="replay--adr-0005-fence-local-recovery-and-notification-attempts">ADR 0005 · Fence local recovery and notification attempts</h1>

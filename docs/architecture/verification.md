@@ -148,9 +148,9 @@ The managed Chromium environment rejected direct `file://` navigation. For a sep
 
 ## Maintenance after merging to main
 
-The [maintenance review](https://github.com/shiv-tech/open-source-/blob/main/reports/maintenance-review.md) compares the merged snapshot `2443be1` with the product trees at `67c85d0`. The [archived experiments](https://github.com/shiv-tech/open-source-/tree/main/benchmarks/results/maintenance) include two series, each with three runs per revision. Run `make maintenance-evidence` to check the samples, output digests, rates, independent trials and generated summary offline.
+The [maintenance review](https://github.com/shiv-tech/open-source-/blob/main/reports/maintenance-review.md) compares the merged snapshot `2443be1` with `43ce520`. The [first archive](https://github.com/shiv-tech/open-source-/tree/main/benchmarks/results/maintenance) contains two earlier series. The [repeat](https://github.com/shiv-tech/open-source-/tree/main/benchmarks/results/maintenance-repeat) used the same baseline and drivers after the collector and packaging changes. Run `make maintenance-evidence` to check the samples, digests, rates, isolated trials and summaries offline. The [longer single-row study](https://github.com/shiv-tech/open-source-/tree/main/benchmarks/results/extended-writes) uses 4,800 readings per process.
 
-The local full suite grew from 300 to 414 passing tests. Combined coverage rose from 96.61% to 97.05%. In three recovery drills, one tenant submitted batches to a hot sensor as the worker replayed a journal and checked timers for both tenants. Each drill reconciled 3,072 IDs. One damaged timer remained visible for repair. The 1,025 healthy openings generated 1,025 mock notifications.
+The [local full suite](https://github.com/shiv-tech/open-source-/blob/main/reports/maintenance-verification.txt) grew from 300 to 430 passing tests at `6d54a51` with no skips. Combined coverage rose from 96.61% to 97.18%. In each set of three recovery drills, one tenant submitted batches to a hot sensor as the worker replayed a journal and checked timers for both tenants. Each drill reconciled 3,072 IDs. One damaged timer remained visible for repair. The 1,025 healthy openings generated 1,025 mock notifications.
 
 ## External evidence still required
 

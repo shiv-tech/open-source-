@@ -280,3 +280,106 @@ uvx --from vulture==2.14 vulture src/sensorflow tests --min-confidence 80
 The commands return findings. Vulture tracks names across the supplied
 files. The two scopes have different evidence for use of the name offsets.
 The positional Kafka argument and both required class parameters remain.
+
+FINAL APPLICATION AND TEST TREES WITH THE EXTENDED MEASUREMENTS
+------------------------------------------------------------
+revision 6d54a516cbece8ac19ece8d6da1520b14332a649
+src 8d775aa46c29dfc4242757fd06f57e2ea512c849
+tests c36be6b9de529c0eab195a4cee49e1838fa31c6a
+dashboard 7133d0ebc67a879147212df19e42995b057f8fab
+The later report-only commit retains all three trees.
+
+make full-test
+uv run --no-sync pytest --infrastructure --performance --cov=sensorflow --cov-report=term-missing --cov-report=xml --cov-fail-under=85
+platform linux -- Python 3.12.14, pytest-9.2.0, pluggy-1.7.0
+plugins: platformdirs-4.16.0, anyio-4.16.0, cov-7.1.0, asyncio-1.5.0, locust-2.48.0, hypothesis-6.178.0
+collected 430 items
+tests/integration/test_adapters.py .......                               [  1%]
+tests/integration/test_alerts.py ..........                              [  3%]
+tests/integration/test_architecture_recovery.py .................        [  7%]
+tests/integration/test_backlogs.py .....                                 [  9%]
+tests/integration/test_backup.py .                                       [  9%]
+tests/integration/test_cli_workflows.py ...........                      [ 11%]
+tests/integration/test_collector_shutdown.py .....                       [ 13%]
+tests/integration/test_data_api.py ............                          [ 15%]
+tests/integration/test_databases.py .............                        [ 18%]
+tests/integration/test_dispatch.py .....                                 [ 20%]
+tests/integration/test_installed_help.py .                               [ 20%]
+tests/integration/test_kafka.py ...........                              [ 22%]
+tests/integration/test_lifecycle.py ................                     [ 26%]
+tests/integration/test_live_batches.py .............                     [ 29%]
+tests/integration/test_models.py ........                                [ 31%]
+tests/integration/test_observability.py ......                           [ 32%]
+tests/integration/test_plugins.py ....                                   [ 33%]
+tests/integration/test_process_recovery.py ..                            [ 34%]
+tests/integration/test_recovery.py ........                              [ 36%]
+tests/integration/test_registry_pages.py ...                             [ 36%]
+tests/integration/test_relay.py ...                                      [ 37%]
+tests/integration/test_resource_limits.py ..........                     [ 39%]
+tests/integration/test_rule_scheduling.py ......                         [ 41%]
+tests/integration/test_security.py .........                             [ 43%]
+tests/integration/test_slice.py ..........                               [ 45%]
+tests/integration/test_timer_faults.py ................                  [ 49%]
+tests/performance/test_workloads.py ..........                           [ 51%]
+tests/property/test_events.py .                                          [ 51%]
+tests/property/test_stream.py ...                                        [ 52%]
+tests/unit/test_anomalies.py .......                                     [ 54%]
+tests/unit/test_architecture_evidence.py .........                       [ 56%]
+tests/unit/test_bounded_state.py ....................                    [ 60%]
+tests/unit/test_capacity.py ...........                                  [ 63%]
+tests/unit/test_cli.py .                                                 [ 63%]
+tests/unit/test_domain.py .............................................. [ 74%]
+tests/unit/test_instrumentation.py ..................................... [ 83%]
+tests/unit/test_maintainer_tools.py .....                                [ 84%]
+tests/unit/test_maintenance_evidence.py ..................               [ 88%]
+tests/unit/test_protocols.py ........................................    [ 97%]
+tests/unit/test_simulator.py ..........                                  [100%]
+TOTAL                                       5040     99   1236     76  97.18%
+Required test coverage of 85% reached. Total coverage: 97.18%
+======================= 430 passed in 410.59s (0:06:50) ========================
+<coverage version="7.18.0" timestamp="1798220441010" lines-valid="5040" lines-covered="4941" line-rate="0.9804" branches-valid="1236" branches-covered="1158" branch-rate="0.9369" complexity="0" />
+SHA256  1dfa60e30fc103e76fe8e6ff86050233b129f80bf3394976fda05e84ab191f98  tip-coverage.xml
+
+Additional local gates on this content
+make lint typecheck typecheck-tools repository hooks review-evidence
+uvx --from shellcheck-py==0.11.0.1 shellcheck $(git ls-files '*.sh')
+uv run --no-sync pytest -q tests/unit/test_maintenance_evidence.py tests/unit/test_maintainer_tools.py tests/integration/test_collector_shutdown.py
+All checks passed!
+All checks passed!
+245 files already formatted
+Success: no issues found in 65 source files
+Success: no issues found in 37 source files
+Check project metadata, references and staged paths.......................Passed
+Ruff lint.................................................................Passed
+Ruff format...............................................................Passed
+Strict Python types.......................................................Passed
+OpenAPI snapshot..........................................................Passed
+ShellCheck passed all nine scripts
+28 passed in 5.12s
+
+actionlint && make diagrams contract chart terraform audit
+Verified 13 local diagrams.
+OpenAPI contract covers 36 paths.
+docs/reference/openapi.json: OK
+[INFO] Chart.yaml: icon is recommended
+1 chart(s) linted, 0 chart(s) failed
+Validated 14 default and 16 configured resources plus negative cases.
+Success! The configuration is valid.
+No known vulnerabilities found
+found 0 vulnerabilities
+found 0 vulnerabilities
+Additional chart run using --schema --service-monitor-crd from docs/deployment/distributed.md
+ServiceMonitor validated against the v0.96.0 CRD's v1 schema.
+
+GitHub Actions on 6d54a516cbece8ac19ece8d6da1520b14332a649
+https://github.com/shiv-tech/open-source-/actions/runs/51822606117
+https://github.com/shiv-tech/open-source-/actions/runs/51822606148
+https://github.com/shiv-tech/open-source-/actions/runs/51822606150
+2026-12-25T17:37:03.6022478Z Required test coverage of 85% reached. Total coverage: 97.21%
+2026-12-25T17:37:03.6022834Z ======================= 430 passed in 189.56s (0:03:09) ========================
+2026-12-25T17:34:17.6973531Z       Tests  16 passed (16)
+2026-12-25T17:36:40.3816938Z   19 passed (2.0m)
+2026-12-25T17:37:12.2867048Z Verified 52 pages at two widths, local resources, links and search.
+2026-12-25T17:37:33.3060415Z Verified 15 chapters, 6 comparisons, 3 PostgreSQL batch sizes, 9 workload estimates and measured schedules, and 6 diagrams offline at three widths. Automated WCAG A/AA checks passed on desktop.
+2026-12-25T17:34:57.6188348Z Prometheus scraped committed readings. Verified 10 Grafana panels.
+2026-12-25T17:34:58.2553678Z Verified collector shutdown after SIGTERM with exit code 0.
