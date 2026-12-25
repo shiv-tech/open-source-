@@ -45,11 +45,16 @@ make dashboard
 make frontend-test
 make e2e
 make manual-test
+make review-test
 ```
 
 Use Node 24 and Chromium. If there is no executable at `/usr/bin/chromium`, set `CHROMIUM_PATH` to a compatible local executable or use Playwright's `npx --no-install playwright install chromium` from `apps/dashboard`. The optional `make browser` also requests OS dependencies and is intended for disposable Linux CI machines.
 
 The tests run the built dashboard with two temporary servers on `127.0.0.1` ports 18765 and 18766. They check the live clock and charts, 15 routes at three widths, user permissions, keyboard interaction, themes, errors, exports, replay, scenario changes, pipeline revisions, alert state and optional ML. The accessibility suite runs automated WCAG A and AA checks against both palettes. It cannot replace screen-reader or manual usability testing. For visual changes, inspect the local PNGs in `apps/dashboard/test-results`. Do not attach browser traces containing session data.
+
+`make architecture-report` checks the archived comparisons and renders the [architecture review](../architecture/review.md), capacity model, six diagrams and related decisions into `dist/SensorFlow-architecture-review.html`. It needs the locked docs group. No server is needed to open the file. The GitHub links require connectivity.
+
+`make review-test` builds that file and tests it with Playwright offline. It checks fragment navigation, chart medians and direction, all nine workload estimates, diagram expansion and responsive layout at 320, 390 and 1,440 pixels. It also checks the ten chapters on desktop with axe. Use `REVIEW_SCREENSHOTS=/tmp/sensorflow-review make review-test` to save local screenshots.
 
 ## Maintenance and deployment checks
 

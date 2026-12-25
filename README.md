@@ -107,6 +107,8 @@ The server provides an offline API reference at [`/docs`](http://127.0.0.1:8765/
 
 [Read the architecture review and prioritized plan](docs/architecture/review.md) · [Measured changes and regressions](docs/architecture/measurements.md) · [Verification ledger](docs/architecture/verification.md)
 
+Build the offline review with `make install-all architecture-report`. Open `dist/SensorFlow-architecture-review.html` to compare individual benchmark runs, explore all nine fleet scenarios and read the decision records without a server.
+
 **Upgrading an existing installation** requires a coordinated writer pause, backup and migration to revision 0003. Follow the [upgrade and rollback procedure](docs/architecture/database-design.md#upgrade-from-0001) before starting an updated process.
 
 ```mermaid

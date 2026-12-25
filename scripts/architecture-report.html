@@ -1,0 +1,843 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"
+    />
+    <title>SensorFlow · Architecture review</title>
+    <style>
+      :root {
+        --ink: #122c36;
+        --muted: #48616a;
+        --line: #d2e0df;
+        --teal: #006859;
+        --mint: #d9f8ed;
+        --paper: #fff;
+        --wash: #f1f6f5;
+        --mono: ui-monospace, "DejaVu Sans Mono", monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        font:
+          16px/1.65 "Inter",
+          "Segoe UI",
+          Arial,
+          sans-serif;
+        color: var(--ink);
+      }
+      header {
+        background: #0e2f39;
+        color: white;
+        border-bottom: 4px solid #39bd9f;
+      }
+      .frame {
+        width: min(1290px, 92%);
+        margin: auto;
+      }
+      header .frame,
+      footer .frame,
+      .brand,
+      .toplinks,
+      .pair,
+      .tooltop,
+      .navtitle {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      header .frame,
+      footer .frame,
+      .tooltop {
+        justify-content: space-between;
+      }
+      header .frame {
+        min-height: 76px;
+      }
+      .brand {
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.7px;
+        text-decoration: none;
+        color: white;
+        gap: 10px;
+      }
+      .brand svg {
+        width: 34px;
+        height: 34px;
+      }
+      header :focus-visible {
+        outline-color: #6af9d1;
+      }
+      .brow {
+        font: 600 11px/1.4 var(--mono);
+        letter-spacing: 1.15px;
+        text-transform: uppercase;
+        color: var(--teal);
+      }
+      header .brow {
+        border-left: 1px solid #638089;
+        padding-left: 18px;
+        color: #bcd5d4;
+      }
+      header .outside {
+        color: #eeffff;
+        font-weight: 600;
+        font-size: 14px;
+        text-decoration: none;
+      }
+      header .outside:hover {
+        color: #69f5ce;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 205px minmax(0, 1fr);
+        gap: clamp(30px, 5vw, 76px);
+        padding: 44px 0 60px;
+      }
+      nav {
+        align-self: start;
+        position: sticky;
+        top: 20px;
+        max-height: calc(100vh - 40px);
+        overflow: auto;
+      }
+      .navtitle {
+        color: var(--muted);
+        margin: 5px 0 15px 13px;
+      }
+      nav a {
+        display: block;
+        color: #405861;
+        padding: 9px 13px;
+        margin-bottom: 3px;
+        text-decoration: none;
+        border-radius: 7px;
+        line-height: 1.4;
+        font-weight: 550;
+        font-size: 15px;
+      }
+      nav a:hover {
+        background: var(--wash);
+        color: var(--teal);
+      }
+      nav a[aria-current] {
+        background: #d9f3e9;
+        color: #005747;
+        font-weight: bold;
+      }
+      nav a:nth-of-type(9) {
+        margin-top: 26px;
+      }
+      nav .branch {
+        margin: 26px 10px 0;
+        border-top: 1px solid var(--line);
+        padding-top: 18px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      nav .branch code {
+        display: inline-block;
+        margin-top: 5px;
+      }
+      main {
+        min-width: 0;
+      }
+      main:focus,
+      article:focus {
+        outline: none;
+      }
+      article {
+        max-width: 970px;
+      }
+      article[hidden] {
+        display: none;
+      }
+      h1,
+      h2,
+      h3 {
+        line-height: 1.17;
+        letter-spacing: -0.035em;
+        scroll-margin-top: 16px;
+        text-wrap: balance;
+      }
+      h1 {
+        margin: 0 0 24px;
+        font-size: clamp(36px, 3.5vw, 51px);
+      }
+      h2 {
+        font-size: 29px;
+        margin: 52px 0 17px;
+        padding-top: 23px;
+        border-top: 1px solid var(--line);
+      }
+      h3 {
+        font-size: 22px;
+        margin: 32px 0 14px;
+      }
+      a {
+        color: var(--teal);
+        text-underline-offset: 3px;
+      }
+      p,
+      ol,
+      ul {
+        max-width: 90ch;
+        margin: 16px 0;
+      }
+      li + li {
+        margin-top: 10px;
+      }
+      p,
+      li,
+      td,
+      th {
+        overflow-wrap: anywhere;
+      }
+      button,
+      select {
+        font: inherit;
+        color: var(--ink);
+        cursor: pointer;
+      }
+      select,
+      button {
+        border: 1px solid #98afac;
+        border-radius: 6px;
+        background: var(--paper);
+        font-size: 14px;
+        font-weight: 600;
+        padding: 9px 12px;
+        max-width: 100%;
+        min-height: 42px;
+      }
+      button:hover,
+      select:hover {
+        border-color: var(--teal);
+      }
+      :focus-visible {
+        outline: 3px solid #1774b5;
+        outline-offset: 3px;
+      }
+      code,
+      pre {
+        font: 0.88em/1.5 var(--mono);
+      }
+      code {
+        background: var(--wash);
+        padding: 2px 4px;
+        border-radius: 4px;
+        overflow-wrap: anywhere;
+      }
+      pre {
+        padding: 20px;
+        background: #122f38;
+        color: #e4fff6;
+        border-radius: 8px;
+        overflow: auto;
+      }
+      pre code {
+        padding: 0;
+        background: none;
+        font-size: inherit;
+        overflow-wrap: normal;
+      }
+      .scroll {
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        margin: 20px 0 26px;
+        overflow: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14.5px;
+        line-height: 1.52;
+      }
+      th,
+      td {
+        border-bottom: 1px solid var(--line);
+        padding: 13px 15px;
+        vertical-align: top;
+        text-align: left;
+        min-width: 118px;
+      }
+      td:first-child {
+        font-weight: 600;
+      }
+      th {
+        background: #e2f0ed;
+        color: #164e47;
+        font-weight: bold;
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      tbody tr:nth-child(even) {
+        background: #f7faf9;
+      }
+      table,
+      .numbers,
+      .ruler,
+      .trend {
+        font-variant-numeric: tabular-nums;
+      }
+      .tool {
+        padding: 26px;
+        background: #f4f9f7;
+        border-radius: 13px;
+        border: 1px solid #c7e0d9;
+        margin: 10px 0 30px;
+      }
+      .tooltop {
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .tooltop label {
+        display: block;
+      }
+      .tooltitle {
+        font-size: 20px;
+        line-height: 1.3;
+        font-weight: 650;
+        margin: 6px 0;
+        letter-spacing: -0.5px;
+      }
+      .ruler {
+        display: grid;
+        grid-template-columns: 90px 1fr 140px;
+        gap: 16px;
+        align-items: center;
+        margin: 17px 0;
+        font-size: 15px;
+      }
+      .ruler b {
+        text-align: right;
+      }
+      .track {
+        position: relative;
+        background: #dfebe8;
+        height: 17px;
+        border-radius: 4px;
+      }
+      .fill {
+        height: 100%;
+        background: #627b86;
+        border-radius: 4px;
+      }
+      #newbar {
+        background: #047967;
+      }
+      #newbar.caution {
+        background: #ab5d13;
+      }
+      .footnote {
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.55;
+        margin: 12px 0 0;
+      }
+      .trend {
+        font-weight: 700;
+        color: #006252;
+      }
+      .trend.caution {
+        color: #954309;
+      }
+      .hair {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px 16px;
+        padding-top: 15px;
+        border-top: 1px solid var(--line);
+      }
+      .hair details {
+        font-size: 13px;
+        color: var(--muted);
+        flex: 1 1 195px;
+      }
+      details summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      details p {
+        font-family: var(--mono);
+        font-size: 12px;
+      }
+      .numbers {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 16px;
+        margin: 20px 0;
+      }
+      .numbers dl {
+        padding: 12px 0 0;
+        margin: 0;
+        border-top: 2px solid #7cb5a6;
+      }
+      dt {
+        font-size: 14px;
+        color: var(--muted);
+      }
+      dd {
+        font-size: clamp(18px, 2.05vw, 29px);
+        line-height: 1.4;
+        font-weight: 650;
+        letter-spacing: -0.5px;
+        margin: 3px 0;
+      }
+      .controls {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .controls label {
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .controls select {
+        display: block;
+        margin-top: 3px;
+      }
+      figure {
+        margin: 20px 0;
+      }
+      figure .expand {
+        display: block;
+        width: 100%;
+        padding: 14px;
+        background: white;
+        border: 1px solid var(--line);
+        color: var(--teal);
+      }
+      figure img {
+        display: block;
+        width: 100%;
+        max-height: 520px;
+        object-fit: contain;
+        margin: 0 auto 10px;
+      }
+      dialog {
+        background: #fff;
+        border: 0;
+        border-radius: 12px;
+        padding: 16px;
+        width: min(1200px, 95vw);
+        max-height: 94vh;
+      }
+      dialog::backdrop {
+        background: #081c26bb;
+      }
+      #full {
+        overflow: auto;
+        max-height: 77vh;
+        margin-top: 10px;
+      }
+      #full img {
+        display: block;
+        width: 100%;
+        min-width: 750px;
+        max-width: none;
+        margin: auto;
+      }
+      footer {
+        padding: 19px 0;
+        font-size: 14px;
+        color: var(--muted);
+        border-top: 1px solid var(--line);
+      }
+      @media (max-width: 900px) {
+        .layout {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 26px;
+          padding-top: 20px;
+        }
+        nav {
+          position: static;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 4px;
+          overflow: visible;
+          max-height: none;
+        }
+        nav .brow,
+        nav .branch {
+          display: none;
+        }
+        nav a,
+        nav a:nth-of-type(9) {
+          margin: 0;
+          font-size: 14px;
+          padding: 8px 10px;
+        }
+      }
+      @media (max-width: 620px) {
+        header .brow {
+          display: none;
+        }
+        header .frame {
+          min-height: 64px;
+        }
+        header .outside {
+          font-size: 13px;
+        }
+        body {
+          font-size: 15px;
+        }
+        .tool {
+          padding: 15px;
+        }
+        .ruler {
+          grid-template-columns: 1fr 2fr;
+          gap: 5px;
+          margin: 14px 0;
+        }
+        .track {
+          grid-row: 2;
+          grid-column: 1/-1;
+          height: 13px;
+        }
+        .tooltop select {
+          width: 100%;
+        }
+        h1 {
+          font-size: 32px;
+        }
+        h2 {
+          font-size: 24px;
+          margin-top: 38px;
+        }
+        dt {
+          min-height: 3.3em;
+        }
+        .numbers {
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
+        }
+        nav a,
+        nav a:nth-of-type(9) {
+          font-size: 13px;
+          padding: 6px 8px;
+        }
+        th,
+        td {
+          min-width: 160px;
+          padding: 12px;
+          font-size: 14px;
+        }
+        footer .frame {
+          flex-wrap: wrap;
+        }
+      }
+      @media print {
+        nav,
+        header,
+        .tool,
+        footer,
+        dialog,
+        .expand span {
+          display: none !important;
+        }
+        article,
+        article[hidden],
+        .layout {
+          display: block !important;
+        }
+        article + article {
+          break-before: page;
+        }
+        .frame {
+          width: 100%;
+        }
+        body,
+        table {
+          font-size: 10pt;
+        }
+        h1 {
+          font-size: 24pt;
+        }
+        h2 {
+          font-size: 17pt;
+        }
+        h1,
+        h2,
+        h3 {
+          break-after: avoid;
+        }
+        tr,
+        figure {
+          break-inside: avoid;
+        }
+        th,
+        td {
+          min-width: 0;
+          padding: 4pt;
+        }
+        .scroll {
+          overflow: visible;
+        }
+        pre {
+          white-space: pre-wrap;
+          overflow-wrap: break-word;
+          color: #102832;
+          background: #fff;
+        }
+      }
+    </style>
+  </head>
+  <body id="top">
+    <header>
+      <div class="frame">
+        <div class="pair">
+          <a class="brand" href="#review"
+            ><svg viewBox="0 0 40 40" aria-hidden="true">
+              <rect width="40" height="40" rx="9" fill="#45d3ad" />
+              <path
+                d="M5 21h7l4-11 7 21 4-10h8"
+                fill="none"
+                stroke="#10363e"
+                stroke-linejoin="round"
+                stroke-width="3.25"
+              /></svg
+            >SensorFlow</a
+          ><span class="brow">Engineering review</span>
+        </div>
+        <a
+          class="outside"
+          href="https://github.com/shiv-tech/open-source-/tree/sensorflow/initial-platform"
+          >GitHub
+          <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12">
+            <path
+              d="m2 10 8-8m-8 0h8v8"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+            /></svg
+        ></a>
+      </div>
+    </header>
+    <div class="frame layout">
+      <nav aria-label="Review chapters">
+        <div class="brow navtitle">In this report</div>
+        @@MENU@@
+        <div class="branch">
+          Measured revisions<br /><code>7190ef7</code> → <code>8446219</code
+          ><br /><br />Local synthetic workloads<br />Monitoring only
+        </div>
+      </nav>
+      <main tabindex="-1">@@PAGES@@</main>
+    </div>
+    <footer>
+      <div class="frame">
+        <span>SensorFlow · Development preview</span
+        ><a href="#top">Back to top</a>
+      </div>
+    </footer>
+    <dialog aria-label="Diagram">
+      <button id="close" type="button">Close diagram</button>
+      <div id="full" tabindex="0"><img alt="" /></div>
+    </dialog>
+    <template id="compare">
+      <div class="tool">
+        <div class="tooltop">
+          <div>
+            <div class="brow">Measured · Three runs per revision</div>
+            <div class="tooltitle">Performance comparison</div>
+          </div>
+          <select aria-label="Benchmark" id="benchmark"></select>
+        </div>
+        <div aria-live="polite">
+          <div class="ruler">
+            <span>Before</span>
+            <div class="track"><div class="fill" id="oldbar"></div></div>
+            <b id="oldval"></b>
+          </div>
+          <div class="ruler">
+            <span>After</span>
+            <div class="track"><div class="fill" id="newbar"></div></div>
+            <b id="newval"></b>
+          </div>
+          <div class="hair">
+            <span class="trend" id="change"></span>
+            <details>
+              <summary>Show individual runs</summary>
+              <p id="runs"></p>
+            </details>
+          </div>
+          <p class="footnote" id="method"></p>
+        </div>
+      </div>
+    </template>
+    <template id="model">
+      <div class="tool">
+        <div class="tooltop">
+          <div>
+            <div class="brow">Hypothetical · Constant sampling</div>
+            <div class="tooltitle">Choose a workload</div>
+          </div>
+          <div class="controls">
+            <label
+              >Sensors<select id="fleet">
+                <option value="1000">1,000</option>
+                <option value="10000">10,000</option>
+                <option value="100000">100,000</option>
+              </select></label
+            >
+            <label
+              >Frequency<select id="hz">
+                <option value="0.1">0.1 Hz</option>
+                <option value="1" selected>1 Hz</option>
+                <option value="10">10 Hz</option>
+              </select></label
+            >
+          </div>
+        </div>
+        <div class="numbers" aria-live="polite"></div>
+        <p class="footnote" id="assumptions"></p>
+        <p class="footnote" id="backlog"></p>
+      </div>
+    </template>
+    <!-- prettier-ignore -->
+    <script type="application/json" id="metrics-data">@@DATA@@</script>
+    <script>
+      const model = JSON.parse(
+        document.getElementById("metrics-data").textContent,
+      );
+      const find = (id) => document.getElementById(id);
+      const format = (value) =>
+        value.toLocaleString("en-US", { maximumFractionDigits: 3 });
+      find("widget-review").append(find("compare").content.cloneNode(true));
+      find("widget-sizing").append(find("model").content.cloneNode(true));
+      const picker = find("benchmark");
+      for (const item of model.plots) picker.add(new Option(item.label));
+      function compare() {
+        const { unit, note, before, after, runs } =
+          model.plots[picker.selectedIndex];
+        const scale = Math.max(before, after);
+        const gain = (100 * (after - before)) / before;
+        const worse = unit === "ms" ? gain > 0 : gain < 0;
+        find("oldval").textContent = format(before) + " " + unit;
+        find("newval").textContent = format(after) + " " + unit;
+        find("oldbar").style.width = (100 * before) / scale + "%";
+        find("newbar").style.width = (100 * after) / scale + "%";
+        find("change").textContent =
+          Math.abs(gain).toFixed(1) +
+          "% " +
+          (gain < 0 ? "lower" : "higher") +
+          (unit === "ms" ? " latency" : " throughput");
+        for (const name of ["change", "newbar"])
+          find(name).classList.toggle("caution", worse);
+        find("runs").textContent =
+          "Before " +
+          runs[0].map(format).join(" · ") +
+          " / After " +
+          runs[1].map(format).join(" · ");
+        find("method").textContent = "Median of run-level results. " + note;
+      }
+      function estimate() {
+        const assumptions = model.capacity.assumptions;
+        find("assumptions").textContent =
+          "Assumes " +
+          format(assumptions.wire_bytes) +
+          " bytes on the wire, " +
+          format(assumptions.stored_bytes) +
+          " stored bytes per event and a peak of " +
+          format(assumptions.burst) +
+          " times the average. This is an estimate.";
+        const row = model.capacity.scenarios.find(
+          (x) =>
+            x.Sensors === Number(find("fleet").value) &&
+            x.Hz === Number(find("hz").value),
+        );
+        const numbers = document.querySelector(".numbers");
+        numbers.replaceChildren();
+        for (const [label, key] of [
+          ["Events per second", "Events/s"],
+          ["Peak events per second", "Peak events/s"],
+          ["Ingress in Mbit/s", "Mbit/s"],
+          ["Storage in GB per day", "GB/day"],
+          ["Journal coverage in seconds", "Journal s"],
+          ["Events beyond journal", "Beyond journal"],
+        ]) {
+          const block = document.createElement("dl");
+          const term = document.createElement("dt");
+          const value = document.createElement("dd");
+          term.textContent = label;
+          value.textContent = format(row[key]);
+          block.append(term, value);
+          numbers.append(block);
+        }
+        const drain = row["Drain s"];
+        find("backlog").textContent =
+          format(assumptions.outage_seconds / 60) +
+          " minutes offline produce " +
+          format(row["Outage events"]) +
+          " events. The journal has " +
+          format(assumptions.journal) +
+          " free slots. " +
+          (row["Beyond journal"] > 0
+            ? "Retaining the excess requires upstream buffering. "
+            : "") +
+          "If all events are retained, a total recovery rate of " +
+          format(assumptions.recovery_rate) +
+          " events/s " +
+          (drain === null
+            ? "cannot catch up."
+            : "clears the backlog in " +
+              format(drain) +
+              " seconds while new input continues.");
+      }
+      picker.addEventListener("change", compare);
+      for (const name of ["fleet", "hz"])
+        find(name).addEventListener("change", estimate);
+      compare();
+      estimate();
+      const dialog = document.querySelector("dialog");
+      for (const expand of document.querySelectorAll(".expand")) {
+        expand.addEventListener("click", () => {
+          const source = expand.querySelector("img");
+          const target = dialog.querySelector("img");
+          target.src = source.src;
+          target.alt = source.alt;
+          dialog.showModal();
+          find("full").scrollTo(0, 0);
+        });
+      }
+      find("close").onclick = () => dialog.close();
+      const chapters = [...document.querySelectorAll("article")];
+      function navigate() {
+        const id = location.hash.slice(1);
+        if (id === "top" && chapters.some((chapter) => chapter.hidden)) {
+          document.querySelector(".brand").focus();
+          window.scrollTo(0, 0);
+          return;
+        }
+        const anchor = find(id);
+        const current = anchor?.closest("article") || chapters[0];
+        for (const chapter of chapters) chapter.hidden = chapter !== current;
+        const target =
+          Array.from(document.querySelectorAll("nav a")).find(
+            (item) => item.hash === location.hash,
+          ) || document.querySelector('nav a[href="#' + current.id + '"]');
+        for (const link of document.querySelectorAll("nav a"))
+          link.removeAttribute("aria-current");
+        target.setAttribute("aria-current", "page");
+        document.title =
+          "SensorFlow · " + current.querySelector("h1").textContent;
+        if (id) document.querySelector("main").focus({ preventScroll: true });
+        if (anchor && anchor !== current)
+          anchor.scrollIntoView({ block: "start" });
+        else window.scrollTo(0, 0);
+      }
+      window.addEventListener("hashchange", navigate);
+      navigate();
+    </script>
+  </body>
+</html>

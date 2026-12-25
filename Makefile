@@ -71,7 +71,7 @@ e2e:
 demo:
 	$(RUN) sensorflow demo
 
-.PHONY: diagrams docs manual-test contract audit docker-images compose-test chart terraform
+.PHONY: diagrams docs manual-test architecture-report review-test contract audit docker-images compose-test chart terraform
 diagrams:
 	$(DIAGRAMS) ci --ignore-scripts
 	$(DIAGRAMS) run render -- --check
@@ -86,6 +86,13 @@ docs:
 
 manual-test: docs
 	node apps/dashboard/scripts/manual.mjs
+
+architecture-report:
+	$(RUN) python benchmarks/compare_architecture.py --check
+	$(RUN) python scripts/export_architecture.py
+
+review-test: architecture-report
+	node apps/dashboard/scripts/architecture.mjs
 
 audit:
 	@requirements=$$(mktemp) && trap 'rm -f "$$requirements"' EXIT && \

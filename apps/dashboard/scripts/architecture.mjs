@@ -1,0 +1,173 @@
+/* global document */
+import AxeBuilder from "@axe-core/playwright";
+import { chromium, expect } from "@playwright/test";
+import console from "node:console";
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import process from "node:process";
+import { URL } from "node:url";
+
+// Load the same single file a reviewer gets, with all network connections offline.
+const root = new URL("../../../", import.meta.url);
+const html = await readFile(
+  new URL("dist/SensorFlow-architecture-review.html", root),
+);
+const file = new URL("http://127.0.0.1/SensorFlow-architecture-review.html");
+const matrix = JSON.parse(
+  await readFile(
+    new URL("benchmarks/results/architecture/capacity.json", root),
+    "utf8",
+  ),
+);
+const format = (value) =>
+  value.toLocaleString("en-US", { maximumFractionDigits: 3 });
+const browser = await chromium.launch({
+  executablePath:
+    process.env.CHROMIUM_PATH ??
+    (existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined),
+});
+try {
+  const context = await browser.newContext({ offline: true });
+  const errors = new Set();
+  const page = await context.newPage();
+  page.on("pageerror", (error) => errors.add(error.message));
+  page.on("console", (entry) => {
+    if (entry.type() === "error") errors.add(entry.text());
+  });
+  await page.route("**/*", (route) => {
+    const url = route.request().url();
+    if (url === file.href)
+      return route.fulfill({ contentType: "text/html", body: html });
+    errors.add("Unexpected resource request " + url);
+    return route.abort();
+  });
+  await page.goto(file.href);
+  const structure = await page.evaluate(() => ({
+    broken: [...document.links]
+      .filter(
+        (link) =>
+          link.getAttribute("href").startsWith("#") &&
+          !document.getElementById(decodeURIComponent(link.hash.slice(1))),
+      )
+      .map((link) => link.hash),
+    ids: [...document.querySelectorAll("[id]")].map((item) => item.id),
+    plots: JSON.parse(document.getElementById("metrics-data").textContent)
+      .plots,
+    images: [...document.querySelectorAll("article img")].map(
+      (item) =>
+        item.naturalWidth > 0 &&
+        item.src.startsWith("data:image/svg+xml") &&
+        !!item.alt,
+    ),
+  }));
+  expect(structure.broken).toEqual([]);
+  expect(new Set(structure.ids).size).toBe(structure.ids.length);
+  expect(structure.images.length).toBeGreaterThanOrEqual(6);
+  expect(structure.images.every(Boolean)).toBeTruthy();
+  expect(structure.plots.length).toBe(6);
+  expect(matrix.scenarios.length).toBe(9);
+  const nav = page.locator("nav a");
+  expect(await nav.count()).toBe(11);
+  const screenshots = process.env.REVIEW_SCREENSHOTS;
+  const snapshot = async (width, name) => {
+    if (screenshots)
+      await page.screenshot({
+        path: join(screenshots, name + "-" + width + ".png"),
+      });
+  };
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: width === 1440 ? 960 : 844 });
+    await page.goto(file.href + "#top");
+    await page.reload();
+    await expect(page.locator("article:visible")).toHaveCount(1);
+    for (const link of await nav.all()) {
+      await link.click();
+      await expect(link).toHaveAttribute("aria-current", "page");
+      await expect(page.locator("article:visible")).toHaveCount(1);
+      const id = (await link.getAttribute("href")).slice(1);
+      await expect(page.locator("#" + id)).toBeInViewport();
+      if (
+        (await page.evaluate(() => document.documentElement.scrollWidth)) >
+        width
+      )
+        errors.add(id + " overflow at " + width);
+      if (width === 1440 && !id.includes("--")) {
+        const results = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .analyze();
+        for (const violation of results.violations)
+          errors.add(
+            id +
+              " " +
+              violation.id +
+              " " +
+              violation.nodes[0].target.join(", "),
+          );
+      }
+      if (id === "review") {
+        await snapshot(width, "review");
+        for (const [index, plot] of structure.plots.entries()) {
+          await page.locator("#benchmark").selectOption({ index });
+          const [before, after] = plot.runs.map(
+            (values) => [...values].sort((a, b) => a - b)[1],
+          );
+          await expect(page.locator("#oldval")).toHaveText(
+            format(before) + " " + plot.unit,
+          );
+          await expect(page.locator("#newval")).toHaveText(
+            format(after) + " " + plot.unit,
+          );
+          const worse = plot.unit === "ms" ? after > before : after < before;
+          expect(
+            await page
+              .locator("#change")
+              .evaluate((node) => node.classList.contains("caution")),
+          ).toBe(worse);
+        }
+        await page.locator("summary").click();
+        await expect(page.locator("#runs")).toContainText("120");
+        await expect(page.locator("#newval")).toHaveText("140 ms");
+      }
+      if (id === "sizing") {
+        for (const row of matrix.scenarios) {
+          await page.locator("#fleet").selectOption(String(row.Sensors));
+          await page.locator("#hz").selectOption(String(row.Hz));
+          await expect(page.locator(".numbers dd")).toHaveText(
+            [
+              "Events/s",
+              "Peak events/s",
+              "Mbit/s",
+              "GB/day",
+              "Journal s",
+              "Beyond journal",
+            ].map((k) => format(row[k])),
+          );
+          await expect(page.locator("#backlog")).toContainText(
+            row["Drain s"] === null
+              ? "cannot catch up"
+              : format(row["Drain s"]) + " seconds",
+          );
+        }
+        await snapshot(width, "sizing");
+      }
+      if (id === "flow") {
+        await page.locator("#flow .expand").first().click();
+        await expect(page.locator("dialog")).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(page.locator("dialog")).not.toBeVisible();
+      }
+    }
+    await page.locator("footer a").click();
+    await expect(page.locator("#admission")).toBeVisible();
+    await expect(page.locator("header")).toBeInViewport();
+  }
+  expect([...errors]).toEqual([]);
+  console.log(
+    "Verified 10 chapters, 6 comparisons, 9 workload estimates and",
+    structure.images.length,
+    "diagrams offline at three widths. Automated WCAG A/AA checks passed on desktop.",
+  );
+} finally {
+  await browser.close();
+}
