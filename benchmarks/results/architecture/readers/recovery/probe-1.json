@@ -1,0 +1,109 @@
+{
+  "source": {
+    "harness_sha256": "a01b8897ea161e559e25c95a00d5ad5c311be43006e93fb65ac9e8a00c85fb87",
+    "commit": "2c87de5c3d70bf513ac5c2cebebee8a9818ff54c",
+    "source_tree": "64b448ce33c38126537f09016a2fc9ce4e18dd6a",
+    "source_dirty": false,
+    "reader_sha256": "efcca20d72977054e074ef61c596087364bced9b4cce42d69074f5fcc1ed8ee1"
+  },
+  "environment": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "os": "Debian GNU/Linux 13 (trixie)",
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "packages": {
+      "sensorflow-industrial": "0.1.0.dev0",
+      "sqlalchemy": "2.1.10",
+      "pydantic": "2.14.4",
+      "fastapi": "0.168.4",
+      "uvicorn": "0.58.0",
+      "websockets": "15.0.1",
+      "psutil": "7.2.2"
+    },
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "logical_processors": 5,
+    "cgroup_cpu_max": "400000 100000",
+    "cgroup_memory_max": "17179869184",
+    "visible_memory_bytes": 18882637824
+  },
+  "started": "2026-12-25T12:27:45.016393+00:00",
+  "warmup_cycles_per_client": 5,
+  "cycles_per_client": 60,
+  "response_sha256": {
+    "sensors": "d15d1c4675a58ca5df97f557bfeaa7eb59fcff794415996485cf2bdc9ac51f49",
+    "measurements?limit=50": "fe37a19be494f202adbfc68ab1ec67c38aa78a410ae6782e371e74edfe4cd687",
+    "alerts?limit=10": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "result": {
+    "mode": "authenticated_http",
+    "clients": 8,
+    "seconds": 17.41134,
+    "samples": 1440,
+    "p50_ms": 84.4057,
+    "p95_ms": 171.2397,
+    "p99_ms": 212.2958,
+    "cpu_percent_one_core": 98.96,
+    "initial_rss_mib": 96.82,
+    "sampled_peak_rss_mib": 101.68,
+    "requests": 1440,
+    "requests_per_second": 82.7
+  },
+  "endpoints": {
+    "sensors": {
+      "samples": 480,
+      "p50_ms": 97.5808,
+      "p95_ms": 183.2807,
+      "p99_ms": 213.5898
+    },
+    "measurements?limit=50": {
+      "samples": 480,
+      "p50_ms": 94.2236,
+      "p95_ms": 182.0829,
+      "p99_ms": 219.1226
+    },
+    "alerts?limit=10": {
+      "samples": 480,
+      "p50_ms": 73.9182,
+      "p95_ms": 111.1856,
+      "p99_ms": 133.2869
+    }
+  },
+  "stages": {
+    "connect": {
+      "samples": 2931,
+      "p50_ms": 0.0294,
+      "p95_ms": 0.0618,
+      "p99_ms": 11.0306
+    },
+    "authenticate": {
+      "samples": 1440,
+      "p50_ms": 1.0496,
+      "p95_ms": 11.0216,
+      "p99_ms": 26.0241
+    },
+    "list_sensors": {
+      "samples": 480,
+      "p50_ms": 17.1924,
+      "p95_ms": 99.7323,
+      "p99_ms": 119.2709
+    },
+    "history": {
+      "samples": 480,
+      "p50_ms": 13.3449,
+      "p95_ms": 94.9878,
+      "p99_ms": 150.1627
+    },
+    "list_alerts": {
+      "samples": 480,
+      "p50_ms": 2.0101,
+      "p95_ms": 9.3613,
+      "p99_ms": 16.9229
+    }
+  },
+  "loop_delay_over_10ms": {
+    "samples": 1330,
+    "p50_ms": 1.5647,
+    "p95_ms": 11.0761,
+    "p99_ms": 20.3454
+  }
+}

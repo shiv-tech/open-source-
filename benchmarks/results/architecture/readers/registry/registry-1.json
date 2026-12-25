@@ -1,0 +1,228 @@
+{
+  "source": {
+    "harness_sha256": "a01b8897ea161e559e25c95a00d5ad5c311be43006e93fb65ac9e8a00c85fb87",
+    "commit": "eca8b403c105dc15f9b294f2735f5bf0a8e2d4f0",
+    "source_tree": "c91a5a2f0d804daad4a4a530791fdbee8bd44842",
+    "source_dirty": false,
+    "registry_sha256": "c926ce91b0a8dfe0c19cf752786ef4e2077b19789db7b8a8449fb50b4abedd80"
+  },
+  "started": "2026-12-25T12:32:37.945450+00:00",
+  "environment": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "os": "Debian GNU/Linux 13 (trixie)",
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "packages": {
+      "sensorflow-industrial": "0.1.0.dev0",
+      "sqlalchemy": "2.1.10",
+      "pydantic": "2.14.4",
+      "fastapi": "0.168.4",
+      "uvicorn": "0.58.0",
+      "websockets": "15.0.1",
+      "psutil": "7.2.2"
+    },
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "logical_processors": 5,
+    "cgroup_cpu_max": "400000 100000",
+    "cgroup_memory_max": "17179869184",
+    "visible_memory_bytes": 18882637824
+  },
+  "quick": false,
+  "cases": [
+    {
+      "sensors": 1000,
+      "offset": 900,
+      "after": "probe-908",
+      "expected_ids_sha256": "3a44eaf852401b7c44c5efa807239804e1f6e50103d968c54bbbeb3feb1e111b",
+      "results": [
+        {
+          "mode": "offset",
+          "batch": 51,
+          "seconds": 0.035646,
+          "samples": 30,
+          "p50_ms": 0.8618,
+          "p95_ms": 2.8302,
+          "p99_ms": 2.9719,
+          "cpu_percent_one_core": 99.99,
+          "initial_rss_mib": 80.31,
+          "sampled_peak_rss_mib": 80.31,
+          "operations_per_second": 841.61,
+          "operations": 30,
+          "plan": [
+            "SEARCH sensors USING INDEX sqlite_autoindex_sensors_1 (org_id=?)"
+          ],
+          "vm_steps_approx": 4300,
+          "row_count": 51
+        },
+        {
+          "mode": "after",
+          "batch": 51,
+          "seconds": 0.034584,
+          "samples": 30,
+          "p50_ms": 0.8183,
+          "p95_ms": 2.6852,
+          "p99_ms": 3.1249,
+          "cpu_percent_one_core": 100.01,
+          "initial_rss_mib": 80.33,
+          "sampled_peak_rss_mib": 80.33,
+          "operations_per_second": 867.46,
+          "operations": 30,
+          "plan": [
+            "SEARCH sensors USING INDEX sqlite_autoindex_sensors_1 (org_id=? AND id>?)"
+          ],
+          "vm_steps_approx": 700,
+          "row_count": 51
+        },
+        {
+          "mode": "search",
+          "batch": 51,
+          "seconds": 0.047096,
+          "samples": 30,
+          "p50_ms": 1.0408,
+          "p95_ms": 3.9227,
+          "p99_ms": 3.9815,
+          "cpu_percent_one_core": 99.99,
+          "initial_rss_mib": 80.37,
+          "sampled_peak_rss_mib": 80.37,
+          "operations_per_second": 636.99,
+          "operations": 30,
+          "plan": [
+            "SEARCH sensors USING INDEX sqlite_autoindex_sensors_1 (org_id=?)"
+          ],
+          "vm_steps_approx": 18000,
+          "row_count": 0
+        }
+      ]
+    },
+    {
+      "sensors": 10000,
+      "offset": 9000,
+      "after": "probe-9098",
+      "expected_ids_sha256": "f23059763dc1ad959f29f0005a764bbcf43529bc82b0e7047cfa4f7908612b09",
+      "results": [
+        {
+          "mode": "offset",
+          "batch": 51,
+          "seconds": 0.045078,
+          "samples": 30,
+          "p50_ms": 1.0992,
+          "p95_ms": 3.9917,
+          "p99_ms": 4.6112,
+          "cpu_percent_one_core": 100.01,
+          "initial_rss_mib": 93.11,
+          "sampled_peak_rss_mib": 93.11,
+          "operations_per_second": 665.51,
+          "operations": 30,
+          "plan": [
+            "SEARCH sensors USING INDEX sqlite_autoindex_sensors_1 (org_id=?)"
+          ],
+          "vm_steps_approx": 36700,
+          "row_count": 51
+        },
+        {
+          "mode": "after",
+          "batch": 51,
+          "seconds": 0.031454,
+          "samples": 30,
+          "p50_ms": 0.8403,
+          "p95_ms": 2.3294,
+          "p99_ms": 2.7029,
+          "cpu_percent_one_core": 100.01,
+          "initial_rss_mib": 93.11,
+          "sampled_peak_rss_mib": 93.11,
+          "operations_per_second": 953.78,
+          "operations": 30,
+          "plan": [
+            "SEARCH sensors USING INDEX sqlite_autoindex_sensors_1 (org_id=? AND id>?)"
+          ],
+          "vm_steps_approx": 700,
+          "row_count": 51
+        },
+        {
+          "mode": "search",
+          "batch": 51,
+          "seconds": 0.219515,
+          "samples": 30,
+          "p50_ms": 6.7746,
+          "p95_ms": 9.7745,
+          "p99_ms": 14.5913,
+          "cpu_percent_one_core": 99.99,
+          "initial_rss_mib": 93.11,
+          "sampled_peak_rss_mib": 93.11,
+          "operations_per_second": 136.67,
+          "operations": 30,
+          "plan": [
+            "SEARCH sensors USING INDEX sqlite_autoindex_sensors_1 (org_id=?)"
+          ],
+          "vm_steps_approx": 180000,
+          "row_count": 0
+        }
+      ]
+    },
+    {
+      "sensors": 100000,
+      "offset": 90000,
+      "after": "probe-90998",
+      "expected_ids_sha256": "b307c198b0acddbdf7e84c550cfde02636d37b03d4dad521dd38ccc58153f2de",
+      "results": [
+        {
+          "mode": "offset",
+          "batch": 51,
+          "seconds": 0.176198,
+          "samples": 30,
+          "p50_ms": 5.6306,
+          "p95_ms": 8.3817,
+          "p99_ms": 9.1359,
+          "cpu_percent_one_core": 99.97,
+          "initial_rss_mib": 203.64,
+          "sampled_peak_rss_mib": 203.64,
+          "operations_per_second": 170.26,
+          "operations": 30,
+          "plan": [
+            "SEARCH sensors USING INDEX sqlite_autoindex_sensors_1 (org_id=?)"
+          ],
+          "vm_steps_approx": 360700,
+          "row_count": 51
+        },
+        {
+          "mode": "after",
+          "batch": 51,
+          "seconds": 0.033645,
+          "samples": 30,
+          "p50_ms": 0.7491,
+          "p95_ms": 3.8746,
+          "p99_ms": 3.9026,
+          "cpu_percent_one_core": 100.01,
+          "initial_rss_mib": 203.64,
+          "sampled_peak_rss_mib": 203.64,
+          "operations_per_second": 891.65,
+          "operations": 30,
+          "plan": [
+            "SEARCH sensors USING INDEX sqlite_autoindex_sensors_1 (org_id=? AND id>?)"
+          ],
+          "vm_steps_approx": 700,
+          "row_count": 51
+        },
+        {
+          "mode": "search",
+          "batch": 51,
+          "seconds": 2.069276,
+          "samples": 30,
+          "p50_ms": 69.0192,
+          "p95_ms": 75.0705,
+          "p99_ms": 75.3443,
+          "cpu_percent_one_core": 99.93,
+          "initial_rss_mib": 203.64,
+          "sampled_peak_rss_mib": 203.64,
+          "operations_per_second": 14.5,
+          "operations": 30,
+          "plan": [
+            "SEARCH sensors USING INDEX sqlite_autoindex_sensors_1 (org_id=?)"
+          ],
+          "vm_steps_approx": 1800000,
+          "row_count": 0
+        }
+      ]
+    }
+  ]
+}

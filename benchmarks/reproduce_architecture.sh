@@ -2,13 +2,13 @@
 # Run from a full git checkout after make install-all. The output directory must be new.
 set -euo pipefail
 if [[ $# -lt 1 || $# -gt 2 ]]; then
-    echo "usage: bash benchmarks/reproduce_architecture.sh NEW_DIRECTORY [--smoke|--postgres]" >&2
+    echo "usage: bash benchmarks/reproduce_architecture.sh NEW_DIRECTORY [--smoke|--postgres|--follow-up]" >&2
     exit 2
 fi
 mode=${2:-sqlite}
 case "$mode" in
-    sqlite|--smoke|--postgres) ;;
-    *) echo "Use --smoke or --postgres, or omit the option for SQLite" >&2; exit 2 ;;
+    sqlite|--smoke|--postgres|--follow-up) ;;
+    *) echo "Use --smoke, --postgres or --follow-up. Omit the option for the original SQLite comparison." >&2; exit 2 ;;
 esac
 umask 077
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
@@ -16,6 +16,10 @@ python_bin="$root/.venv/bin/python"
 test -x "$python_bin" || { echo 'Run make install-all first' >&2; exit 2; }
 before=7190ef7062763fd7fc2864a6d37d39f0b039e494
 after=8446219d1f178f6b4a34f373e1b0a45b12dccfb2
+if [[ "$mode" == --follow-up ]]; then
+    before=2c87de5c3d70bf513ac5c2cebebee8a9818ff54c
+    after=eca8b403c105dc15f9b294f2735f5bf0a8e2d4f0
+fi
 git -C "$root" cat-file -e "$before^{commit}"
 git -C "$root" cat-file -e "$after^{commit}"
 mkdir -- "$1"

@@ -15,9 +15,10 @@ python benchmarks/capacity.py --sensors 1000 10000 100000 --hz 0.1 1 10 --json
 bash benchmarks/reproduce_architecture.sh ../repeat-smoke --smoke
 bash benchmarks/reproduce_architecture.sh ../repeat-sqlite
 bash benchmarks/reproduce_architecture.sh ../repeat-all --postgres
+bash benchmarks/reproduce_architecture.sh ../repeat-checkpoints --follow-up
 ```
 
-Choose one of the last two for a timed repetition. Output directories must be new. The launcher creates detached worktrees in a temporary directory and removes them on exit. It sets `PYTHONPATH` to each revision's source, uses the current locked virtual environment and runs tests sequentially. The original `run.py`, `profile_ingestion.py`, `workload.py`, `locust_load.py` and `paced.py` are unchanged between the measured trees. Configure a local Docker daemon with `postgres:17-alpine` available for `--postgres`. Record the image ID if the tag changes. The original run used PostgreSQL 17.12 with fsync, synchronous commit and full-page writes enabled. Keep benchmark output separate from the repository fixtures.
+The original comparison is available with or without PostgreSQL. `--follow-up` repeats the SQLite and client controls on the pressure-handling and registry revisions. Output directories must be new. The launcher creates detached worktrees in a temporary directory and removes them on exit. It sets `PYTHONPATH` to each revision's source, uses the current locked virtual environment and runs tests sequentially. The original `run.py`, `profile_ingestion.py`, `workload.py`, `locust_load.py` and `paced.py` are unchanged between the measured trees. Configure a local Docker daemon with `postgres:17-alpine` available for `--postgres`. Record the image ID if the tag changes. The original run used PostgreSQL 17.12 with fsync, synchronous commit and full-page writes enabled. Keep benchmark output separate from the repository fixtures.
 
 For a focused comparison, set `PYTHONPATH` to either checkout's `src` and run the following from the review checkout. Each command prints a JSON object to stdout. Run without concurrent builds, tests or a second benchmark. Use `--quick` only for reconciliation.
 
@@ -36,7 +37,12 @@ For a focused comparison, set `PYTHONPATH` to either checkout's `src` and run th
 
 ## Reader and registry checks
 
+The [reader observations](results/architecture/readers/summary.md) compare the original implementation, the pressure-handling revision and the registry update in rotating order. The driver creates temporary worktrees with each pinned application. Use the same locked Python environment and a fresh output directory. It runs the fixed-work probe then Locust once at each position. The three registry comparisons follow. Keep the model and comparison files from the same checkout.
+
 ```sh
+bash benchmarks/reproduce_readers.sh ../reader-smoke --smoke
+bash benchmarks/reproduce_readers.sh ../reader-results
+uv run --no-sync python benchmarks/compare_readers.py --check
 uv run --no-sync python benchmarks/reader_probe.py --quick
 uv run --no-sync python benchmarks/reader_probe.py
 uv run --no-sync python benchmarks/registry.py --quick
@@ -46,6 +52,20 @@ uv run --no-sync python benchmarks/registry.py
 The reader probe keeps the same fixture as Locust and replaces its ramp and pacing with fixed work. Eight clients each run five warm-up cycles and 60 measured cycles. Every cycle fetches sensors, 50 measurements and ten alerts from an authenticated temporary loopback service. The harness checks HTTP status and content hashes. It records client-observed timings, time inside authentication and each query method, engine connection acquisition and scheduling delay above a 10 ms timer. These nested durations overlap. Connection timing includes background activity. The HTTP client shares a process with the service and the probe adds sampling overhead. Use the original Locust driver for a separate-process check.
 
 The registry probe compares a 51-row page beginning at 90% of a tenant's ordered sensor IDs. Offset and cursor must return the same IDs. It also exercises a literal search with no matches. It records a warm-up and 30 timed calls per mode, obtaining the query plan and approximate SQLite virtual machine steps separately with one progress callback per 100 instructions. It requires the updated API implementation. The small `--quick` fixtures validate behavior only.
+
+## Paced fleet schedules
+
+[Recorded schedules](results/architecture/sampling/summary.md)
+
+```sh
+uv run --no-sync python benchmarks/sampling.py --quick
+bash benchmarks/reproduce_sampling.sh ../sampling-results
+uv run --no-sync python benchmarks/compare_sampling.py --check
+```
+
+The sampling launcher creates a detached worktree at `eca8b403c105dc15f9b294f2735f5bf0a8e2d4f0`. It runs each of the nine sensor counts and frequencies for 20 seconds, in three complete repetitions. Registration and database setup happen before timing. Group size is the lesser of 250 or one tenth of the scheduled one-second load. A group is due every `group / rate` seconds, starting at time zero. IDs and event times follow the scheduled positions. The producer generates data on the same host as the sink. The rate includes generation, queueing, direct journaling, SQL and any final drain. It excludes HTTP, live readers, active rules and post-run reconciliation.
+
+At most eight groups are in flight. The model skips releases while all source slots are busy. It stops issuing new work when the window closes. These unsubmitted positions quantify unmet demand under this policy. They never reached the API, application queue, journal or SQL. No upstream spool is assumed in this test. After measuring, compare the exact ordered IDs in receipts and history with those submitted, check sensor-state counts and require an empty journal. Latencies start at scheduled release. Each number describes this small local experiment. The virtual input schedule at the highest rates does not imply that the generator created or delivered millions of events per second.
 
 ## Earlier local exercises
 
