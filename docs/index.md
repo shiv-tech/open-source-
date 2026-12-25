@@ -17,6 +17,10 @@ Open [the local dashboard](http://127.0.0.1:8765/). In a fresh motor demo the vi
 
 **Monitoring only.** SensorFlow is not a certified industrial safety system. Keep the anonymous demo on a single trusted workstation. Only connect explicitly authorized, read-only test sources. Never base an automatic control or protective action on this software.
 
+## Architecture and evidence
+
+The [architecture review](architecture/review.md) follows a reading through durable storage and failure recovery. Compare the [paired measurements](architecture/measurements.md) with the [hypothetical fleets](architecture/capacity-planning.md) and inspect the [verification ledger](architecture/verification.md). Existing databases need a [coordinated upgrade](architecture/database-design.md#upgrade-from-0001).
+
 ## Ten guided exercises
 
 | Goal | Result |

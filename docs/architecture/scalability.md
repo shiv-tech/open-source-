@@ -2,6 +2,8 @@
 
 Start with the simplest profile that meets the site's measured latency, durability and restoration objectives. Preserve the event ID and organization boundary through every change. The [capacity worksheet](capacity-planning.md) is a design exercise.
 
+Use the [paired results](measurements.md) to identify the measured constraints and the [hypothetical workload matrix](capacity-planning.md) to choose the next experiment. The [release gates](review.md#prioritized-engineering-plan) cover saturation, failover, timing and owner decisions.
+
 ## Where to add capacity
 
 | Evidence | First change | Next isolation step |

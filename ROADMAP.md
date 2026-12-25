@@ -2,6 +2,10 @@
 
 SensorFlow is a monitoring framework for developers, educators and industrial instrumentation teams. It has no equipment control path. Start with a reproducible workstation experiment, then validate each additional integration on an isolated network. This plan defines exit criteria. See [TASKS.md](TASKS.md) for evidence and remaining work.
 
+## Architecture follow-up
+
+The [prioritized engineering plan](docs/architecture/review.md#prioritized-engineering-plan) records the implemented replay, scheduling and resource changes. Before a wider pilot, rehearse coordinated upgrades and recovery, establish site-specific objectives, investigate the authenticated reader tail, and prove retention, timer and live-client behavior under sustained load. Use [measured workloads](docs/architecture/measurements.md) and [sizing assumptions](docs/architecture/capacity-planning.md) separately.
+
 ## Delivery plan
 
 | Phase | Work in dependency order | Exit check |

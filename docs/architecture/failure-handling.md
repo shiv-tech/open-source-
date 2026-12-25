@@ -6,11 +6,17 @@ The destination transaction is the boundary for history, sensor state, receipt I
 
 ```mermaid
 flowchart TD
-    A[Readiness failure or missing data] --> B{Can the API read its database?}
+    A[Readiness failure or missing data] --> T{Background processors live?}
+    T -->|No| Stop[Preserve the volume and restart the failed process]
+    T -->|Yes| B{Can the API read its database?}
+    Stop --> B
     B -->|No| C[Restore network or database and check journal volume]
     B -->|Yes| D{Any failed batches?}
     C --> D
-    D -->|Yes| E[Correct registration or payload problem]
+    D -->|Yes| Damaged{Payload damaged?}
+    Damaged -->|Yes| Archive[Keep quarantined bytes and recover original IDs]
+    Archive --> J
+    Damaged -->|No| E[Correct registration or source configuration]
     E --> F[Explicitly retry reviewed batch]
     D -->|No| G{Fresh source timestamps?}
     G -->|No| H[Check approved source and collector health]
@@ -34,6 +40,8 @@ flowchart TD
 | Provider unavailable | The outbox dispatcher runs independently of offline checks. A lease lasts six minutes. Five failed attempts leave the row failed. | Inspect provider and routing configuration. A crash after transmission can cause duplicate delivery. Review the episode before any manual message. |
 | Damaged journal record | Invalid JSON, missing persisted identity or a count mismatch yields `InvalidPayload`. Other due entries can continue. | Preserve the failed row and restore from a reviewed archive. Repeated retries of the same damaged bytes cannot repair them. |
 | Expired claim | Journal completion checks the current lease and attempt. The outbox rejects stale completion. | Reconcile committed IDs and provider receipts. External delivery can repeat. See [ADR 5](../decisions/0005-replay-and-leases.md). |
+| Upload pressure | An individual mutation can receive 413. Concurrent uploads can exhaust the shared raw-byte budget and receive 503. | Reduce batch size on 413. Observe `Retry-After` and back off with jitter on 503. Check the proxy and connection timeouts. |
+| Timer task stopped or invalid state | Failed loops fail the health and readiness probes. Invalid rule state can leave a page overdue while other tenants proceed. | Inspect supervised restart and the error counter. Check oldest due time by tenant, preserve the database and repair the invalid state under change control. |
 | Unexpected simulator error | The generator stops and exposes the exception type. | Review system health and structured logs. Restart that virtual scenario once corrected. |
 
 ## Local runbook

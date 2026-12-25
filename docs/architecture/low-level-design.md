@@ -7,7 +7,8 @@ The core unit of observation is an immutable v1 `SensorEvent`. A `Reading` wraps
 ```mermaid
 flowchart TB
     Browser[React, Query and ECharts] --> API[FastAPI routes and socket handlers]
-    API --> Policy[Authentication, roles and tenant context]
+    API --> Guard[IP rate and aggregate upload bounds]
+    Guard --> Policy[Authentication, roles and tenant context]
     Policy --> Services[Runtime]
     CLI[Typer and SDK] --> Services
     Sources[Adapters and simulator] --> Contract[Domain validation]
@@ -21,7 +22,9 @@ flowchart TB
     Assess --> Rules[Alert state transitions]
     Commit --> SQL[(SQLAlchemy storage)]
     Rules --> SQL
-    SQL --> Outbox[Leased advisory dispatch]
+    SQL --> Timers[Indexed offline and escalation deadlines]
+    Timers --> Rules
+    SQL --> Outbox[Attempt-fenced advisory dispatch]
     Commit --> Hub[Post-commit fan-out]
     Hub -.-> Redis[Optional relay]
     Hub --> Browser

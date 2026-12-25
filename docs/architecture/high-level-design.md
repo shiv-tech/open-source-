@@ -21,11 +21,18 @@ flowchart LR
     SDK[Python SDK and CLI] --> Core[Ingestion and processing]
     API --> Core
     Source[Adapter or simulator] --> Core
-    Core --> Store[(SQLite or PostgreSQL)]
-    Store --> API
+    Core --> Local[(Private SQLite journal)]
+    Local --> Tx[Destination transaction]
+    Tx --> Store[(SQLite or PostgreSQL)]
+    Store -->|History| API
     API -. Stream submissions .-> Broker[Kafka]
     Broker -.-> Worker[Consumer]
-    Worker --> Core
+    Worker --> Tx
+    Worker -->|Invalid envelope or identity| Dead[Kafka dead-letter topic]
+    Tx -->|After commit| Hub[Live hub]
+    Hub -. Optional Redis relay .-> API
+    Store -->|Due deadlines and outbox| Timer[Maintenance loops]
+    Timer --> Store
 ```
 
 The package provides one validated contract for all sources. In-process calls avoid service coordination at small scales. Optional network edges require separate operational validation. See the [local-first decision](../decisions/0001-local-first.md).

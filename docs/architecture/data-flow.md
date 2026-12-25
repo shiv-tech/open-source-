@@ -10,12 +10,12 @@ sequenceDiagram
     participant DB as Destination
     participant UI as Dashboard
     Source->>Ingest: Validated v1 event with stable event_id
-    Ingest->>Local: Record a bounded batch
+    Ingest->>Local: Reserve slots and persist the batch with FULL sync
     Ingest->>DB: Validate registry and lock sensor state
     Ingest->>DB: Claim IDs, normalize and process new samples
     alt Destination commits
-        DB-->>Ingest: Persist raw event, processed value and state
-        Ingest->>Local: Remove journal entry
+        DB-->>Ingest: Commit receipts, readings, state, episodes and outbox
+        Ingest->>Local: Remove only the owned lease and release slots
         Ingest-->>UI: Publish committed readings
         Ingest-->>Source: Counts including duplicates and late decisions
     else Transient outage
@@ -40,11 +40,13 @@ flowchart TD
     Queue -->|Yes| Disk{Journal has space?}
     Disk -->|No| Retry
     Disk -->|Yes| DB{Commit outcome}
-    DB -->|Transient| Lease[Delay and retry]
-    Lease --> DB
+    DB -->|Transient| Lease[Back off and claim the earliest due lease]
+    Lease --> Decode{Valid payload, count and IDs?}
+    Decode -->|Yes| DB
+    Decode -->|No| Bad[Quarantine intact bytes and continue to the next due batch]
     DB -->|Permanent| Dead[Failed journal entry for review]
     Dead -->|Explicit retry after correction| DB
-    DB -->|Success| Done[Release journal entry]
+    DB -->|Success| Done[Release slots if the lease is still owned]
 ```
 
 To inspect the normal journal use `uv run sensorflow journal`. Include `--demo` for the isolated demo. Fix the registry or source mismatch before `uv run sensorflow journal --retry 1` with the actual failed batch ID. A running consumer picks it up. Keep the journal and database volumes private. An invalid persistent payload needs separate review, since blind retries repeat the failure.
@@ -57,21 +59,23 @@ flowchart TD
     Check -->|Yes| Match[Compare thresholds, rate or anomaly]
     Check -->|Missing or bad quality| Quality[Check missing and quality rules]
     Check -->|Late| Skip[Keep out of live rule state]
-    Clock[Periodic timer] --> Timeout[Offline check or escalation]
+    Clock[Periodic timer] --> Due[Select up to 512 due rules per tenant]
+    Due --> Timeout[Check last contact or escalation deadline]
     Quality --> State[Lock rule state and evaluate]
     Match --> State
     Timeout --> State
     State -->|Debounce and cooldown passed| Open[Open episode]
-    State -->|Continuing condition| Update[Increment occurrences]
+    State -->|Continuing condition| Update[Batch final occurrences]
     State -->|Cleared with hysteresis| Resolve[Resolve episode]
     User[Authorized operator] --> Transition[Acknowledge or resolve]
-    Open --> Commit[Commit state and any outbox entries]
+    Open --> Commit[Commit snapshots, next deadlines and outbox]
     Resolve --> Commit
     Transition --> Commit
-    Update --> Persist[Persist without another opening]
+    Update --> Commit
     Commit --> Live[Broadcast after commit]
     Commit --> Dispatcher[Claim due advisories]
     Dispatcher --> Mock[Default mock provider]
+    Mock --> Finish[Record result only for the current attempt]
 ```
 
 Each enabled rule has one state record and at most one current episode. A continuing condition increments its occurrence count. Quality and missing-data rules can inspect observations that numerical rules skip. A sequence gap can also trigger the missing rule. The offline timer compares the latest contact to the configured timeout. A new in-order observation resets that condition.

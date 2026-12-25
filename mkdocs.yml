@@ -47,6 +47,9 @@ nav:
       - Analytics and ML: reference/analytics.md
       - Observability: reference/operations.md
   - Architecture:
+      - Architecture review: architecture/review.md
+      - Measured workloads: architecture/measurements.md
+      - Verification ledger: architecture/verification.md
       - System context: architecture/high-level-design.md
       - Components and interfaces: architecture/low-level-design.md
       - Data flow: architecture/data-flow.md
@@ -64,6 +67,7 @@ nav:
           - Kafka: decisions/0004-separate-stream-acceptance.md
           - Replay and leases: decisions/0005-replay-and-leases.md
           - Indexed advisory work: decisions/0006-indexed-advisory-work.md
+          - Admission and deployment: decisions/0007-admission-and-deployment.md
   - Operations:
       - Backup and restore: deployment/backup.md
       - Distributed monitoring: deployment/distributed.md

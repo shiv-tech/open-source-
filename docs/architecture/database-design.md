@@ -18,9 +18,22 @@ erDiagram
     SENSORS ||--o| PROCESSING_PIPELINES : configures
     SENSORS ||--o{ MODEL_VERSIONS : trains
     SENSORS ||--o{ ALERT_RULES : evaluates
-    ALERT_RULES ||--o| RULE_STATE : tracks
+    ALERT_RULES ||--|| RULE_STATE : schedules
+    RULE_STATE {
+        string org_id PK
+        string rule_id PK
+        json state
+        timestamp next_check_at "nullable due time"
+    }
     ALERT_RULES ||--o{ ALERT_HISTORY : opens
     ALERT_HISTORY ||--o{ NOTIFICATIONS : queues
+    NOTIFICATIONS {
+        string org_id PK
+        string id PK
+        string status
+        timestamp due_at
+        int attempts "claim generation"
+    }
     ORGANIZATIONS ||--o{ DEAD_LETTERS : isolates
 ```
 

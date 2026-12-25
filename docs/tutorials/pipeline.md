@@ -10,6 +10,8 @@ curl -s http://127.0.0.1:8765/api/v1/pipelines
 
 After several ticks, repeat the first GET. The result retains the source value in `raw.value`. The processed value is a rolling mean in kelvin. Inspect `lineage` and `pipeline`. Each change starts a fresh window. Include the latest `revision` in the next POST to prevent lost edits. To return to the original units, send the current revision and sensor ID with no optional transforms.
 
+The persisted snapshot keeps the values needed by the configured detector and smoother. The default detector uses the last 60 valid prior observations. Mean and median retain their configured input window. EMA uses the previous filtered value. Changing the pipeline revision resets the baseline. A late sample leaves it unchanged.
+
 ## Export and replay
 
 ```sh

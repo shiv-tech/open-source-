@@ -2,6 +2,15 @@
 
 The source repository at `b667d677d7dcb7a5d78ca072988955b881c19062` contained only a two-line naming placeholder in README.md. There were no repository instructions, implementations, licenses, dependencies or workflows to migrate. Development uses `sensorflow/initial-platform`. The branch incorporates the later `main` title edit at `ce59ae5`. Its `open-source-project` placeholder is now named SensorFlow.
 
+## Architecture review
+
+Baseline `7190ef7062763fd7fc2864a6d37d39f0b039e494` and measured implementation `8446219d1f178f6b4a34f373e1b0a45b12dccfb2`. The [priority register](docs/architecture/review.md#prioritized-engineering-plan) records owners, body of work, rollback and exit conditions. See the [paired results](benchmarks/results/architecture/summary.md), [hypothetical model](docs/architecture/capacity-planning.md) and [verification ledger](docs/architecture/verification.md). Original development results below describe the revisions when they were recorded.
+
+1. Reproduced replay identity loss, corruption, stale completion, purge and migration rollback faults. Added durable identity checks, guarded updates, ordered locks, partial indexes and transactional scheduling.
+2. Compared fixed SQLite and PostgreSQL workloads with three repetitions per architecture case. Reconciled reading digests, current episodes, receipts and duplicate races. Recorded the slower reader workload and increased tails alongside gains.
+3. Added aggregate admission bounds, processor health checks, per-tenant timer failure isolation, chart spreading preferences, disruption budgets and a coordinated upgrade guide.
+4. Local application and packaging checks are recorded in the linked ledger. Live failover, external notifications, site SLOs and operational deployments remain independent acceptance decisions.
+
 ## Verification log
 
 | Phase | Status | Evidence and outstanding work |
