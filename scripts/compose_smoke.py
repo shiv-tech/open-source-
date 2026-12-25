@@ -116,15 +116,21 @@ class Project:
             uid = "/api/dashboards/uid/sensorflow-runtime"
             eventually(lambda: view.get(uid).status_code == 200, "provisioned Grafana dashboard")
             panels = view.get(uid).json()["dashboard"]["panels"]
-            assert len(panels) >= 8
+            assert set(range(1, 11)) <= {panel["id"] for panel in panels}
             for panel in panels:
                 for target in panel["targets"]:
                     result = view.get(
                         "/api/datasources/proxy/uid/sensorflow-prometheus/api/v1/query",
                         params={"query": target["expr"]},
                     )
-                    assert result.raise_for_status().json()["status"] == "success"
-        print("Prometheus scraped committed readings. All Grafana queries ran.", flush=True)
+                    body = result.raise_for_status().json()
+                    assert body["status"] == "success"
+                    if panel["id"] in (9, 10):
+                        assert body["data"]["result"], target["expr"]
+        print(
+            f"Prometheus scraped committed readings. Verified {len(panels)} Grafana panels.",
+            flush=True,
+        )
 
     def check(self) -> None:
         for service in (

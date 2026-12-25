@@ -2,15 +2,20 @@
 
 import time
 from collections import defaultdict, deque
+from collections.abc import Callable
 from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass, field
 from importlib import import_module
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import psutil
 from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram, generate_latest
 
 from sensorflow.core import Settings
+
+if TYPE_CHECKING:
+    from sensorflow.ingestion.journal import JournalBacklog
+    from sensorflow.storage.backlog import AdvisoryBacklog
 
 
 @dataclass
@@ -118,6 +123,7 @@ class Telemetry:
             "kafka_lag_sample_timestamp_seconds",
             "Unix time of the last complete Kafka lag observation",
         )
+        self._backlog_metrics(gauge)
         self.relay_drops = counter("relay_drops", "Redis frames dropped or rejected")
         self.connections = gauge("active_connections", "Live WebSocket connections")
         self.queue = gauge("queue_depth", "Batches waiting in process")
@@ -130,22 +136,67 @@ class Telemetry:
         self.cpu = gauge("cpu_percent", "CPU consumption for this process, 100 percent per core")
         self.process.cpu_percent()
         if settings.tracing:
-            sdk = import_module("opentelemetry.sdk.trace")
-            resources = import_module("opentelemetry.sdk.resources")
-            self.provider = sdk.TracerProvider(
-                resource=resources.Resource.create({"service.name": "sensorflow"})
-            )
-            if settings.otlp_endpoint and not settings.demo:
-                exporter = import_module("opentelemetry.exporter.otlp.proto.http.trace_exporter")
-                processor = import_module("opentelemetry.sdk.trace.export").BatchSpanProcessor
-                self.provider.add_span_processor(
-                    processor(
-                        exporter.OTLPSpanExporter(
-                            endpoint=settings.otlp_endpoint.get_secret_value()
-                        )
-                    )
+            self._configure_tracing(settings)
+
+    def _backlog_metrics(self, gauge: Callable[[str, str], Gauge]) -> None:
+        self.journal_pending = gauge(
+            "journal_pending_events", "Events in active or leased local journal batches"
+        )
+        self.journal_failed = gauge(
+            "journal_failed_events", "Events in quarantined local journal batches"
+        )
+        self.journal_undated = gauge(
+            "journal_undated_events", "Pending events with no admission timestamp"
+        )
+        self.journal_age = gauge(
+            "journal_oldest_seconds", "Age of oldest journal admission, -1 if unknown"
+        )
+        self.rules_due = gauge("rules_due", "Rules with a due timer check")
+        self.rule_lateness = gauge(
+            "rule_lateness_seconds", "Seconds since the earliest due timer check"
+        )
+        self.timer_faults = gauge(
+            "timer_faults", "Rules with a recorded timer fault awaiting repair"
+        )
+        self.notifications_pending = gauge(
+            "notifications_pending", "Pending notification intents including leased sends"
+        )
+        self.notification_age = gauge(
+            "notification_oldest_seconds", "Seconds since oldest pending notification was created"
+        )
+        self.notifications_failed = gauge(
+            "notifications_failed", "Notification intents that exhausted delivery attempts"
+        )
+
+    def _configure_tracing(self, settings: Settings) -> None:
+        sdk = import_module("opentelemetry.sdk.trace")
+        resources = import_module("opentelemetry.sdk.resources")
+        self.provider = sdk.TracerProvider(
+            resource=resources.Resource.create({"service.name": "sensorflow"})
+        )
+        if settings.otlp_endpoint and not settings.demo:
+            exporter = import_module("opentelemetry.exporter.otlp.proto.http.trace_exporter")
+            processor = import_module("opentelemetry.sdk.trace.export").BatchSpanProcessor
+            self.provider.add_span_processor(
+                processor(
+                    exporter.OTLPSpanExporter(endpoint=settings.otlp_endpoint.get_secret_value())
                 )
-            self.tracer = self.provider.get_tracer("sensorflow")
+            )
+        self.tracer = self.provider.get_tracer("sensorflow")
+
+    def observe_backlogs(
+        self, advisory: "AdvisoryBacklog", journal: "JournalBacklog | None"
+    ) -> None:
+        self.journal_pending.set(journal.pending if journal else -1)
+        self.journal_failed.set(journal.failed if journal else -1)
+        self.journal_undated.set(journal.undated if journal else -1)
+        self.journal_age.set(-1 if not journal or journal.undated else journal.oldest_seconds or 0)
+        self.rules_due.set(advisory.rules_due)
+        self.rule_lateness.set(advisory.rule_lateness_seconds or 0)
+        self.timer_faults.set(advisory.timer_faults)
+        self.notifications_pending.set(advisory.notifications_pending)
+        self.notification_age.set(advisory.oldest_notification_seconds or 0)
+        self.notifications_failed.set(advisory.notifications_failed)
 
     def observe_lag(self, lag: int | None) -> None:
         self.kafka_lag.set(lag if lag is not None else -1)

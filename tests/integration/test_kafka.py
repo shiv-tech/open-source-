@@ -326,7 +326,12 @@ def test_worker_probes_and_reconnect(tmp_path, monkeypatch):
     pytest.importorskip("aiokafka")
     with pytest.raises(ValueError, match="demo"):
         create_worker(Settings(home=tmp_path, demo=True))
-    app = create_worker(configuration(tmp_path))
+    from pydantic import SecretStr
+
+    token = str(uuid4())
+    app = create_worker(
+        configuration(tmp_path).model_copy(update={"metrics_token": SecretStr(token)})
+    )
     w = app.state.worker
 
     async def session():
@@ -339,6 +344,11 @@ def test_worker_probes_and_reconnect(tmp_path, monkeypatch):
         assert client.get("/health").status_code == 200
         assert client.get("/readiness").status_code == 503
         assert client.get("/metrics").status_code == 401
+        scrape = client.get("/metrics", headers={"Authorization": f"Bearer {token}"})
+        assert scrape.status_code == 200
+        assert "sensorflow_journal_pending_events -1.0" in scrape.text
+        assert "sensorflow_journal_oldest_seconds -1.0" in scrape.text
+        assert not app.state.runtime.ingest.journal.path.exists()
         assert client.get("/api/v1/devices").status_code == 404
         w.health.connected = True
         w.health.last_poll = time.monotonic()

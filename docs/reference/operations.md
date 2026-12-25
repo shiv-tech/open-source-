@@ -32,6 +32,10 @@ Use `GET /metrics` with an administrator session, administrator key or dedicated
 | rejected_body_bytes_total | Raw bytes observed through the first refused HTTP chunk. Status `413` denotes the request cap and `503` the shared memory budget. Excludes unread bytes and requests denied before reading. |
 | queue_depth, active_connections, stream_drops | Waiting batches, open WebSockets and cumulative dropped frames from bounded subscriber queues. |
 | sensors_available, sensors_total | Sensors seen within the larger of 10 seconds or four nominal intervals, and registered count. A reading can be fresh but flagged. |
+| journal_pending_events, journal_failed_events, journal_undated_events | Current event counts for active, quarantined and active undated journal entries. Worker-only processes without a local journal report `-1`. |
+| journal_oldest_seconds | Oldest active admission including retries. Empty is zero. Undated work or a worker without a journal gives `-1`. |
+| rules_due, rule_lateness_seconds, timer_faults | Count and maximum lateness of due deadlines, plus rules awaiting repair even if the next retry is in the future. |
+| notifications_pending, notification_oldest_seconds, notifications_failed | Pending intents including leases, oldest age since creation, and terminal failures. Empty age is zero. |
 | kafka_acknowledged_total, kafka_quarantined_total, kafka_partitions | Worker records with confirmed offset commits, dead-letter publishes including repeats, and currently assigned partitions. Use broker metrics for actual lag. |
 | kafka_lag_offsets, kafka_lag_sample_timestamp_seconds | Estimated outstanding offsets on the worker’s current assignment after all commits for a poll. The sample timestamp is Unix time. Before the first complete sample it is zero. |
 | relay_drops_total | Redis frames skipped, rejected or lost. Affected clients can recover readings through HTTP history. |
@@ -43,6 +47,8 @@ Example PromQL for the five-minute stored rate and the 95th percentile processin
 sum(rate(sensorflow_events_stored_total[5m]))
 histogram_quantile(0.95, sum by (le) (rate(sensorflow_processing_seconds_bucket[5m])))
 ```
+
+The **Oldest waiting work** Grafana panel omits unknown ages. Use **Recovery and repair** to check undated, pending, failed and deferred counts. Exclude `-1` before combining local journal series. Keep shared SQL totals separate from per-process counts. During an outage the API scrape can return 503. Use `sensorflow journal --age` on the affected home with the original database URL. It initializes the local journal if necessary and can run without a working destination.
 
 The worker sums the most recent broker high-water marks minus local next positions after an acknowledged poll. It does no per-scrape broker I/O. A missing, inconsistent or changed assignment, lookup timeout or disconnect sets the estimate to `-1` and leaves the last valid sample time intact. Check sample age before using it. Sleeping brokers and in-flight processing can leave a sample stale. Offsets can include transaction markers and aborted records. Compare with broker-side committed group offsets before intervention. API-only processes have no Kafka sample.
 

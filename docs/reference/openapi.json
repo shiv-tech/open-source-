@@ -1441,6 +1441,192 @@
         "title": "Summary",
         "type": "object"
       },
+      "SystemMetrics": {
+        "additionalProperties": false,
+        "description": "Tenant storage and activity counters plus shared process resources.\n\nAn age is null for an empty queue. For an occupied journal it is also null\nif any active admission predates timestamp tracking.",
+        "properties": {
+          "active_connections": {
+            "title": "Active Connections",
+            "type": "integer"
+          },
+          "batch_latency_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Latency Ms"
+          },
+          "buffered": {
+            "title": "Buffered",
+            "type": "integer"
+          },
+          "database": {
+            "title": "Database",
+            "type": "string"
+          },
+          "dropped": {
+            "title": "Dropped",
+            "type": "integer"
+          },
+          "duplicates": {
+            "title": "Duplicates",
+            "type": "integer"
+          },
+          "events_per_second": {
+            "title": "Events Per Second",
+            "type": "number"
+          },
+          "failed_batches_events": {
+            "title": "Failed Batches Events",
+            "type": "integer"
+          },
+          "features": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "title": "Features",
+            "type": "object"
+          },
+          "inserted": {
+            "title": "Inserted",
+            "type": "integer"
+          },
+          "notifications_failed": {
+            "title": "Notifications Failed",
+            "type": "integer"
+          },
+          "notifications_pending": {
+            "title": "Notifications Pending",
+            "type": "integer"
+          },
+          "oldest_buffered_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Buffered Seconds"
+          },
+          "oldest_notification_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Notification Seconds"
+          },
+          "online": {
+            "title": "Online",
+            "type": "integer"
+          },
+          "process_cpu_percent": {
+            "title": "Process Cpu Percent",
+            "type": "number"
+          },
+          "process_memory_mb": {
+            "title": "Process Memory Mb",
+            "type": "number"
+          },
+          "queue_depth": {
+            "title": "Queue Depth",
+            "type": "integer"
+          },
+          "queue_limit": {
+            "title": "Queue Limit",
+            "type": "integer"
+          },
+          "reconnects": {
+            "title": "Reconnects",
+            "type": "integer"
+          },
+          "recovered": {
+            "title": "Recovered",
+            "type": "integer"
+          },
+          "rejected": {
+            "title": "Rejected",
+            "type": "integer"
+          },
+          "rule_lateness_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Lateness Seconds"
+          },
+          "rules_due": {
+            "title": "Rules Due",
+            "type": "integer"
+          },
+          "stored": {
+            "title": "Stored",
+            "type": "integer"
+          },
+          "timer_faults": {
+            "title": "Timer Faults",
+            "type": "integer"
+          },
+          "total_sensors": {
+            "title": "Total Sensors",
+            "type": "integer"
+          },
+          "tracing": {
+            "title": "Tracing",
+            "type": "boolean"
+          },
+          "undated_buffered_events": {
+            "title": "Undated Buffered Events",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "events_per_second",
+          "stored",
+          "inserted",
+          "duplicates",
+          "rejected",
+          "dropped",
+          "recovered",
+          "reconnects",
+          "active_connections",
+          "online",
+          "total_sensors",
+          "buffered",
+          "failed_batches_events",
+          "undated_buffered_events",
+          "oldest_buffered_seconds",
+          "rules_due",
+          "rule_lateness_seconds",
+          "timer_faults",
+          "notifications_pending",
+          "oldest_notification_seconds",
+          "notifications_failed",
+          "batch_latency_ms",
+          "queue_depth",
+          "queue_limit",
+          "process_memory_mb",
+          "process_cpu_percent",
+          "database",
+          "tracing",
+          "features"
+        ],
+        "title": "SystemMetrics",
+        "type": "object"
+      },
       "Unit": {
         "maxLength": 24,
         "minLength": 1,
@@ -6328,9 +6514,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Dashboard Api V1 System Metrics Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/SystemMetrics"
                 }
               }
             },

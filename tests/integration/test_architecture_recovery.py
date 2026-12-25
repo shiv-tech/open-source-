@@ -94,6 +94,7 @@ def test_legacy_journal_upgrade_and_concurrent_limit(tmp_path, event):
         journal.initialize()
         assert journal.counts() == (1, 1)
         assert journal.counts("other") == (1, 0)
+        assert journal.snapshot().oldest_seconds is None and journal.snapshot().undated == 1
 
         def attempt(n):
             try:
@@ -112,6 +113,8 @@ def test_legacy_journal_upgrade_and_concurrent_limit(tmp_path, event):
             db.execute("DELETE FROM batches")
             raise RuntimeError("rollback")
         assert journal.retry("local", 1)
+        assert journal.snapshot().undated == 2 and journal.snapshot().oldest_seconds is None
+        assert journal.snapshot("local").undated == 1
         assert journal.counts() == (6, 0)
         with db:
             db.execute("DELETE FROM batches WHERE id=2")

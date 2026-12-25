@@ -19,6 +19,7 @@ from sensorflow.domain import Device, SensorDefinition, utcnow
 from sensorflow.ingestion import Hub, Ingestor
 from sensorflow.processing.pipeline import Pipeline
 from sensorflow.storage import Database
+from sensorflow.storage.backlog import advisory_backlog
 from sensorflow.storage.migrate import enable_timescale
 from sensorflow.storage.pipeline import purge_history, save_pipeline
 from sensorflow.storage.schema import metadata
@@ -101,6 +102,14 @@ def test_postgres(image, event, monkeypatch):
             assert sorted(len(r.readings) for r in results) == [0, 48]
             assert sum(r.duplicates for r in results) == 48
             assert len(service.list_alerts(db, "local")) == 1
+            summary = advisory_backlog(db, "local")
+            assert summary.notifications_pending == 1
+            assert (
+                summary.oldest_notification_seconds is not None
+                and summary.oldest_notification_seconds >= 0
+            )
+            assert advisory_backlog(db, None).notifications_pending == 1
+            assert advisory_backlog(db, "other").notifications_pending == 0
             assert db.commit("local", events, Settings()).duplicates == 48
             assert db.history("local")[0].value == pytest.approx(50)
             assert db.history("local")[0].raw == events[-1]

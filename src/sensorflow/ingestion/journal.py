@@ -42,6 +42,14 @@ class Pending:
     attempts: int = 0
 
 
+@dataclass(frozen=True, slots=True)
+class JournalBacklog:
+    pending: int
+    failed: int
+    undated: int
+    oldest_seconds: float | None
+
+
 class Journal:
     def __init__(self, settings: Settings) -> None:
         target = make_url(settings.db_url).render_as_string(hide_password=True)
@@ -73,8 +81,12 @@ class Journal:
             db.execute("""CREATE TABLE IF NOT EXISTS batches (
                 id INTEGER PRIMARY KEY AUTOINCREMENT, org TEXT NOT NULL, data BLOB NOT NULL,
                 size INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
-                due REAL NOT NULL, failure TEXT, dead INTEGER NOT NULL DEFAULT 0
+                due REAL NOT NULL, failure TEXT, dead INTEGER NOT NULL DEFAULT 0,
+                enqueued_at REAL
             )""")
+            # Retry leases and sensor timestamps cannot date a legacy admission.
+            if "enqueued_at" not in {row[1] for row in db.execute("PRAGMA table_info(batches)")}:
+                db.execute("ALTER TABLE batches ADD COLUMN enqueued_at REAL")
             db.execute("CREATE INDEX IF NOT EXISTS ix_due ON batches(dead,due,id)")
             # A single writer transaction upgrades legacy journals including dead batches.
             # Persist triggers so a separate CLI process cannot bypass accounting.
@@ -112,10 +124,11 @@ class Journal:
             size = db.execute("SELECT events FROM occupancy WHERE id=1").fetchone()[0]
             if size + len(events) > self.limit:
                 raise BufferFull("durable buffer is full")
-            lease = time.time() + 30
+            enqueued_at = time.time()
+            lease = enqueued_at + 30
             row = db.execute(
-                "INSERT INTO batches(org,data,size,due) VALUES (?,?,?,?)",
-                (org, data, len(events), lease),
+                "INSERT INTO batches(org,data,size,due,enqueued_at) VALUES (?,?,?,?,?)",
+                (org, data, len(events), lease, enqueued_at),
             )
             assert row.lastrowid is not None
             return Pending(row.lastrowid, org, list(events), lease)
@@ -166,15 +179,28 @@ class Journal:
                 (due, type(exc).__name__, int(dead), item.id, item.lease, item.attempts),
             )
 
-    def counts(self, org: str | None = None) -> tuple[int, int]:
-        with self.connection() as db:
-            result = dict(
-                db.execute(
-                    "SELECT dead,sum(size) FROM batches WHERE (? IS NULL OR org=?) GROUP BY dead",
+    def snapshot(self, org: str | None = None) -> JournalBacklog:
+        """Read one snapshot without creating a missing journal or decoding any payload."""
+        uri = self.path.resolve().as_uri() + "?mode=ro"
+        try:
+            with closing(sqlite3.connect(uri, uri=True, timeout=5)) as db:
+                pending, failed, undated, first = db.execute(
+                    """SELECT coalesce(sum(size) FILTER (WHERE dead=0),0),
+                              coalesce(sum(size) FILTER (WHERE dead=1),0),
+                              coalesce(sum(size) FILTER (WHERE dead=0 AND enqueued_at IS NULL),0),
+                              min(enqueued_at) FILTER (WHERE dead=0)
+                       FROM batches WHERE (? IS NULL OR org=?)""",
                     (org, org),
-                )
-            )
-            return result.get(0, 0), result.get(1, 0)
+                ).fetchone()
+        except sqlite3.Error as exc:
+            raise JournalUnavailable("cannot read journal statistics") from exc
+        # A single undated entry makes the exact age of the oldest unknown.
+        age = max(0.0, time.time() - first) if first is not None and not undated else None
+        return JournalBacklog(pending, failed, undated, age)
+
+    def counts(self, org: str | None = None) -> tuple[int, int]:
+        summary = self.snapshot(org)
+        return summary.pending, summary.failed
 
     def retry(self, org: str, key: int) -> bool:
         with self.connection() as db:

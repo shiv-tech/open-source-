@@ -2,7 +2,7 @@
   "title": "SensorFlow · Runtime",
   "uid": "sensorflow-runtime",
   "schemaVersion": 41,
-  "version": 1,
+  "version": 2,
   "editable": false,
   "tags": [
     "sensorflow"
@@ -464,6 +464,150 @@
           }
         }
       ]
+    },
+    {
+      "type": "timeseries",
+      "id": 9,
+      "title": "Oldest waiting work",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sensorflow-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(sensorflow_journal_oldest_seconds >= 0)",
+          "legendFormat": "Journal admission",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sensorflow-prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "max(sensorflow_rule_lateness_seconds)",
+          "legendFormat": "Overdue rule check",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sensorflow-prometheus"
+          }
+        },
+        {
+          "refId": "C",
+          "expr": "max(sensorflow_notification_oldest_seconds)",
+          "legendFormat": "Notification intent",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sensorflow-prometheus"
+          }
+        }
+      ],
+      "description": "Longest measured age across replicas. An undated journal has no age series. Check its undated count separately."
+    },
+    {
+      "type": "timeseries",
+      "id": 10,
+      "title": "Recovery and repair",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "sensorflow-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(sensorflow_journal_pending_events >= 0)",
+          "legendFormat": "Pending journal events",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sensorflow-prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "sum(sensorflow_journal_failed_events >= 0)",
+          "legendFormat": "Events in failed batches",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sensorflow-prometheus"
+          }
+        },
+        {
+          "refId": "C",
+          "expr": "sum(sensorflow_journal_undated_events >= 0)",
+          "legendFormat": "Undated pending events",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sensorflow-prometheus"
+          }
+        },
+        {
+          "refId": "D",
+          "expr": "max(sensorflow_timer_faults)",
+          "legendFormat": "Timers awaiting repair",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sensorflow-prometheus"
+          }
+        },
+        {
+          "refId": "E",
+          "expr": "max(sensorflow_notifications_failed)",
+          "legendFormat": "Failed notifications",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "sensorflow-prometheus"
+          }
+        }
+      ],
+      "description": "Local journals are independent. Use the largest replica count for shared SQL state. Split independent deployments before aggregating."
     }
   ]
 }

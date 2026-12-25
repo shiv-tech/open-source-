@@ -145,3 +145,17 @@ def test_interrupted_export_removes_only_its_new_file(commands, monkeypatch):
     destination.write_bytes(b"original")
     commands("export", "--format", "json", "-o", str(destination), status=1)
     assert destination.read_bytes() == b"original"
+
+
+def test_offline_journal_age_does_not_require_target_database(commands, event):
+    from sensorflow.core import Settings
+    from sensorflow.ingestion.journal import Journal
+
+    spool = Journal(Settings())
+    spool.initialize()
+    spool.write("local", [event])
+    spool.write("other", [event, event])
+    report = json.loads(commands("journal", "--age").stdout)
+    assert report["pending"] == 1 and report["undated_buffered_events"] == 0
+    assert 0 <= report["oldest_buffered_seconds"] < 30
+    assert not Path("workspace/sensorflow.db").exists()

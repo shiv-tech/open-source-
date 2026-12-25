@@ -170,13 +170,14 @@ def verify_original(saved: Path, current: Path, revision: str) -> int:
 def verify_journal(backup: Path, live: Path, *, upgraded: bool) -> None:
     with reader(backup / live.name) as saved, reader(live) as current:
         assert current.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
-        query = "SELECT * FROM batches ORDER BY id"
+        query = "SELECT id,org,data,size,attempts,due,failure,dead FROM batches ORDER BY id"
         records = saved.execute(query).fetchall()
         assert len(records) == 3 and records == current.execute(query).fetchall()
         size = current.execute("SELECT count(*) FROM sqlite_schema WHERE name='occupancy'")
         assert size.fetchone() == (int(upgraded),)
         if upgraded:
             assert current.execute("SELECT events FROM occupancy").fetchall() == [(2 * BATCH + 1,)]
+            assert current.execute("SELECT count(enqueued_at) FROM batches").fetchone() == (0,)
 
 
 def check_ids(connection: sqlite3.Connection, expected: int) -> str:

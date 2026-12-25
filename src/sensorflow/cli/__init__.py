@@ -22,6 +22,7 @@ from sensorflow.api import WEB, create_app
 from sensorflow.core import Settings
 from sensorflow.core.ports import InvalidStoredState
 from sensorflow.domain import utcnow
+from sensorflow.ingestion.journal import JournalUnavailable
 from sensorflow.observability.logging import configure_logging
 from sensorflow.simulator import Simulation, load_scenario, scenario_names
 from sensorflow.storage import Database
@@ -213,7 +214,7 @@ def main() -> None:
             "Stored rule requires operator review. Preserve the original event IDs.", err=True
         )
         raise SystemExit(1) from None
-    except (SQLAlchemyError, sqlite3.Error):
+    except (SQLAlchemyError, sqlite3.Error, JournalUnavailable):
         typer.echo(
             "Database unavailable. Check the database URL, access and storage directory.", err=True
         )
@@ -327,7 +328,11 @@ def retention(
 
 @cli.command()
 def journal(
-    retry: Annotated[int | None, typer.Option(min=1)] = None, demo: DemoOption = False
+    retry: Annotated[int | None, typer.Option(min=1)] = None,
+    demo: DemoOption = False,
+    age: Annotated[
+        bool, typer.Option("--age", help="Include pending age and undated event count.")
+    ] = False,
 ) -> None:
     """Inspect buffered and failed batches. Requeue a failed batch by journal ID."""
     from sensorflow.ingestion.journal import Journal
@@ -336,8 +341,16 @@ def journal(
     spool.initialize()
     if retry and not spool.retry("local", retry):
         raise typer.BadParameter("no failed local batch matches that ID")
-    pending, dead = spool.counts("local")
-    typer.echo(json.dumps({"pending": pending, "failed": dead, "batches": spool.failures("local")}))
+    summary = spool.snapshot("local")
+    result: dict[str, object] = {
+        "pending": summary.pending,
+        "failed": summary.failed,
+        "batches": spool.failures("local"),
+    }
+    if age:
+        result["oldest_buffered_seconds"] = summary.oldest_seconds
+        result["undated_buffered_events"] = summary.undated
+    typer.echo(json.dumps(result))
 
 
 @alerts.command("faults")

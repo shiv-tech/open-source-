@@ -70,6 +70,7 @@ nav:
           - Admission and deployment: decisions/0007-admission-and-deployment.md
           - Registry pagination: decisions/0008-registry-pagination.md
           - Timer repair: decisions/0009-timer-repair.md
+          - Backlog age: decisions/0010-backlog-age.md
   - Operations:
       - Backup and restore: deployment/backup.md
       - Distributed monitoring: deployment/distributed.md
