@@ -38,7 +38,7 @@ uv run --no-sync sensorflow demo
 | `HOME` | `.sensorflow` | Private local directory for SQLite, retry journals and temporary uploads. Use an absolute path for services. |
 | `DATABASE_URL` | Unset | Optional SQLAlchemy `sqlite:///` or `postgresql+psycopg://` URL. Keep credentials outside version control. |
 | `HOST`, `PORT` | `127.0.0.1`, `8765` | Authenticated server binding. Use a TLS reverse proxy for shared access. |
-| `QUEUE_SIZE`, `BATCH_SIZE` | 1,024, 128 | Maximum pending batches and events per destination transaction. |
+| `QUEUE_SIZE`, `BATCH_SIZE` | 1,024, 128 | Maximum pending batches and events per ingestion group. Per-subscriber measurement capacity follows `BATCH_SIZE` between 128 and 1,024 frames. Check memory before raising it. Align publishers and subscribers. |
 | `BUFFER_LIMIT` | 100,000 | Journal capacity in events, including dead entries. Also monitor free disk. |
 | `LATE_POLICY`, `LATE_SECONDS` | `keep`, 30 | Beyond the watermark tolerance use `keep`, `drop` or `dead_letter`. Late values never rewind the rolling state. |
 | `SCENARIO`, `SEED` | `motor`, 42 | Initial authenticated simulator selection and random seed. |

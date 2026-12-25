@@ -43,7 +43,7 @@ class Runtime:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
         self.db = Database(settings.db_url)
-        self.hub = Hub()
+        self.hub = Hub(measurement_batch_size=settings.batch_size)
         self.publisher = Publisher(settings) if settings.kafka_servers else None
         self.metrics = Telemetry(settings)
         self.ingest = Ingestor(settings, self.db, self.hub, self.metrics)

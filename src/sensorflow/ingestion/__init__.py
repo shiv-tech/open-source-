@@ -29,15 +29,21 @@ log = logging.getLogger(__name__)
 class Hub:
     """Live consumers can recover from slow connections by querying history."""
 
-    def __init__(self, limit: int = 128) -> None:
+    def __init__(self, limit: int = 128, *, measurement_batch_size: int = 0) -> None:
+        if limit < 1:
+            raise ValueError("subscriber queue limit must be positive")
         self.limit = limit
+        # A commit fans out synchronously before even a waiting reader can run.
+        # Allow one configured burst, but bound the extra slots on large replays.
+        self.measurement_limit = max(limit, min(measurement_batch_size, 1024))
         self.subscribers: dict[tuple[str, str], set[asyncio.Queue[str]]] = defaultdict(set)
         self.dropped = 0
         self.forward: Broadcast | None = None
 
     @contextmanager
     def subscribe(self, org: str, topic: str) -> Iterator[asyncio.Queue[str]]:
-        queue: asyncio.Queue[str] = asyncio.Queue(self.limit)
+        limit = self.measurement_limit if topic == "measurements" else self.limit
+        queue: asyncio.Queue[str] = asyncio.Queue(limit)
         group = self.subscribers[org, topic]
         group.add(queue)
         try:

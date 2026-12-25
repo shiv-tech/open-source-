@@ -87,6 +87,14 @@ The launcher compares offset paging on `2c87de5`, offset paging on `eca8b40` and
 - Finish every tick before starting the next. When behind, start the next tick immediately and keep its original deadline. Count a tick late if the POST, GETs and frame checks have not finished by its next scheduled second. Keep the final interval and any overrun in the rate. Endpoint timings run from client call to response and include authentication. Tick timings begin at the scheduled release and include event generation and accumulated lateness.
 - Reconcile identical ID sets in measurements and receipts, one state per sensor, an empty journal and zero missed frames after timing. A warm-up or checked POST with unexpected status or counts fails the run. Quick mode uses 1,000 sensors at 1 Hz, a one-group warm-up and two timed groups. It checks correctness only.
 
+## PostgreSQL commit groups
+
+Run `uv run --no-sync python benchmarks/commit_groups.py --batch 512 --quick` after `make install-all` using the isolated Docker setup above. Omit `--quick` for the 60-tick, 10,000-sensor fixture. Supported batch sizes are 128, 256 and 512. The harness reuses `mixed.exercise` with the ID cursor and a fresh database. Each trial registers the same sensors, warms the fleet and sends the same 60,000 timed IDs with eight concurrent reads per tick.
+
+Timers cover the admission registry check once per request and journal write, destination transaction, journal acknowledgement and local fan-out once per commit. Driver execution timers for the four writes are nested inside the destination time. They include client and database time. Do not sum nested timers. Sensor registration, all warm-up calls and final verification are excluded from the stage totals. The harness verifies one observed call per expected group, empty journal and live queue, ordered frames, visible commit prefixes and matching receipt and history IDs.
+
+The first frame launches the reads. Larger groups move that point later, change how much work remains and increase the queue bound. Keep the identity check and monitor the trade-offs in selectivity, latency, retry scope, memory and deadline misses. This test uses an in-process subscriber. A separate authenticated socket regression exercises the actual WebSocket endpoint.
+
 ## Earlier local exercises
 
 From the repository root, use a quiet machine with local disk space. All database paths and ports in the harness are temporary. The server only accepts connections on loopback. The authenticated workload creates a random credential for each run. No real sensor or customer dataset is used.

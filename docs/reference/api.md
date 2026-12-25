@@ -135,4 +135,4 @@ with connect("ws://127.0.0.1:8765/ws/measurements", proxy=None) as stream:
     print(reading["raw"]["sensor_id"], reading["value"], reading["unit"])
 ```
 
-Use WSS through an approved TLS proxy for shared installations. A 128-frame subscriber queue drops the oldest frame under pressure. Query the relevant time interval after a disconnect, merge events by UUID and resume the stream. Live frames have no delivery receipt.
+Use WSS through an approved TLS proxy for shared installations. Each queue drops its oldest frame on overflow. Alerts and system streams hold 128 frames. The measurement stream holds `max(128, min(BATCH_SIZE, 1024))` frames per subscriber. Even a fast reader can lose data when bursts overlap or a replay exceeds that capacity. Query the relevant time interval after a disconnect, merge events by UUID and resume the stream. Live frames have no delivery receipt.

@@ -14,7 +14,8 @@ Baseline `7190ef7062763fd7fc2864a6d37d39f0b039e494` and measured implementation 
 6. Checked the nine schedule combinations over 27 windows. Verified 1,807,750 submissions and reported unmet demand and sensor coverage separately. See the [raw sampling evidence](benchmarks/results/architecture/sampling/summary.md) and [reader results](benchmarks/results/architecture/readers/summary.md).
 7. Added process-exit tests on both sides of the SQL commit and verified recovery of the same event and notification intent. The 285-test snapshot passed its 85% gate with 96.57% combined coverage.
 8. Checked [registry and history reads during PostgreSQL writes](benchmarks/results/architecture/mixed/summary.md) across nine trials. All 540,000 timed events reconciled. Of 540 groups, 532 missed the one-second schedule. Reproduced visibility of a committed group before HTTP completion and verified same-ID retry after rejection of the next group.
-9. Local application and packaging checks are recorded in the linked ledger. Live failover, external notifications, site SLOs and operational deployments remain independent acceptance decisions.
+9. Reproduced 128 missing live frames when one configured 256-reading group committed to an empty subscriber queue. Added a bounded measurement queue that follows batch size up to 1,024 frames. Verified ordered authenticated WebSocket delivery, slow-reader overflow, tenant isolation and a quick PostgreSQL profile with 512 readings per commit.
+10. Local application and packaging checks are recorded in the linked ledger. Live failover, external notifications, site SLOs and operational deployments remain independent acceptance decisions.
 
 ## Verification log
 

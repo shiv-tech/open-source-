@@ -80,6 +80,8 @@ The subsequent 3.13.5 run with all runtime extras exposed a race in the page-quo
 
 A later Compose run exhausted the host disk while the VFS driver copied a container layer. Four tests in the overlapping Python follow-up could not create temporary directories. After clearing temporary SensorFlow build layers, the lab ran separately and passed TLS, authentication, authorization, PostgreSQL registry paging and literal search over HTTPS, live MQTT readings, restart and session persistence, Prometheus scraping and all eight Grafana panels. The project network and volumes were removed. The affected Python run was expanded to 90 tests and passed in 37.28 seconds.
 
+On `ab0e298` a connected authenticated WebSocket missed 128 of 256 frames even though all 256 rows reached SQLite. The server published the whole commit before a waiting reader could resume. A regression now checks every frame ID in order. Queue bounds cover configured groups of 1, 128, 256, 1,000 and 10,000 events, with separate tenant and topic checks. The first run of the seven new cases had five failures. All seven passed in a 42-test run after the queue change.
+
 ## Clean-checkout rehearsal
 
 A separate clone of [`d31e8b6`](https://github.com/shiv-tech/open-source-/commit/d31e8b61d1d14df943c4374c62209586304c809b) had the same product source tree. `make install check` with CPython 3.12.14 passed 253 tests with 29 skips in 69.22 seconds. This configuration omits optional packages and opt-in tests. It is distinct from the infrastructure and performance gate.

@@ -138,6 +138,6 @@ Let `n` be input count, `w` window size, `k` requested results, `b` batch size, 
 | Dependency graph | O(V + E) | O(V + E) for `TopologicalSorter`. Unknown dependencies and cycles fail before use. |
 | Fixed UTC windows | Expected O(n + g log g) | O(g) incremental moments and sorted output. Quality counts include missing readings. |
 | Indexed sensor history | Typically O(log n + offset + k) | O(k) materialized API response plus database buffers. Verify planner choices on real distributions. |
-| Live broadcast | O(s) per committed frame | O(128s) bounded frame references per subscribed group. Oldest frames drop under pressure. |
+| Live broadcast | O(s) per committed frame | O(qs) references per group. The runtime allows 128 frames per subscriber by default. Measurement capacity follows the configured batch size between 128 and 1,024. Oldest frames drop under pressure. |
 
 See [instrumentation](../reference/instrumentation.md), [data flow](data-flow.md) and [database design](database-design.md) for formulas and storage behavior.

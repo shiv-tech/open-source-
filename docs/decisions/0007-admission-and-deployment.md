@@ -14,6 +14,14 @@ Health checks include stopped background processors. Readiness additionally chec
 
 For components with multiple replicas use one disruption budget per release and component with `maxUnavailable: 1`. Prefer hostname spread with `maxSkew: 1` and `ScheduleAnyway`. Leave single replicas without a budget to permit a deliberate node drain. This trade-off permits a small cluster to schedule workloads even when spare nodes or storage topology prevent spreading.
 
+### Measurement bursts
+
+One destination commit can publish many frames synchronously on the event loop. An authenticated socket test with a configured group of 256 persisted every event but lost its first 128 frames on an initially empty subscriber queue. A waiting consumer could not run between frames.
+
+Size each runtime measurement queue to `max(128, min(BATCH_SIZE, 1024))`. The floor preserves the default and the ceiling covers a maximum 1,000-event HTTP upload while limiting memory growth for oversized replays. A matching local publisher can deliver one such group into an empty queue. Alerts and system streams keep 128 slots. The 1,024-frame Redis publisher queue retains an independent limit.
+
+A larger queue retains more references and can increase the age of displayed data. We keep drop-oldest overflow so a slow display never blocks a committed upload. We did not add another configuration field or allow an unbounded queue. Align batch settings across publishers and subscribers. A previous commit, Redis burst, slow socket or replay larger than the cap can still lose frames. Use history to reconcile by ID. Move back to 128 for the prior memory budget.
+
 ## Implications
 
 The byte budget limits raw ingress only. Object amplification and CPU still need measurement. A slow sender can hold slots. Prefer a bounded rejection and jittered retry to unbounded buffering. Resource limits and fair per-tenant admission are separate controls. A process supervisor can restart a dead checker without treating the database itself as a liveness dependency.

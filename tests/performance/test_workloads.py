@@ -147,3 +147,27 @@ def test_postgres_mixed_http_and_live_committed_prefixes():
     assert result["endpoints"]["history"]["samples"] == 8
     assert sum(result["visible_prefix"].values()) == 8
     assert set(map(int, result["visible_prefix"])) <= {*range(128, 1000, 128), 1000}
+
+
+@pytest.mark.infrastructure
+@pytest.mark.performance
+def test_postgres_larger_commit_profile_reconciles_frames_and_excludes_warmup():
+    pytest.importorskip("testcontainers.community.postgres")
+    pytest.importorskip("psycopg")
+    path = Path(__file__).resolve().parents[2] / "benchmarks" / "commit_groups.py"
+    output = subprocess.check_output(
+        [sys.executable, str(path), "--quick", "--batch", "512"], timeout=120
+    )
+    data = json.loads(output)
+    result = data["result"]
+    assert data["quick"] and data["measurement_queue"] == result["work"]["batch"] == 512
+    assert data["dropped"] == 0 and result["verified_frames"] == 2000
+    assert result["verified_ids_including_warmup"] == 3000
+    assert sum(result["visible_prefix"].values()) == 8
+    assert set(map(int, result["visible_prefix"])) <= {512, 1000}
+    assert {"insert_receipts", "insert_measurements", "write", "ack", "commit"} <= data[
+        "stages"
+    ].keys()
+    for stage, item in data["stages"].items():
+        assert item["samples"] == (2 if stage == "validate_submission" else 4)
+        assert 0 < item["p50_ms"] <= item["p95_ms"] <= item["p99_ms"] <= item["total_ms"]
