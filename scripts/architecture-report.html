@@ -387,6 +387,15 @@
       .observed .brow {
         color: #275581;
       }
+      #mixed {
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 1px solid #c9ddea;
+      }
+      #mixed .brow {
+        display: block;
+        margin-bottom: 6px;
+      }
       .observed .track {
         background: #d6e1eb;
         margin-top: 14px;
@@ -740,7 +749,7 @@
           <a href="#tests--paced-fleet-schedules">Test conditions</a>
         </p>
         <p class="footnote" id="mixed" hidden>
-          <b>With concurrent PostgreSQL reads</b>
+          <b class="brow">Measured · PostgreSQL · Concurrent reads</b>
           <span id="mixedDetail"></span>
           <a href="#tests--reads-during-postgresql-writes"
             >Compare all three methods</a
@@ -844,15 +853,15 @@
         const matched = row.Sensors === mixed.sensors && row.Hz === mixed.hz;
         find("mixed").hidden = !matched;
         find("mixedDetail").textContent = matched
-          ? "A separate API test used " +
+          ? "With cursor paging and " +
             mixed.clients +
-            " concurrent reads and cursor paging. Each run stored " +
+            " concurrent reads per group, each API run stored " +
             format(mixed.events) +
-            " timed events. Of " +
+            " timed events. Out of " +
             mixed.ticks +
-            " one-second groups, the counts finishing late were " +
-            mixed.late.join(", ") +
-            " across the three runs."
+            " groups per run, " +
+            new Intl.ListFormat("en-US").format(mixed.late.map(String)) +
+            " missed the one-second deadline, respectively."
           : "";
         const drain = row["Drain s"];
         find("backlog").textContent =

@@ -111,8 +111,8 @@ async def test_delivery_backoff_and_limit(db, event):
         assert conn.scalar(select(outbox.c.status)) == "failed"
 
 
-def test_api_rule_lifecycle(api):
-    api.post("/api/v1/simulator/pause")
+def test_api_rule_lifecycle(paused_api):
+    api = paused_api
     rule_data = {
         "name": "Temperature test",
         "kind": "high",

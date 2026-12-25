@@ -228,11 +228,48 @@ def test_journal_recover_by_due_time_and_verify_payload(tmp_path, event):
     assert journal.counts() == (1, 0)
 
 
-def test_journal_page_exhaustion_rolls_back_and_same_id_retry_succeeds(api, monkeypatch):
+async def test_pausing_does_not_revoke_an_admitted_simulator_tick(tmp_path, monkeypatch):
+    """Pause freezes the producer. A commit already in progress may still finish."""
+    from sensorflow.core.runtime import Runtime
+
+    runtime = Runtime(Settings(home=tmp_path))
+    await runtime.open()
+    controller = runtime.simulator("local")
+    commit = runtime.db.commit
+    entered, release = threading.Event(), threading.Event()
+    ticks = []
+
+    def hold_second_tick(org, events, settings):
+        ticks.append([event.event_id for event in events])
+        if len(ticks) == 2:
+            entered.set()
+            assert release.wait(10)
+        return commit(org, events, settings)
+
+    monkeypatch.setattr(runtime.db, "commit", hold_second_tick)
+    try:
+        await controller.control("start")
+        assert await asyncio.to_thread(entered.wait, 10)
+        assert (await controller.control("pause")).state == "paused"
+        assert runtime.db.count("local") == len(ticks[0]) == 12
+        assert runtime.ingest.journal.counts() == (12, 0)
+        release.set()
+        async with asyncio.timeout(10):
+            await runtime.ingest.queue.join()
+        assert len(ticks) == 2 and len(set(ticks[0] + ticks[1])) == 24
+        assert runtime.db.count("local") == 24
+        assert {r.raw.event_id for r in runtime.db.history("local")} == set(ticks[0] + ticks[1])
+        assert runtime.ingest.journal.counts() == (0, 0)
+    finally:
+        release.set()
+        await runtime.close()
+
+
+def test_journal_page_exhaustion_rolls_back_and_same_id_retry_succeeds(paused_api, monkeypatch):
     """Use SQLite's per-connection page quota instead of filling the host disk."""
     from contextlib import contextmanager
 
-    api.post("/api/v1/simulator/pause").raise_for_status()
+    api = paused_api
     runtime = api.app.state.runtime
     journal = runtime.ingest.journal
     original = journal.connection
@@ -281,10 +318,10 @@ def test_non_capacity_journal_error_is_not_reported_as_full(tmp_path):
 
 
 @pytest.mark.parametrize("replay", [False, True])
-def test_journal_writer_lock_returns_backpressure_then_recovers(api, monkeypatch, replay):
+def test_journal_writer_lock_returns_backpressure_then_recovers(paused_api, monkeypatch, replay):
     from contextlib import contextmanager
 
-    api.post("/api/v1/simulator/pause").raise_for_status()
+    api = paused_api
     runtime = api.app.state.runtime
     journal = runtime.ingest.journal
     original = journal.connection
@@ -313,7 +350,7 @@ def test_journal_writer_lock_returns_backpressure_then_recovers(api, monkeypatch
     assert runtime.db.count("local") == previous + 1
 
 
-def test_replay_staging_storage_unavailable_is_retryable(api, monkeypatch):
+def test_replay_staging_storage_unavailable_is_retryable(paused_api, monkeypatch):
     import errno
 
     from sensorflow.api import data
@@ -321,7 +358,7 @@ def test_replay_staging_storage_unavailable_is_retryable(api, monkeypatch):
     def no_space(*args, **kwargs):
         raise OSError(errno.ENOSPC, "private storage path")
 
-    api.post("/api/v1/simulator/pause").raise_for_status()
+    api = paused_api
     runtime = api.app.state.runtime
     previous = runtime.db.count("local")
     path = "/api/v1/replay?format=json"
@@ -335,9 +372,9 @@ def test_replay_staging_storage_unavailable_is_retryable(api, monkeypatch):
     assert api.post(path, json=[]).status_code == 422
 
 
-def test_lost_journal_ack_is_retryable_after_destination_commit(api, monkeypatch):
+def test_lost_journal_ack_is_retryable_after_destination_commit(paused_api, monkeypatch):
     """A failed cleanup is ambiguous to the sender. The receipt is authoritative."""
-    api.post("/api/v1/simulator/pause").raise_for_status()
+    api = paused_api
     runtime = api.app.state.runtime
     journal = runtime.ingest.journal
     previous = runtime.db.count("local")
@@ -361,9 +398,11 @@ def test_lost_journal_ack_is_retryable_after_destination_commit(api, monkeypatch
     assert runtime.db.count("local") == previous + 1 and journal.counts() == (0, 0)
 
 
-def test_history_sees_only_committed_groups_and_full_retry_fills_the_gap(api, event, monkeypatch):
+def test_history_sees_only_committed_groups_and_full_retry_fills_the_gap(
+    paused_api, event, monkeypatch
+):
     """Stop the second admission while another client reads the first group."""
-    api.post("/api/v1/simulator/pause").raise_for_status()
+    api = paused_api
     runtime = api.app.state.runtime
     runtime.db.register(
         "local",

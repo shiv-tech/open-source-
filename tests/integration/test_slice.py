@@ -28,9 +28,9 @@ def test_restart(tmp_path):
         assert client.get("/api/v1/measurements?limit=1000").json()[0] != first
 
 
-def test_api_and_live_delivery(api, event):
+def test_api_and_live_delivery(paused_api, event):
+    api = paused_api
     base = "/api/v1"
-    assert api.post(base + "/simulator/pause").json()["state"] == "paused"
     assert len(api.get(base + "/devices").json()) == 4
     assert len(api.get(base + "/sensors?device_id=motor-01").json()) == 4
     assert api.get(base + "/sensors/motor-temp").json()["unit"] == "°C"
@@ -167,11 +167,11 @@ def test_sync_sdk(tmp_path):
         Database("unknown://")
 
 
-def test_registration_pagination_and_rejected_batch_do_not_fill_journal(api):
+def test_registration_pagination_and_rejected_batch_do_not_fill_journal(paused_api):
     import json
 
+    api = paused_api
     root = "/api/v1"
-    api.post(root + "/simulator/stop").raise_for_status()
     for resource in ("/devices", "/sensors?device_id=motor-01"):
         all_rows = api.get(root + resource).json()
         separator = "&" if "?" in resource else "?"

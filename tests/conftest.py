@@ -1,3 +1,4 @@
+import asyncio
 import os
 
 import pytest
@@ -24,6 +25,20 @@ def api(tmp_path):
         create_app(Settings(home=tmp_path, demo=True)), base_url="http://127.0.0.1"
     ) as client:
         yield client
+
+
+@pytest.fixture
+def paused_api(api):
+    """Wait for any tick already submitted before measuring demo database deltas."""
+    state = api.post("/api/v1/simulator/pause").raise_for_status().json()
+    assert state["state"] == "paused"
+
+    async def drain():
+        async with asyncio.timeout(10):
+            await api.app.state.runtime.ingest.queue.join()
+
+    api.portal.call(drain)
+    return api
 
 
 @pytest.fixture

@@ -125,8 +125,8 @@ def test_scipy_reference():
     assert s.rms((np.array(decimated) - low[::4])[30:-30]) < 0.005
 
 
-def test_analysis_api(api):
-    api.post("/api/v1/simulator/pause")
+def test_analysis_api(paused_api):
+    api = paused_api
     for method in ["mean", "median", "ema", "kalman", "low_pass", "high_pass", "normalize"]:
         response = api.get("/api/v1/signals/motor-temp", params={"method": method})
         assert response.status_code == 200, response.text

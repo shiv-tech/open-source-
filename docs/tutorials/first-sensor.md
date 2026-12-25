@@ -8,7 +8,7 @@ make dashboard
 uv run sensorflow demo
 ```
 
-Visit [the local dashboard](http://127.0.0.1:8765/). Open **Motor temperature**, inspect the trace, then open **Simulator** and pause or resume. **Reset** starts the signal clock again while keeping stored measurements. **Stop** turns off the generator. The web server continues to run. Use Ctrl-C in the terminal to stop it.
+Visit [the local dashboard](http://127.0.0.1:8765/). Open **Motor temperature**, inspect the trace, then open **Simulator** and pause or resume. **Reset** starts the signal clock again while keeping stored measurements. **Stop** turns off the generator. After a pause or stop, you may see one last update from readings that were already in the ingestion queue. The web server continues to run. Use Ctrl-C in the terminal to stop it.
 
 The first motor run generates 60 seconds of history from the scenario. Vibration begins to rise after 65 seconds of signal time and temperature after 68 seconds. This is a deliberately synthetic example. Read the last five measurements and restart the process to verify persistence.
 

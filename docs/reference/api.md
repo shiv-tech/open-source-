@@ -95,7 +95,7 @@ An API key cannot administer keys. It inherits the user's organization and permi
 | `/maintenance/{id}` | GET an advisory upper-bound projection with `upper_limit`. A non-rising trend can return null. |
 | `/alert-rules`, `/alert-rules/{id}/enabled` | GET or POST rules. POST `?enabled=false` to disable a rule. |
 | `/alerts`, `/alerts/{id}/acknowledge`, `/alerts/{id}/resolve` | GET filtered episodes or POST an operator transition. |
-| `/simulator`, `/simulator/{action}` | GET state. POST `start`, `pause`, `resume`, `reset` or `stop`. Only virtual sources are affected. |
+| `/simulator`, `/simulator/{action}` | GET state. POST `start`, `pause`, `resume`, `reset` or `stop`. Only virtual sources are affected. Pausing stops the simulation clock. A batch already submitted may still commit and appear in history or the live stream after the pause response. |
 | `/export`, `/replay` | GET an archive or POST trusted UTF-8 bytes with `?format=csv`, `json` or `jsonl`. No filenames, URLs or compressed uploads. |
 | `/system/metrics` | GET current workspace statistics. The process-wide Prometheus endpoint is at absolute path `/metrics`. |
 

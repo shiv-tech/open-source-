@@ -126,8 +126,8 @@ def test_history_and_restrictions(db, event, monkeypatch):
         ml.dependencies()
 
 
-def test_model_endpoints(api):
-    api.post("/api/v1/simulator/pause")
+def test_model_endpoints(paused_api):
+    api = paused_api
     resp = api.post(
         "/api/v1/models/train", json={"sensor_id": "motor-temp", "algorithm": "persistence"}
     )

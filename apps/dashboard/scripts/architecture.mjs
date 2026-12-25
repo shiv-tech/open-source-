@@ -187,7 +187,7 @@ try {
           if (row.Sensors === 10000 && row.Hz === 0.1) {
             await expect(page.locator("#mixed")).toBeVisible();
             await expect(page.locator("#mixedDetail")).toContainText(
-              cursorLateness.join(", "),
+              new Intl.ListFormat("en-US").format(cursorLateness.map(String)),
             );
             await expect(page.locator("#mixedDetail")).toContainText(
               "60,000 timed events",

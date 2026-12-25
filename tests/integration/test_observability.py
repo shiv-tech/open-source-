@@ -9,8 +9,8 @@ from sensorflow.api import create_app
 from sensorflow.core import Settings
 
 
-def test_metrics_account_for_storage_and_streams(api):
-    api.post("/api/v1/simulator/pause")
+def test_metrics_account_for_storage_and_streams(paused_api):
+    api = paused_api
     assert api.post("/api/v1/measurements", json={"value": 2}).status_code == 422
     with api.websocket_connect("ws://127.0.0.1/ws/measurements"):
         summary = api.get("/api/v1/system/metrics").json()

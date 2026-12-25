@@ -14,8 +14,8 @@ from sensorflow.storage.export import encode, safe_cell, selection
 
 
 @pytest.mark.parametrize("fmt", ["csv", "json"])
-def test_live_export_and_replay(api, fmt):
-    api.post("/api/v1/simulator/pause")
+def test_live_export_and_replay(paused_api, fmt):
+    api = paused_api
     resp = api.get(f"/api/v1/export?format={fmt}&sensor_id=motor-temp&limit=7")
     assert resp.status_code == 200
     assert resp.headers["X-Row-Count"] == "7"

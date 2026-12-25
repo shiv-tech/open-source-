@@ -387,6 +387,15 @@
       .observed .brow {
         color: #275581;
       }
+      #mixed {
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 1px solid #c9ddea;
+      }
+      #mixed .brow {
+        display: block;
+        margin-bottom: 6px;
+      }
       .observed .track {
         background: #d6e1eb;
         margin-top: 14px;
@@ -2170,6 +2179,14 @@ uv run --no-sync pytest -q --infrastructure --performance tests/unit/test_archit
 <li><code>npm --prefix tools/diagrams run render</code> and <code>make diagrams</code> verified the 13 offline diagrams. The benchmark checks regenerated the primary, follow-up, reader, mixed PostgreSQL and source-schedule summaries. Tests modified temporary copies and verified rejection of a changed detector output, an inconsistent response digest, a repeated run, an impossible visible prefix and an unreconciled schedule. The tests also compare the published schedule and mixed-workload tables with the raw evidence.</li>
 <li><code>scripts/check_chart.py --schema</code> with the pinned ServiceMonitor CRD validated 14 default and 16 configured resources, single-replica and mixed configurations and invalid values. Helm 3.20.2 checked Kubernetes 1.35 schemas. Terraform 1.14.7 formatting, initialization with backend disabled and validation with Helm provider 3.3.0 passed. Actionlint 1.7.9 passed. No infrastructure was applied.</li>
 </ul>
+<h2 id="evidence--cross-version-verification">Cross-version verification</h2>
+<p>With the mixed workload tests at <code>d31e8b6</code>, <code>make full-test</code> passed <strong>289 tests in 551.24 seconds</strong> with <strong>96.73% combined coverage</strong> on CPython 3.12.14. The dashboard build and checks passed 7 Vitest and 17 Chromium cases, including the large registry traversal.</p>
+<p>The subsequent 3.13.5 run with all runtime extras exposed a race in the page-quota test. The API correctly returned 503 and the journal was empty, yet the database had grown from 732 to 744 rows. The same failure reproduced in isolation. A simulator tick containing 12 readings had entered ingestion before the pause response. The fixture now waits on the application loop for queued work before recording its baseline. A separate regression deliberately holds a simulated tick in the journal, pauses, releases the destination and verifies exactly 24 committed IDs across two ticks. The original quota assertions remain. Both tests passed five consecutive paired runs on CPython 3.13.5 with SQLite 3.46.1.</p>
+<p>A later Compose run exhausted the host disk while the VFS driver copied a container layer. Four tests in the overlapping Python follow-up could not create temporary directories. After clearing temporary SensorFlow build layers, the lab ran separately and passed TLS, authentication, authorization, PostgreSQL registry paging and literal search over HTTPS, live MQTT readings, restart and session persistence, Prometheus scraping and all eight Grafana panels. The project network and volumes were removed. The affected Python run was expanded to 90 tests and passed in 37.28 seconds.</p>
+<h2 id="evidence--clean-checkout-rehearsal">Clean-checkout rehearsal</h2>
+<p>A separate clone of <a href="https://github.com/shiv-tech/open-source-/commit/d31e8b61d1d14df943c4374c62209586304c809b"><code>d31e8b6</code></a> had the same product source tree. <code>make install check</code> with CPython 3.12.14 passed 253 tests with 29 skips in 69.22 seconds. This configuration omits optional packages and opt-in tests. It is distinct from the infrastructure and performance gate.</p>
+<p>With Node 24, Chromium and <code>make install-all</code>, <code>make package verify-package inventory</code> built the source archive and wheel, passed Twine 7.0.0 strict checks and verified the contents. A fresh environment contained 35 compatible packages including SensorFlow. The installed dashboard displayed live data and the configured alert. The seeded simulation crossed the 4.5 mm/s vibration limit at 4.567 mm/s. Shutdown, replay and restart preserved 984 rows. A separately installed dew point plugin stored three observations. The inventory checks found 35 Python and 12 dashboard components in connected dependency graphs. These are local, unpublished artifacts.</p>
+<p>The managed Chromium environment rejected direct <code>file://</code> navigation. For a separate check, a loopback server returned only the generated HTML. With the browser switched offline after loading, the mixed scenario, chapter links and back navigation worked. Print mode exposed all 11 chapters and six diagrams. The <a href="https://github.com/shiv-tech/open-source-/blob/sensorflow/initial-platform/docs/development/testing.md#browser-and-component-tests">browser guide</a> includes the local HTTP method. Direct file opening on that managed browser remains unverified.</p>
 <h2 id="evidence--external-evidence-still-required">External evidence still required</h2>
 <p>The test database and message brokers run on one local host. The cluster templates have no observed production drain, zone failure, storage reattachment, high-availability failover, field-hardware or provider-delivery evidence. No public package was released, deployment triggered or notification sent. These checks do not stand in for a hosted CI run or site acceptance. Follow the <a href="#review--prioritized-engineering-plan">engineering gates</a>.</p></article>
 <article id="replay"><h1 id="replay--adr-5-fence-local-recovery-and-notification-attempts">ADR 5 · Fence local recovery and notification attempts</h1>
@@ -2326,7 +2343,7 @@ uv run --no-sync pytest -q --infrastructure --performance tests/unit/test_archit
           <a href="#tests--paced-fleet-schedules">Test conditions</a>
         </p>
         <p class="footnote" id="mixed" hidden>
-          <b>With concurrent PostgreSQL reads</b>
+          <b class="brow">Measured · PostgreSQL · Concurrent reads</b>
           <span id="mixedDetail"></span>
           <a href="#tests--reads-during-postgresql-writes"
             >Compare all three methods</a
@@ -2430,15 +2447,15 @@ uv run --no-sync pytest -q --infrastructure --performance tests/unit/test_archit
         const matched = row.Sensors === mixed.sensors && row.Hz === mixed.hz;
         find("mixed").hidden = !matched;
         find("mixedDetail").textContent = matched
-          ? "A separate API test used " +
+          ? "With cursor paging and " +
             mixed.clients +
-            " concurrent reads and cursor paging. Each run stored " +
+            " concurrent reads per group, each API run stored " +
             format(mixed.events) +
-            " timed events. Of " +
+            " timed events. Out of " +
             mixed.ticks +
-            " one-second groups, the counts finishing late were " +
-            mixed.late.join(", ") +
-            " across the three runs."
+            " groups per run, " +
+            new Intl.ListFormat("en-US").format(mixed.late.map(String)) +
+            " missed the one-second deadline, respectively."
           : "";
         const drain = row["Drain s"];
         find("backlog").textContent =
