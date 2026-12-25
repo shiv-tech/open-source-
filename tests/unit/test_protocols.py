@@ -132,3 +132,127 @@ async def test_replay_accepted_formats(tmp_path, event):
     other.touch()
     with pytest.raises(ValueError):
         list(read_events(other))
+
+
+class CountingReader(Reader):
+    def __init__(self, cfg):
+        super().__init__(cfg)
+        self.opened = self.closed = 0
+        self.close_fails = False
+
+    async def connect(self):
+        self.opened += 1
+
+    async def receive(self):
+        return 17.0
+
+    async def close(self):
+        self.closed += 1
+        if self.close_fails:
+            raise OSError("sensitive driver details")
+
+
+async def test_one_reader_cannot_lose_its_handle_to_a_second_iterator():
+    source = CountingReader(config())
+    async with aclosing(source.events()) as first, aclosing(source.events()) as second:
+        assert (await anext(first)).value == 17
+        with pytest.raises(RuntimeError, match="already"):
+            await anext(second)
+        assert (await anext(first)).sequence_number == 1
+        assert source.ready.is_set() and source.opened == 1 and source.closed == 0
+    async with aclosing(source.events()) as later:
+        assert (await anext(later)).sequence_number == 2
+    assert source.opened == source.closed == 2
+
+
+async def test_driver_close_failure_is_visible_and_redacted(caplog):
+    source = CountingReader(config())
+    source.close_fails = True
+    async with aclosing(source.events()) as stream:
+        await anext(stream)
+    assert not source.ready.is_set() and not source.health.connected
+    assert source.health.close_failures == 1
+    assert "source cleanup failed" in caplog.text
+    assert "sensitive driver details" not in caplog.text
+
+
+@pytest.mark.parametrize("suffix", ["csv", "jsonl", "json"])
+async def test_replay_validates_a_bad_tail_before_emitting(tmp_path, event, suffix):
+    path = tmp_path / f"history.{suffix}"
+    line = event.model_dump_json()
+    if suffix == "csv":
+        import csv
+
+        with path.open("w", newline="") as out:
+            writer = csv.writer(out)
+            writer.writerow(["raw_event"])
+            writer.writerows([[line]] * 150)
+            writer.writerow(["bad"])
+    elif suffix == "jsonl":
+        path.write_text((line + "\n") * 150 + "oops")
+    else:
+        path.write_text("[" + (line + ",") * 150 + "]")
+    async with aclosing(Replay(path).events()) as records:
+        with pytest.raises(ValueError, match="invalid event archive"):
+            await anext(records)
+
+
+@pytest.mark.parametrize("chunk", [1, 3, 16, 63, 65536])
+def test_json_array_entries_may_span_arbitrary_text_chunks(tmp_path, event, chunk, monkeypatch):
+    from sensorflow.protocols import replay
+
+    monkeypatch.setattr(replay, "READ_SIZE", chunk)
+    first = event.model_copy(update={"metadata": {"note": 'Δ ] , [ " } \n 🌡'}})
+    path = tmp_path / "input.json"
+    payload = [
+        first.model_dump(mode="json"),
+        {"raw": event.model_dump(mode="json"), "extra": [7, 8]},
+    ]
+    path.write_text(
+        " \t" + json.dumps(payload, indent=2, ensure_ascii=False) + "\r\n", encoding="utf-8-sig"
+    )
+    assert list(read_events(path)) == [first, event]
+    path.write_text(" \n[ \t\n ] \n")
+    assert list(read_events(path)) == []
+
+
+@pytest.mark.parametrize(
+    "syntax",
+    ["", "[", "[{", "[%s", "[%s,]", "[,%s]", "[%s]true", "[%s][%s]", "[%s %s]", "[\u00a0%s]"],
+)
+def test_invalid_json_array_boundaries_are_rejected(tmp_path, event, syntax):
+    path = tmp_path / "input.json"
+    path.write_text(syntax.replace("%s", event.model_dump_json()))
+    with pytest.raises(ValueError, match="invalid event archive"):
+        list(read_events(path))
+
+
+async def test_snapshot_closes_on_early_exit_and_survives_source_changes(
+    tmp_path, event, monkeypatch
+):
+    from sensorflow.protocols import replay
+
+    path = tmp_path / "input.jsonl"
+    path.write_text((event.model_dump_json() + "\n") * 300)
+    files = []
+    new_file = replay.SpooledTemporaryFile
+
+    def observe(**options):
+        handle = new_file(**options)
+        files.append(handle)
+        return handle
+
+    monkeypatch.setattr(replay, "SPOOL_LIMIT", 1)
+    monkeypatch.setattr(replay, "SpooledTemporaryFile", observe)
+    async with aclosing(Replay(path).events()) as records:
+        assert await anext(records) == event
+        path.write_text("changed")
+        for _ in range(130):
+            assert await anext(records) == event
+    assert files and all(f.closed for f in files)
+    async with aclosing(Replay(path).events()) as records:
+        with pytest.raises(ValueError, match="invalid event archive"):
+            await anext(records)
+    assert len(files) == 2 and all(f.closed for f in files)
+    with pytest.raises(ValueError, match="positive"):
+        next(replay.validated_batches(path, 0))

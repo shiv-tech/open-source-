@@ -105,3 +105,61 @@ def test_cli_archives_and_retention(tmp_path, monkeypatch):
     assert "Expired 48" in run("retention", now, "--confirm")
     assert "Added 48" in run("replay", path)
     assert runner.invoke(cli, ["export", "--start", "2026-01-01", "-o", path + "x"]).exit_code != 0
+
+
+def test_archive_upload_stops_after_one_record_over_the_limit(tmp_path, event, monkeypatch):
+    from sensorflow.api import data
+
+    closed = []
+
+    def records(_path):
+        try:
+            for _ in range(5001):
+                yield event
+            pytest.fail("the archive limit was already exceeded")
+        finally:
+            closed.append(True)
+
+    monkeypatch.setattr(data, "read_events", records)
+    with pytest.raises(ValueError, match="5000"):
+        data.parse_archive(bytearray(), "jsonl", tmp_path)
+    assert closed == [True] and not list(tmp_path.iterdir())
+
+
+def test_failed_archive_export_and_summary_release_the_selection(db, event, monkeypatch):
+    from types import SimpleNamespace
+
+    from sensorflow.api import data
+    from sensorflow.core import Settings
+
+    db.commit("local", [event], Settings())
+    ctx = SimpleNamespace(runtime=SimpleNamespace(db=db), org="local")
+    rows = []
+
+    def fail(selection, *_args):
+        rows.append(selection)
+        assert next(selection).raw == event
+        raise OSError("destination failed")
+
+    monkeypatch.setattr(data, "encode", fail)
+    monkeypatch.setattr(data, "summarize", fail)
+    for call in [lambda: data.export(ctx, io.BytesIO()), lambda: data.analytics(ctx)]:
+        with pytest.raises(OSError, match="destination failed"):
+            call()
+        assert db.engine.pool.checkedout() == 0
+        assert next(rows[-1], None) is None
+
+
+@pytest.mark.parametrize("fmt", ["csv", "json", "parquet"])
+def test_empty_archive_keeps_the_caller_owned_file_open(fmt):
+    if fmt == "parquet":
+        pq = pytest.importorskip("pyarrow.parquet")
+    buffer = io.BytesIO()
+    assert encode([], buffer, fmt) == 0 and not buffer.closed
+    if fmt == "parquet":
+        buffer.seek(0)
+        assert pq.read_table(buffer).num_rows == 0
+    elif fmt == "json":
+        assert buffer.getvalue() == b"[]\n"
+    else:
+        assert list(csv.DictReader(io.StringIO(buffer.getvalue().decode()))) == []

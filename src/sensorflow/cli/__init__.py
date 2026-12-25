@@ -4,8 +4,9 @@ import json
 import platform
 import sqlite3
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from datetime import datetime
+from itertools import chain
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -277,11 +278,13 @@ def export_data(
         rows = selection(
             db, "local", sensor_id=sensor_id, start=parse(start), end=parse(end), limit=limit
         )
-        with output.open("xb") as stream:
+        with closing(rows):
+            stream = output.open("xb")
             try:
-                count = encode(rows, stream, format, compress)
-            except Exception:
-                stream.close()
+                with stream:
+                    count = encode(rows, stream, format, compress)
+            except BaseException:
+                # Exclusive creation succeeded. Remove incomplete data even on Ctrl-C.
                 output.unlink(missing_ok=True)
                 raise
     typer.echo(f"Exported {count} readings to {output}.")
@@ -292,15 +295,18 @@ def replay(
     file: Annotated[Path, typer.Argument(exists=True, dir_okay=False)], demo: DemoOption = False
 ) -> None:
     """Replay a trusted local archive into an already registered sensor."""
-    from sensorflow.protocols.replay import read_events
+    from sensorflow.protocols.replay import validated_batches
 
     settings = Settings(demo=demo)
-    events = list(read_events(file))
-    saved = 0
-    with database(demo) as db:
-        for i in range(0, len(events), settings.batch_size):
-            saved += len(db.commit("local", events[i : i + settings.batch_size], settings).readings)
-    typer.echo(f"Added {saved} readings from {len(events)} events.")
+    saved = total = 0
+    with closing(validated_batches(file, settings.batch_size)) as batches:
+        # Validate the entire archive before initializing a destination.
+        if first := next(batches, None):
+            with database(demo) as db:
+                for batch in chain((first,), batches):
+                    saved += len(db.commit("local", batch, settings).readings)
+                    total += len(batch)
+    typer.echo(f"Added {saved} readings from {total} events.")
 
 
 @cli.command()

@@ -121,3 +121,27 @@ def test_cli_entry_points_use_loopback_and_separate_auth(commands, monkeypatch):
     for _, params in calls:
         assert params["host"] == "127.0.0.1" and params["port"] == 8765
         assert not params["proxy_headers"] and not params["access_log"]
+
+
+def test_malformed_archive_tail_does_not_open_or_initialize_the_database(commands, event):
+    path = Path("broken.jsonl")
+    path.write_text((event.model_dump_json() + "\n") * 300 + "bad")
+    result = commands("replay", str(path), status=1)
+    assert "invalid event archive" in str(result.exception)
+    assert not Path("workspace").exists()
+
+
+def test_interrupted_export_removes_only_its_new_file(commands, monkeypatch):
+    from sensorflow.storage import export
+
+    def interrupted(_rows, output, *_):
+        output.write(b"incomplete")
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(export, "encode", interrupted)
+    destination = Path("interrupted.json")
+    commands("export", "--format", "json", "-o", str(destination), status=130)
+    assert not destination.exists()
+    destination.write_bytes(b"original")
+    commands("export", "--format", "json", "-o", str(destination), status=1)
+    assert destination.read_bytes() == b"original"

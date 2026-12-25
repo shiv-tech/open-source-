@@ -3,6 +3,8 @@
 import asyncio
 import csv
 from collections.abc import Iterator
+from contextlib import closing
+from itertools import islice
 from pathlib import Path
 from tempfile import SpooledTemporaryFile, TemporaryDirectory
 from typing import Annotated, BinaryIO, Literal, cast
@@ -42,10 +44,11 @@ def analytics(
     seconds: Annotated[int, Query(ge=1, le=86400)] = 60,
     limit: Annotated[int, Query(ge=1, le=50000)] = 10000,
 ) -> Summary:
-    return summarize(
-        selection(ctx.runtime.db, ctx.org, sensor_id=sensor_id, start=start, end=end, limit=limit),
-        seconds,
+    rows = selection(
+        ctx.runtime.db, ctx.org, sensor_id=sensor_id, start=start, end=end, limit=limit
     )
+    with closing(rows):
+        return summarize(rows, seconds)
 
 
 def export_buffer(ctx: Current) -> Iterator[BinaryIO]:
@@ -85,7 +88,8 @@ def export(
     rows = selection(
         ctx.runtime.db, ctx.org, sensor_id=sensor_id, start=start, end=end, limit=limit
     )
-    count = encode(rows, buffer, format, compress)
+    with closing(rows):
+        count = encode(rows, buffer, format, compress)
     buffer.seek(0)
     name = f"measurements.{format}" + (".gz" if compress else "")
     return StreamingResponse(
@@ -102,7 +106,8 @@ def parse_archive(data: bytearray, fmt: str, home: Path) -> list[SensorEvent]:
     with TemporaryDirectory(dir=home) as tmp:
         file = Path(tmp) / ("upload." + fmt)
         file.write_bytes(data)
-        events = list(read_events(file))
+        with closing(read_events(file)) as records:
+            events = list(islice(records, 5001))
         if not 1 <= len(events) <= 5000:
             raise ValueError("upload between 1 and 5000 events")
         return events

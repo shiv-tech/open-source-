@@ -35,6 +35,7 @@ class MqttReader(Reader):
     async def close(self) -> None:
         if self.client is not None:
             client, self.client = self.client, None
+            self.messages = None
             await client.__aexit__(None, None, None)
 
 
@@ -66,8 +67,8 @@ class ModbusReader(Reader):
 
     async def close(self) -> None:
         if self.client is not None:
-            self.client.close()
-            self.client = None
+            client, self.client = self.client, None
+            client.close()
 
 
 class OpcUaReader(Reader):
@@ -89,6 +90,7 @@ class OpcUaReader(Reader):
     async def close(self) -> None:
         if self.client is not None:
             client, self.client = self.client, None
+            self.node = None
             await client.disconnect()
 
 
@@ -112,6 +114,7 @@ class SerialReader(Reader):
     async def close(self) -> None:
         if self.writer is not None:
             writer, self.writer = self.writer, None
+            self.reader = None
             writer.close()
             await writer.wait_closed()
 
@@ -138,9 +141,9 @@ class HttpReader(Reader):
             return data
 
     async def close(self) -> None:
-        if self.client:
-            await self.client.aclose()
-            self.client = None
+        if self.client is not None:
+            client, self.client = self.client, None
+            await client.aclose()
 
 
 class SocketReader(Reader):
@@ -161,6 +164,6 @@ class SocketReader(Reader):
         return await self.client.recv()
 
     async def close(self) -> None:
-        if self.client:
-            await self.client.close()
-            self.client = None
+        if self.client is not None:
+            client, self.client = self.client, None
+            await client.close()

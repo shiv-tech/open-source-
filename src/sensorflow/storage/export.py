@@ -2,8 +2,7 @@
 
 import csv
 import gzip
-import io
-from collections.abc import Iterable, Iterator
+from collections.abc import Generator, Iterable
 from datetime import datetime
 from importlib import import_module
 from itertools import batched
@@ -42,7 +41,7 @@ def selection(
     start: datetime | None = None,
     end: datetime | None = None,
     limit: int = 100_000,
-) -> Iterator[Reading]:
+) -> Generator[Reading]:
     if limit < 1 or (start and end and start >= end):
         raise ValueError("use a positive limit and increasing time range")
     m = measurements.c
@@ -88,50 +87,69 @@ def safe_cell(value: object) -> object:
     return value
 
 
+class _Utf8Writer:
+    """Pass each complete CSV record through to the caller-owned binary stream."""
+
+    def __init__(self, output: BinaryIO) -> None:
+        self.output = output
+
+    def write(self, text: str) -> int:
+        return self.output.write(text.encode())
+
+
+def _csv(rows: Iterable[Reading], output: BinaryIO) -> int:
+    writer = csv.writer(_Utf8Writer(output))
+    writer.writerow(COLUMNS)
+    count = 0
+    for row in rows:
+        item = flat(row)
+        writer.writerow(safe_cell(item[c]) for c in COLUMNS)
+        count += 1
+    return count
+
+
+def _json(rows: Iterable[Reading], output: BinaryIO) -> int:
+    output.write(b"[")
+    count = 0
+    for count, row in enumerate(rows, 1):
+        if count > 1:
+            output.write(b",\n")
+        output.write(row.model_dump_json().encode())
+    output.write(b"]\n")
+    return count
+
+
+def _parquet(rows: Iterable[Reading], output: BinaryIO) -> int:
+    count = 0
+    try:
+        pa = import_module("pyarrow")
+        pq = import_module("pyarrow.parquet")
+    except ImportError as exc:
+        raise ValueError("install the parquet extra with uv sync --extra parquet") from exc
+    formats = {
+        "value": pa.float64(),
+        "timestamp": pa.timestamp("us", tz="UTC"),
+        "late": pa.bool_(),
+        "sequence_number": pa.int64(),
+    }
+    schema = pa.schema([(k, formats.get(k, pa.string())) for k in COLUMNS])
+    with pq.ParquetWriter(output, schema, compression="zstd") as writer:
+        for batch in batched(rows, 1024):
+            writer.write_table(pa.Table.from_pylist([flat(r) for r in batch], schema=schema))
+            count += len(batch)
+    return count
+
+
 def encode(rows: Iterable[Reading], output: BinaryIO, fmt: Format, compress: bool = False) -> int:
     if compress:
         if fmt == "parquet":
             raise ValueError("Parquet already uses Zstandard compression")
         with gzip.GzipFile(fileobj=output, mode="wb", mtime=0) as gz:
             return encode(rows, cast(BinaryIO, gz), fmt)
-    count = 0
     if fmt == "csv":
-        line = io.StringIO(newline="")
-        writer = csv.writer(line)
-        writer.writerow(COLUMNS)
-        for row in rows:
-            item = flat(row)
-            writer.writerow(safe_cell(item[c]) for c in COLUMNS)
-            output.write(line.getvalue().encode())
-            line.seek(0)
-            line.truncate()
-            count += 1
-        output.write(line.getvalue().encode())
-    elif fmt == "json":
-        output.write(b"[")
-        for row in rows:
-            if count:
-                output.write(b",\n")
-            output.write(row.model_dump_json().encode())
-            count += 1
-        output.write(b"]\n")
-    elif fmt == "parquet":
-        try:
-            pa = import_module("pyarrow")
-            pq = import_module("pyarrow.parquet")
-        except ImportError as exc:
-            raise ValueError("install the parquet extra with uv sync --extra parquet") from exc
-        formats = {
-            "value": pa.float64(),
-            "timestamp": pa.timestamp("us", tz="UTC"),
-            "late": pa.bool_(),
-            "sequence_number": pa.int64(),
-        }
-        schema = pa.schema([(k, formats.get(k, pa.string())) for k in COLUMNS])
-        with pq.ParquetWriter(output, schema, compression="zstd") as writer:
-            for batch in batched(rows, 1024):
-                writer.write_table(pa.Table.from_pylist([flat(r) for r in batch], schema=schema))
-                count += len(batch)
-    else:
-        raise ValueError("unsupported format")
-    return count
+        return _csv(rows, output)
+    if fmt == "json":
+        return _json(rows, output)
+    if fmt == "parquet":
+        return _parquet(rows, output)
+    raise ValueError("unsupported format")

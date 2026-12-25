@@ -7,7 +7,7 @@ import math
 import random
 from abc import ABC, abstractmethod
 from collections.abc import AsyncGenerator
-from contextlib import suppress
+from contextlib import aclosing
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Literal, Self
@@ -44,40 +44,46 @@ class SourceConfig(Contract):
     username: str | None = None
     password: SecretStr | None = None
 
+    def _check_serial(self) -> None:
+        if "://" in self.endpoint or not (
+            self.endpoint.startswith("/dev/")
+            or (self.endpoint.startswith("COM") and self.endpoint[3:].isdigit())
+        ):
+            raise ValueError("use an explicit local serial port")
+        if ".." in self.endpoint:
+            raise ValueError("invalid serial path")
+
+    def _check_network(self) -> None:
+        parsed = urlsplit(self.endpoint)
+        schemes = {
+            "mqtt": ("mqtt", "mqtts"),
+            "http": ("http", "https"),
+            "websocket": ("ws", "wss"),
+            "opcua": ("opc.tcp",),
+            "modbus_tcp": ("tcp",),
+        }
+        if (
+            parsed.scheme not in schemes[self.protocol]
+            or not parsed.hostname
+            or parsed.username is not None
+            or parsed.fragment
+        ):
+            raise ValueError("supply an explicit endpoint without embedded credentials")
+        if self.protocol in {"mqtt", "modbus_tcp"} and (
+            parsed.path not in {"", "/"} or parsed.query
+        ):
+            raise ValueError("use a single hostname and port")
+        if parsed.port == 0 or parsed.netloc.endswith(":"):
+            raise ValueError("invalid port")
+
     @model_validator(mode="after")
     def check_target(self) -> Self:
         if self.device.id != self.sensor.device_id:
             raise ValueError("sensor and configured device must match")
         if self.protocol in ("serial", "modbus_rtu"):
-            if "://" in self.endpoint or not (
-                self.endpoint.startswith("/dev/")
-                or (self.endpoint.startswith("COM") and self.endpoint[3:].isdigit())
-            ):
-                raise ValueError("use an explicit local serial port")
-            if ".." in self.endpoint:
-                raise ValueError("invalid serial path")
+            self._check_serial()
         else:
-            parsed = urlsplit(self.endpoint)
-            schemes = {
-                "mqtt": ("mqtt", "mqtts"),
-                "http": ("http", "https"),
-                "websocket": ("ws", "wss"),
-                "opcua": ("opc.tcp",),
-                "modbus_tcp": ("tcp",),
-            }
-            if (
-                parsed.scheme not in schemes[self.protocol]
-                or not parsed.hostname
-                or parsed.username is not None
-                or parsed.fragment
-            ):
-                raise ValueError("supply an explicit endpoint without embedded credentials")
-            if self.protocol in {"mqtt", "modbus_tcp"} and (
-                parsed.path not in {"", "/"} or parsed.query
-            ):
-                raise ValueError("use a single hostname and port")
-            if parsed.port == 0:
-                raise ValueError("invalid port")
+            self._check_network()
         if self.protocol == "mqtt" and (not self.topic or any(c in self.topic for c in "+#")):
             raise ValueError("one explicit MQTT topic is required")
         if self.protocol == "opcua" and not self.node_id:
@@ -98,6 +104,7 @@ class ConnectionHealth:
     rejected: int = 0
     reconnects: int = 0
     failures: int = 0
+    close_failures: int = 0
     last_message: datetime | None = None
     last_error: str | None = None
 
@@ -159,6 +166,7 @@ class Reader(ABC):
         self.config = config
         self.health = ConnectionHealth()
         self.ready = asyncio.Event()
+        self._active = False
 
     @abstractmethod
     async def connect(self) -> None: ...
@@ -170,6 +178,32 @@ class Reader(ABC):
     async def close(self) -> None: ...
 
     async def events(self) -> AsyncGenerator[SensorEvent]:
+        if self._active:
+            raise RuntimeError("source already has a consumer")
+        self._active = True
+        try:
+            async with aclosing(self._read()) as stream:
+                async for item in stream:
+                    yield item
+        finally:
+            self._active = False
+
+    async def _disconnect(self) -> None:
+        self.health.connected = False
+        self.ready.clear()
+        try:
+            async with asyncio.timeout(self.config.timeout):
+                await self.close()
+        except Exception as exc:
+            # Drivers expose unrelated exception hierarchies. A cleanup error
+            # must not replace the read failure or stop a planned reconnect.
+            self.health.close_failures += 1
+            log.warning(
+                "source cleanup failed",
+                extra={"sensor_id": self.config.sensor.id, "reason": type(exc).__name__},
+            )
+
+    async def _read(self) -> AsyncGenerator[SensorEvent]:
         failures = 0
         cfg = self.config
         while True:
@@ -193,7 +227,7 @@ class Reader(ABC):
                         yield item
                     if self.polling:
                         await asyncio.sleep(cfg.sensor.interval)
-            except (ImportError, ModuleNotFoundError) as exc:
+            except ImportError as exc:
                 raise DriverUnavailable(
                     "install the protocols extra with uv sync --locked --extra protocols"
                 ) from exc
@@ -210,11 +244,7 @@ class Reader(ABC):
                         f"{cfg.protocol} retries exhausted for {cfg.sensor.id}"
                     ) from exc
             finally:
-                self.health.connected = False
-                self.ready.clear()
-                with suppress(Exception):
-                    async with asyncio.timeout(cfg.timeout):
-                        await self.close()
+                await self._disconnect()
             self.health.reconnects += 1
             ceiling = min(60.0, cfg.retry_delay * 2 ** min(failures - 1, 16))
             await asyncio.sleep(random.uniform(ceiling / 2, ceiling))
