@@ -13,9 +13,8 @@ from pydantic import AwareDatetime
 
 from sensorflow.analytics.aggregate import Summary, summarize
 from sensorflow.api.context import Current
-from sensorflow.api.routes import Receipt, validate_submission
+from sensorflow.api.routes import Receipt, submit_direct
 from sensorflow.domain import Identifier, SensorEvent
-from sensorflow.ingestion.journal import BufferFull
 from sensorflow.processing.pipeline import Pipeline
 from sensorflow.protocols.replay import read_events
 from sensorflow.storage.export import MIME, Format, encode, selection
@@ -123,15 +122,8 @@ async def replay(
         events = await asyncio.to_thread(parse_archive, data, format, ctx.runtime.settings.home)
     except (csv.Error, ValueError, TypeError, KeyError, RecursionError, OverflowError) as exc:
         raise HTTPException(422, "Invalid event archive") from exc
-    await validate_submission(ctx, events)
-    try:
-        result = await ctx.runtime.ingest.report(ctx.org, events)
-    except (BufferFull, asyncio.QueueFull) as exc:
-        raise HTTPException(503, "Buffer full. Retry with the same event IDs.") from exc
-    return Receipt(
-        stored=len(result.readings),
-        duplicates=result.duplicates,
-        quarantined=result.quarantined,
-        dropped=result.dropped,
-        buffered=result.buffered,
-    )
+    except OSError as exc:
+        raise HTTPException(
+            503, "Replay storage unavailable. Retry with the same event IDs."
+        ) from exc
+    return await submit_direct(ctx, events)

@@ -19,7 +19,6 @@ from sensorflow.domain import (
     SensorEvent,
     utcnow,
 )
-from sensorflow.ingestion.journal import BufferFull
 
 router = APIRouter(prefix="/api/v1")
 type Limit = Annotated[int, Query(ge=1, le=5000)]
@@ -124,10 +123,15 @@ async def ingest_batch(
     events = [
         e.model_copy(update={"received_at": received, "source_protocol": "http"}) for e in body
     ]
+    return await submit_direct(ctx, events)
+
+
+async def submit_direct(ctx: Current, events: list[SensorEvent]) -> Receipt:
+    """Share admission and receipt handling while preserving replay timestamps."""
     await validate_submission(ctx, events)
     try:
         result = await ctx.runtime.ingest.report(ctx.org, events)
-    except (asyncio.QueueFull, BufferFull) as exc:
+    except asyncio.QueueFull as exc:
         raise HTTPException(503, "Ingestion queue full. Retry with the same event IDs.") from exc
     return Receipt(
         stored=len(result.readings),

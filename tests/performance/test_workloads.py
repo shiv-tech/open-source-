@@ -20,7 +20,7 @@ def test_local_benchmarks(scenario):
     result = subprocess.run(
         [sys.executable, str(root / "benchmarks" / scenario[0]), *scenario[1:]],
         check=True,
-        capture_output=True,
+        stdout=subprocess.PIPE,
         text=True,
         timeout=120,
     )
@@ -44,7 +44,7 @@ def test_architecture_workloads():
     result = subprocess.run(
         [sys.executable, str(root / "benchmarks" / "architecture.py"), "--quick"],
         check=True,
-        capture_output=True,
+        stdout=subprocess.PIPE,
         text=True,
         timeout=120,
     )
@@ -68,7 +68,7 @@ def test_postgres_concurrency_benchmark():
     result = subprocess.run(
         [sys.executable, str(root / "benchmarks" / "postgres.py"), "--quick"],
         check=True,
-        capture_output=True,
+        stdout=subprocess.PIPE,
         text=True,
         timeout=120,
     )

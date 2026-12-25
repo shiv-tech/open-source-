@@ -34,6 +34,7 @@ from sensorflow.api.signals import router as signal_router
 from sensorflow.auth.service import audit
 from sensorflow.core import Settings
 from sensorflow.core.runtime import Runtime
+from sensorflow.ingestion.journal import JournalUnavailable
 
 WEB = Path(__file__).resolve().parents[1] / "web"
 
@@ -167,6 +168,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             runtime.metrics.recent[actor.org].rejected += 1
         item = exc.errors()[0]
         return error(request, 422, f"{'.'.join(map(str, item['loc']))} {item['msg']}")
+
+    @app.exception_handler(JournalUnavailable)
+    async def journal_error(request: Request, exc: JournalUnavailable) -> JSONResponse:
+        return error(request, 503, "Journal unavailable. Retry writes with the same event IDs.")
 
     @app.exception_handler(SQLAlchemyError)
     async def database_error(request: Request, exc: SQLAlchemyError) -> JSONResponse:

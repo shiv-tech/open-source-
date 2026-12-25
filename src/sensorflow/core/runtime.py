@@ -16,7 +16,7 @@ from sensorflow.auth.service import bootstrap
 from sensorflow.core import Settings
 from sensorflow.domain import Contract, SensorEvent, utcnow
 from sensorflow.ingestion import Hub, Ingestor
-from sensorflow.ingestion.journal import BufferFull
+from sensorflow.ingestion.journal import JournalUnavailable
 from sensorflow.messaging.kafka import Publisher
 from sensorflow.messaging.redis import Relay
 from sensorflow.observability import Telemetry
@@ -215,7 +215,7 @@ class SimulatorController:
                     pending = self.sim.advance(seconds)
                     try:
                         await self.ingest.submit(self.org, pending)
-                    except (asyncio.QueueFull, BufferFull) as exc:
+                    except (asyncio.QueueFull, JournalUnavailable) as exc:
                         self.last_error = type(exc).__name__
                     else:
                         pending = []
@@ -239,7 +239,7 @@ class SimulatorController:
                 pending = self.sim.advance(self.sim.next_time)
             try:
                 await self.ingest.submit(self.org, pending)
-            except (asyncio.QueueFull, BufferFull) as exc:
+            except (asyncio.QueueFull, JournalUnavailable) as exc:
                 # Retain IDs across partial submissions and slow the virtual clock.
                 self.last_error = type(exc).__name__
                 self.ingest.metrics.reconnects.inc()

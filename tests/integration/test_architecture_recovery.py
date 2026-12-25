@@ -227,3 +227,136 @@ def test_journal_recover_by_due_time_and_verify_payload(tmp_path, event):
     assert next_item.id == first.id
     journal.ack(next_item)
     assert journal.counts() == (1, 0)
+
+
+def test_journal_page_exhaustion_rolls_back_and_same_id_retry_succeeds(api, monkeypatch):
+    """Use SQLite's per-connection page quota instead of filling the host disk."""
+    from contextlib import contextmanager
+
+    api.post("/api/v1/simulator/pause").raise_for_status()
+    runtime = api.app.state.runtime
+    journal = runtime.ingest.journal
+    original = journal.connection
+    previous = runtime.db.count("local")
+    raw = api.get("/api/v1/measurements?sensor_id=motor-temp&limit=1").json()[0]["raw"]
+    metadata = {f"field{i}": "x" * 500 for i in range(24)}
+    batch = [{**raw, "event_id": str(uuid4()), "metadata": metadata} for _ in range(64)]
+    faults = []
+
+    @contextmanager
+    def capped():
+        with original() as conn:
+            pages = conn.execute("PRAGMA page_count").fetchone()[0]
+            assert conn.execute(f"PRAGMA max_page_count={pages}").fetchone()[0] == pages
+            try:
+                yield conn
+            except sqlite3.OperationalError as exc:
+                faults.append(exc.sqlite_errorcode)
+                raise
+
+    path = "/api/v1/measurements/batch"
+    with monkeypatch.context() as patch:
+        patch.setattr(journal, "connection", capped)
+        rejected = api.post(path, json=batch)
+    assert faults == [sqlite3.SQLITE_FULL]
+    assert rejected.status_code == 503
+    assert rejected.json()["error"]["request_id"] == rejected.headers["X-Request-ID"]
+    assert "same event IDs" in rejected.json()["error"]["message"]
+    assert journal.counts() == (0, 0) and runtime.db.count("local") == previous
+    with original() as conn:
+        assert conn.execute("SELECT events FROM occupancy").fetchone()[0] == 0
+    assert api.post(path, json=batch).json()["stored"] == len(batch)
+    assert api.post(path, json=batch).json()["duplicates"] == len(batch)
+    assert runtime.db.count("local") == previous + len(batch)
+    assert journal.counts() == (0, 0)
+
+
+def test_non_capacity_journal_error_is_not_reported_as_full(tmp_path):
+    journal = Journal(Settings(home=tmp_path))
+    journal.initialize()
+    with (
+        pytest.raises(sqlite3.OperationalError, match="no such table"),
+        journal.connection() as conn,
+    ):
+        conn.execute("SELECT * FROM missing_table")
+
+
+@pytest.mark.parametrize("replay", [False, True])
+def test_journal_writer_lock_returns_backpressure_then_recovers(api, monkeypatch, replay):
+    from contextlib import contextmanager
+
+    api.post("/api/v1/simulator/pause").raise_for_status()
+    runtime = api.app.state.runtime
+    journal = runtime.ingest.journal
+    original = journal.connection
+    previous = runtime.db.count("local")
+    raw = api.get("/api/v1/measurements?sensor_id=motor-temp&limit=1").json()[0]["raw"]
+    sample = {**raw, "event_id": str(uuid4())}
+    path = "/api/v1/replay?format=json" if replay else "/api/v1/measurements"
+    payload = [sample] if replay else sample
+
+    @contextmanager
+    def short_timeout():
+        with original() as conn:
+            conn.execute("PRAGMA busy_timeout=15")
+            yield conn
+
+    with original() as locked, monkeypatch.context() as patch:
+        locked.execute("BEGIN IMMEDIATE")
+        patch.setattr(journal, "connection", short_timeout)
+        rejected = api.post(path, json=payload)
+        assert (
+            rejected.status_code == 503 and "same event IDs" in rejected.json()["error"]["message"]
+        )
+    assert journal.counts() == (0, 0) and runtime.db.count("local") == previous
+    assert api.post(path, json=payload).json()["stored"] == 1
+    assert api.post(path, json=payload).json()["duplicates"] == 1
+    assert runtime.db.count("local") == previous + 1
+
+
+def test_replay_staging_storage_unavailable_is_retryable(api, monkeypatch):
+    import errno
+
+    from sensorflow.api import data
+
+    def no_space(*args, **kwargs):
+        raise OSError(errno.ENOSPC, "private storage path")
+
+    api.post("/api/v1/simulator/pause").raise_for_status()
+    runtime = api.app.state.runtime
+    previous = runtime.db.count("local")
+    path = "/api/v1/replay?format=json"
+    with monkeypatch.context() as patch:
+        patch.setattr(data, "TemporaryDirectory", no_space)
+        response = api.post(path, json=[])
+    assert response.status_code == 503
+    assert "private storage path" not in response.text
+    assert response.json()["error"]["request_id"] == response.headers["X-Request-ID"]
+    assert runtime.db.count("local") == previous
+    assert api.post(path, json=[]).status_code == 422
+
+
+def test_lost_journal_ack_is_retryable_after_destination_commit(api, monkeypatch):
+    """A failed cleanup is ambiguous to the sender. The receipt is authoritative."""
+    api.post("/api/v1/simulator/pause").raise_for_status()
+    runtime = api.app.state.runtime
+    journal = runtime.ingest.journal
+    previous = runtime.db.count("local")
+    raw = api.get("/api/v1/measurements?sensor_id=motor-temp&limit=1").json()[0]["raw"]
+    raw["event_id"] = str(uuid4())
+
+    def no_space(item):
+        raise BufferFull("delivery completed but journal cleanup failed")
+
+    path = "/api/v1/measurements"
+    with monkeypatch.context() as patch:
+        patch.setattr(journal, "ack", no_space)
+        assert api.post(path, json=raw).status_code == 503
+    assert runtime.db.count("local") == previous + 1 and journal.counts() == (1, 0)
+    assert api.post(path, json=raw).json()["duplicates"] == 1
+    with journal.connection() as conn:
+        conn.execute("UPDATE batches SET due=0")
+    until = time.monotonic() + 10
+    while journal.counts() != (0, 0) and time.monotonic() < until:
+        time.sleep(0.03)
+    assert runtime.db.count("local") == previous + 1 and journal.counts() == (0, 0)

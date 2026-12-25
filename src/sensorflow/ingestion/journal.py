@@ -16,8 +16,12 @@ from sensorflow.domain import SensorEvent
 _EVENT_LIST = TypeAdapter(list[SensorEvent])
 
 
-class BufferFull(Exception):
-    """The source must retry later with the same event IDs."""
+class JournalUnavailable(Exception):
+    """A source encountering backpressure should retry with the same event IDs."""
+
+
+class BufferFull(JournalUnavailable):
+    """The event budget or underlying journal storage is full."""
 
 
 class InvalidPayload(Exception):
@@ -47,9 +51,19 @@ class Journal:
 
     @contextmanager
     def connection(self) -> Iterator[sqlite3.Connection]:
-        with closing(sqlite3.connect(self.path, timeout=10)) as db, db:
-            db.execute("PRAGMA synchronous=FULL")
-            yield db
+        try:
+            with closing(sqlite3.connect(self.path, timeout=10)) as db, db:
+                db.execute("PRAGMA synchronous=FULL")
+                yield db
+        except sqlite3.OperationalError as exc:
+            # Translate capacity and contention only, after rollback. The low
+            # byte identifies the primary code even for extended BUSY errors.
+            code = getattr(exc, "sqlite_errorcode", 0) & 0xFF
+            if code == sqlite3.SQLITE_FULL:
+                raise BufferFull("journal storage is full") from exc
+            if code in {sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED}:
+                raise JournalUnavailable("journal lock unavailable") from exc
+            raise
 
     def initialize(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)

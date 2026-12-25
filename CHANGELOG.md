@@ -9,6 +9,7 @@ The first local development preview starts from the repository's naming placehol
 - [Review and plan](docs/architecture/review.md), reproducible [paired measurements](docs/architecture/measurements.md), SQLite fleet sweeps through 100,000 sensors, PostgreSQL concurrent replay, and a nine-workload capacity model.
 - Require stable IDs at journal and broker replay boundaries. Quarantine invalid entries, fence stale attempts and keep database retention on one snapshot.
 - Batch rule and registry writes, index due deadlines and sparse anomalies, preserve configured detector history, aggregate availability and correct burst-rate measurement.
+- Report retryable 503 for exhausted or busy journal storage and local replay staging failure. Keep the original event IDs across retries, including cases where SQL committed before cleanup failed.
 - Bound aggregate upload bytes, detect stopped maintenance tasks and isolate invalid rule state by tenant. Add workload disruption budgets and hostname spreading preferences.
 - **Upgrade** through revisions 0002 and 0003 with writers stopped. Verify the [backup, migration and rollback procedure](docs/architecture/database-design.md#upgrade-from-0001). Existing applications that omit broker event IDs must now supply stable UUIDs.
 
