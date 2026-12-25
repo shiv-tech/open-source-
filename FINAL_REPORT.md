@@ -113,6 +113,10 @@ Stop with Ctrl-C, keep `.sensorflow/demo.db` and launch again in the same direct
 
 ## 7. Tests, coverage and release checks
 
+**Architecture review** · With the current application code, `make full-test` passed **300 tests with no skips and 96.61% combined coverage** on CPython 3.12.14. The separate core runs on 3.12.14, 3.13.5 and 3.14.10 each passed 263 tests with 30 skips. With all extras, each passed 279 with 21 skips. The [verification ledger](docs/architecture/verification.md#verification-after-queue-tuning) explains the opt-in tests and differences in collection. These runs include the live measurement queue change.
+
+A [separate SQLite rehearsal](docs/architecture/verification.md#upgrade-rollback-and-journal-recovery) verified upgrade, SQL rollback, paired restore and replay from `7190ef7`. It reconciled 100,129 final measurements and receipts, including a manually retried event. Operators still need a timed site-specific recovery drill.
+
 The following table records the **initial rehearsal**. The [architecture verification ledger](docs/architecture/verification.md) tracks the new tests and later repetitions separately.
 
 The full run used CPython 3.12.14 on a new Git checkout with `make install-all`, `make lint typecheck repository hooks` and `make full-test`. The latter combines the core, optional, Docker infrastructure and performance suites. Results are separate executions with overlapping tests. They should not be added together.

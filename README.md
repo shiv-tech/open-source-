@@ -153,7 +153,7 @@ Two earlier SQLite runs on a four-CPU quota measured **3,475.67 and 3,864.69 eve
 
 ## Develop and contribute
 
-Use `make install-all`, `make dashboard` and `make check`. Additional commands, optional Docker tests and the clean wheel rehearsal are described in [CONTRIBUTING.md](CONTRIBUTING.md). Build the local manual with `make docs`. The [release assessment](FINAL_REPORT.md), [roadmap](ROADMAP.md), [verification ledger](TASKS.md), [beginner backlog](docs/development/backlog.md), [support guide](SUPPORT.md) and [governance](GOVERNANCE.md) explain how to help.
+Use `make install-all`, `make dashboard` and `make check`. In a full Git checkout, `make review-upgrade` rehearses [SQLite migration, backup and journal replay](docs/architecture/verification.md#upgrade-rollback-and-journal-recovery) in a temporary directory. Additional commands, optional Docker tests and the clean wheel rehearsal are described in [CONTRIBUTING.md](CONTRIBUTING.md). Build the local manual with `make docs`. The [release assessment](FINAL_REPORT.md), [roadmap](ROADMAP.md), [verification ledger](TASKS.md), [beginner backlog](docs/development/backlog.md), [support guide](SUPPORT.md) and [governance](GOVERNANCE.md) explain how to help.
 
 Private vulnerability reports should follow [SECURITY.md](SECURITY.md). Keep credentials, private keys, customer data and plant identifiers out of reports.
 

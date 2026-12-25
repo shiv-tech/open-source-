@@ -99,6 +99,41 @@ After the pause fix, the [`ab0e298` checkout](https://github.com/shiv-tech/open-
 | CPython 3.13.5 | 46.84 | 61.97 |
 | CPython 3.14.10 | 50.59 | 66.68 |
 
+## Verification after queue tuning
+
+The full run used product tree `20bcc7336cee90ec04117c4e8dea9b15ad6c5b00` and test tree `d9e22a81ad00d1a3e6d74b49eaa99ad8d7846ca4`, both carried by [`c838bc8`](https://github.com/shiv-tech/open-source-/commit/c838bc8882502d855508eba0c3fcaf0e66fdb0dc). On CPython 3.12.14, `make full-test` passed **300 tests in 451.93 seconds**. There were no skips. Coverage.py 7.18.0 recorded 4,327 of 4,439 statements and 1,034 of 1,110 branches, for **96.61% combined coverage**. The minimum remained 85%. This run included the broker, database, forced-exit, delivery and performance fixtures.
+
+On an isolated checkout at that commit, the default suite was repeated in six environments. Each core installation passed 263 tests with 30 skips. Each all-extras installation passed 279 with 21 skips. The core runs omit some optional modules at collection. Both configurations skip opt-in tests. Elapsed times below are in seconds.
+
+| Interpreter | Core and development dependencies | All runtime extras |
+| --- | ---: | ---: |
+| CPython 3.12.14 | 49.22 | 66.65 |
+| CPython 3.13.5 | 49.56 | 64.86 |
+| CPython 3.14.10 | 49.83 | 65.14 |
+
+The print regression reproduced a hidden paragraph about evidence limits. The export now requires visible chapter headings, paragraphs, tables, lists and diagrams. A second regression caught a 0.001 ms difference between the browser and the printed table at the half-way rounding boundary. The browser now checks the rendered POST and tick times against both the raw trials and the table. The measurements did not change.
+
+### Upgrade, rollback and journal recovery
+
+`make review-upgrade` exercises a real pre-review application from `7190ef7` in a separate interpreter. The [reproduction guide](https://github.com/shiv-tech/open-source-/blob/sensorflow/initial-platform/benchmarks/README.md#sqlite-upgrade-and-recovery) gives both sizes. This check needs the full Git history. It runs separately from Pytest.
+
+The initial driver missed a temporary directory and stopped before seeding. After that fix a two-sweep case passed. The first ten-sweep case failed its assertion that only the static detector would produce explanations. A diagnostic rerun found 847 additional modified z-score explanations in the original backup, the rolled-back database and the restored upgrade. Recomputing the median and median absolute deviation on the generated values produced the same count. The old check assumed that the unconfigured sensors never reached warm-up. The corrected driver uses ten sweeps at both sizes and reconstructs prior windows from raw measurements to check every persisted score and explanation. No detector settings changed. The 256-sensor regression ended with 2,689 IDs and 11 static and 31 automatic flags.
+
+The [full run on `10832df`](https://github.com/shiv-tech/open-source-/commit/10832df8499fc1201800ebb1a27621b0fc7bf655) used 10,000 sensors and 100,000 measurements. It compared the original fields in all 19 application tables after upgrading, downgrading, restoring the original pair and upgrading again. Both new indexes and the two eligible deadlines were checked. All three journal payloads survived the first upgrade. Only the old application opened the restored pair before the second upgrade.
+
+| Operation | Seconds in this one run | Included work |
+| --- | ---: | --- |
+| Back up the pair | 1.320629 | SQLite snapshots and integrity checks of 121,982,976 database bytes and 176,128 journal bytes |
+| First upgrade | 0.053266 | Initialize SQL through `0003` and initialize journal accounting |
+| Roll back SQL | 0.010262 | Run Alembic downgrade through `0001` with writers stopped |
+| Restore the pair | 1.377672 | Copy both snapshots to the original location and check integrity |
+
+Recovery recognized 128 duplicates, stored 128 pending readings and held one valid event until explicitly retried. All **100,129 measurement and receipt IDs** matched the source sequence. Journal occupancy returned to zero. One temperature episode reached 11 occurrences and escalated once. A silence alert opened once. A repeated timer check made no further changes. Three mock notifications remained pending with zero attempts.
+
+The final history included 11 static flags on the configured sensor and 847 automatic flags on the remaining sensors. This deterministic synthetic input provides a reason to examine warm-up, thresholds and notification volume before using automatic flags as evidence of equipment faults. It cannot estimate a field false alarm rate.
+
+The [raw record](https://github.com/shiv-tech/open-source-/blob/sensorflow/initial-platform/benchmarks/results/architecture/upgrade.json) includes the source identity, driver hash, environment, IDs digest and timings. These intervals exclude seeding, cross-table comparison and replay. They describe same-host SQLite with paused writers. They do not establish a maintenance window or a failover time for a site.
+
 ## Clean-checkout rehearsal
 
 A separate clone of [`d31e8b6`](https://github.com/shiv-tech/open-source-/commit/d31e8b61d1d14df943c4374c62209586304c809b) used the registry source tree from `eca8b40`. `make install check` with CPython 3.12.14 passed 253 tests with 29 skips in 69.22 seconds. This configuration omits optional packages and opt-in tests. It is distinct from the infrastructure and performance gate.

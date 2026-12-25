@@ -19,7 +19,8 @@ Baseline `7190ef7062763fd7fc2864a6d37d39f0b039e494` and measured implementation 
 11. Added [interactive](reports/SensorFlow-architecture-review.html) and [printable](reports/SensorFlow-architecture-review.pdf) reviews with reproducible evidence checks, offline diagrams and links to the priority register.
 12. Added the [cross-version SQLite rehearsal](benchmarks/README.md#sqlite-upgrade-and-recovery). The regression uses actual `7190ef7` code, checks the original fields of all 19 tables through migration and rollback, and restores a matching journal. An initial two-sweep fixture did not reach the automatic detector warm-up. Its fleet variant exposed an incorrect assumption about the source's anomaly count. The ten-sweep regression reconciled 2,689 IDs and verified all scores, including 11 static and 31 automatic flags. The independent `make full-test` run on the queue update passed 300 tests with 96.61% combined coverage.
 13. Repeated the default suite with and without optional dependencies on CPython 3.12.14, 3.13.5 and 3.14.10. Each core run passed 263 with 30 skips. Each all-extras run passed 279 with 21 skips. The separate opt-in suite ran without skips.
-14. Local application and packaging checks are recorded in the linked ledger. Live failover, external notifications, site SLOs and operational deployments remain independent acceptance decisions.
+14. Repeated the [upgrade check](docs/architecture/verification.md#upgrade-rollback-and-journal-recovery) at 10,000 sensors. Verified 100,129 measurement IDs and receipts, correct journal occupancy and all scores. The [raw result](benchmarks/results/architecture/upgrade.json) records one run with paused writers.
+15. Local application and packaging checks are recorded in the linked ledger. Live failover, external notifications, site SLOs and operational deployments remain independent acceptance decisions.
 
 ## Verification log
 

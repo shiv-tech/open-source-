@@ -73,6 +73,8 @@ Registration submits and verifies groups of up to 500 IDs under one transaction.
 
 ## Upgrade from 0001
 
+The [local upgrade rehearsal](verification.md#upgrade-rollback-and-journal-recovery) uses the original software, a quiescent SQLite backup, a matching journal, a schema rollback and a second upgrade. Run `make review-upgrade` in a full Git checkout to try the smaller case without connecting to an existing installation.
+
 Revisions `0002` and `0003` add an indexed nullable rule deadline and an ordered partial anomaly index. See [ADR 0006](../decisions/0006-indexed-advisory-work.md). The rule snapshot remains authoritative. Enabled offline and open candidates are initially due for a one-time check. The anomaly index is sparse only while the proportion of explained readings stays small. The availability query aggregates the registry and last contact in SQL. It still visits every matching sensor.
 
 1. Rehearse on a restored copy with the target SQLite JSON functions and `DROP COLUMN` support (SQLite 3.35+ with JSON) or the intended PostgreSQL and TimescaleDB versions. Measure DDL lock time, backup restore time, free space, WAL and replication lag on representative data. Index creation scans history and can block writes. Small fixture timings are unsuitable for sizing this window.

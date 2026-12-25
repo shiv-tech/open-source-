@@ -1305,7 +1305,7 @@
 </tr>
 <tr>
 <td>P0.5 · Platform</td>
-<td>Rehearse the coordinated upgrade on realistic data. Check index build time, storage headroom, database connections, probe response and rollback. Rotate a broker partition and drain a node under load.</td>
+<td>Use the <a href="#evidence--upgrade-rollback-and-journal-recovery">SQLite rehearsal</a> as a template for the coordinated upgrade on site data. Check index build time, storage headroom, database connections, probe response and rollback. Rotate a broker partition and drain a node under load.</td>
 <td>No mixed-version writers, stranded journals or lost offsets. Verify the target admission and backlog alarms, TLS, ACLs, network enforcement and mock-only notification settings.</td>
 </tr>
 <tr>
@@ -2472,6 +2472,7 @@ ORDER BY timestamp DESC, event_id DESC LIMIT 100
 <p>The PostgreSQL purge runs both deletes under one REPEATABLE READ snapshot. A concurrent late reading committed between them retains its measurement and receipt together. The next purge may expire both. At the old READ COMMITTED isolation the second delete could see a new receipt with no matching measurement in the first snapshot. SQLite holds the writer lock over both deletes. Back up first, serialize overlapping purge jobs and retry the entire transaction on a serialization failure. History and receipt retention still use <strong>event time</strong>, so a late arrival may have a very short deduplication horizon. Never schedule a purge through a permitted replay window.</p>
 <p>Registration submits and verifies groups of up to 500 IDs under one transaction. This bounds bind counts and intermediate dictionaries on large registries. A conflicting ID rolls back every group. It does not remove the cost of accepting a large caller-owned list.</p>
 <h2 id="storage--upgrade-from-0001">Upgrade from 0001</h2>
+<p>The <a href="#evidence--upgrade-rollback-and-journal-recovery">local upgrade rehearsal</a> uses the original software, a quiescent SQLite backup, a matching journal, a schema rollback and a second upgrade. Run <code>make review-upgrade</code> in a full Git checkout to try the smaller case without connecting to an existing installation.</p>
 <p>Revisions <code>0002</code> and <code>0003</code> add an indexed nullable rule deadline and an ordered partial anomaly index. See <a href="#timers">ADR 0006</a>. The rule snapshot remains authoritative. Enabled offline and open candidates are initially due for a one-time check. The anomaly index is sparse only while the proportion of explained readings stays small. The availability query aggregates the registry and last contact in SQL. It still visits every matching sensor.</p>
 <ol>
 <li>Rehearse on a restored copy with the target SQLite JSON functions and <code>DROP COLUMN</code> support (SQLite 3.35+ with JSON) or the intended PostgreSQL and TimescaleDB versions. Measure DDL lock time, backup restore time, free space, WAL and replication lag on representative data. Index creation scans history and can block writes. Small fixture timings are unsuitable for sizing this window.</li>
@@ -2723,6 +2724,74 @@ uv run --no-sync pytest -q --infrastructure --performance tests/unit/test_archit
 </tr>
 </tbody>
 </table></div>
+<h2 id="evidence--verification-after-queue-tuning">Verification after queue tuning</h2>
+<p>The full run used product tree <code>20bcc7336cee90ec04117c4e8dea9b15ad6c5b00</code> and test tree <code>d9e22a81ad00d1a3e6d74b49eaa99ad8d7846ca4</code>, both carried by <a href="https://github.com/shiv-tech/open-source-/commit/c838bc8882502d855508eba0c3fcaf0e66fdb0dc"><code>c838bc8</code></a>. On CPython 3.12.14, <code>make full-test</code> passed <strong>300 tests in 451.93 seconds</strong>. There were no skips. Coverage.py 7.18.0 recorded 4,327 of 4,439 statements and 1,034 of 1,110 branches, for <strong>96.61% combined coverage</strong>. The minimum remained 85%. This run included the broker, database, forced-exit, delivery and performance fixtures.</p>
+<p>On an isolated checkout at that commit, the default suite was repeated in six environments. Each core installation passed 263 tests with 30 skips. Each all-extras installation passed 279 with 21 skips. The core runs omit some optional modules at collection. Both configurations skip opt-in tests. Elapsed times below are in seconds.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Interpreter</th>
+<th style="text-align: right;">Core and development dependencies</th>
+<th style="text-align: right;">All runtime extras</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CPython 3.12.14</td>
+<td style="text-align: right;">49.22</td>
+<td style="text-align: right;">66.65</td>
+</tr>
+<tr>
+<td>CPython 3.13.5</td>
+<td style="text-align: right;">49.56</td>
+<td style="text-align: right;">64.86</td>
+</tr>
+<tr>
+<td>CPython 3.14.10</td>
+<td style="text-align: right;">49.83</td>
+<td style="text-align: right;">65.14</td>
+</tr>
+</tbody>
+</table></div>
+<p>The print regression reproduced a hidden paragraph about evidence limits. The export now requires visible chapter headings, paragraphs, tables, lists and diagrams. A second regression caught a 0.001 ms difference between the browser and the printed table at the half-way rounding boundary. The browser now checks the rendered POST and tick times against both the raw trials and the table. The measurements did not change.</p>
+<h3 id="evidence--upgrade-rollback-and-journal-recovery">Upgrade, rollback and journal recovery</h3>
+<p><code>make review-upgrade</code> exercises a real pre-review application from <code>7190ef7</code> in a separate interpreter. The <a href="https://github.com/shiv-tech/open-source-/blob/sensorflow/initial-platform/benchmarks/README.md#sqlite-upgrade-and-recovery">reproduction guide</a> gives both sizes. This check needs the full Git history. It runs separately from Pytest.</p>
+<p>The initial driver missed a temporary directory and stopped before seeding. After that fix a two-sweep case passed. The first ten-sweep case failed its assertion that only the static detector would produce explanations. A diagnostic rerun found 847 additional modified z-score explanations in the original backup, the rolled-back database and the restored upgrade. Recomputing the median and median absolute deviation on the generated values produced the same count. The old check assumed that the unconfigured sensors never reached warm-up. The corrected driver uses ten sweeps at both sizes and reconstructs prior windows from raw measurements to check every persisted score and explanation. No detector settings changed. The 256-sensor regression ended with 2,689 IDs and 11 static and 31 automatic flags.</p>
+<p>The <a href="https://github.com/shiv-tech/open-source-/commit/10832df8499fc1201800ebb1a27621b0fc7bf655">full run on <code>10832df</code></a> used 10,000 sensors and 100,000 measurements. It compared the original fields in all 19 application tables after upgrading, downgrading, restoring the original pair and upgrading again. Both new indexes and the two eligible deadlines were checked. All three journal payloads survived the first upgrade. Only the old application opened the restored pair before the second upgrade.</p>
+<div class="scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Operation</th>
+<th style="text-align: right;">Seconds in this one run</th>
+<th>Included work</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Back up the pair</td>
+<td style="text-align: right;">1.320629</td>
+<td>SQLite snapshots and integrity checks of 121,982,976 database bytes and 176,128 journal bytes</td>
+</tr>
+<tr>
+<td>First upgrade</td>
+<td style="text-align: right;">0.053266</td>
+<td>Initialize SQL through <code>0003</code> and initialize journal accounting</td>
+</tr>
+<tr>
+<td>Roll back SQL</td>
+<td style="text-align: right;">0.010262</td>
+<td>Run Alembic downgrade through <code>0001</code> with writers stopped</td>
+</tr>
+<tr>
+<td>Restore the pair</td>
+<td style="text-align: right;">1.377672</td>
+<td>Copy both snapshots to the original location and check integrity</td>
+</tr>
+</tbody>
+</table></div>
+<p>Recovery recognized 128 duplicates, stored 128 pending readings and held one valid event until explicitly retried. All <strong>100,129 measurement and receipt IDs</strong> matched the source sequence. Journal occupancy returned to zero. One temperature episode reached 11 occurrences and escalated once. A silence alert opened once. A repeated timer check made no further changes. Three mock notifications remained pending with zero attempts.</p>
+<p>The final history included 11 static flags on the configured sensor and 847 automatic flags on the remaining sensors. This deterministic synthetic input provides a reason to examine warm-up, thresholds and notification volume before using automatic flags as evidence of equipment faults. It cannot estimate a field false alarm rate.</p>
+<p>The <a href="https://github.com/shiv-tech/open-source-/blob/sensorflow/initial-platform/benchmarks/results/architecture/upgrade.json">raw record</a> includes the source identity, driver hash, environment, IDs digest and timings. These intervals exclude seeding, cross-table comparison and replay. They describe same-host SQLite with paused writers. They do not establish a maintenance window or a failover time for a site.</p>
 <h2 id="evidence--clean-checkout-rehearsal">Clean-checkout rehearsal</h2>
 <p>A separate clone of <a href="https://github.com/shiv-tech/open-source-/commit/d31e8b61d1d14df943c4374c62209586304c809b"><code>d31e8b6</code></a> used the registry source tree from <code>eca8b40</code>. <code>make install check</code> with CPython 3.12.14 passed 253 tests with 29 skips in 69.22 seconds. This configuration omits optional packages and opt-in tests. It is distinct from the infrastructure and performance gate.</p>
 <p>With Node 24, Chromium and <code>make install-all</code>, <code>make package verify-package inventory</code> built the source archive and wheel, passed Twine 7.0.0 strict checks and verified the contents. A fresh environment contained 35 compatible packages including SensorFlow. The installed dashboard displayed live data and the configured alert. The seeded simulation crossed the 4.5 mm/s vibration limit at 4.567 mm/s. Shutdown, replay and restart preserved 984 rows. A separately installed dew point plugin stored three observations. The inventory checks found 35 Python and 12 dashboard components in connected dependency graphs. These are local, unpublished artifacts.</p>

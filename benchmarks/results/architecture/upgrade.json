@@ -1,0 +1,58 @@
+{
+  "baseline": "7190ef7062763fd7fc2864a6d37d39f0b039e494",
+  "revision": "10832df8499fc1201800ebb1a27621b0fc7bf655",
+  "src": "20bcc7336cee90ec04117c4e8dea9b15ad6c5b00",
+  "driver_sha256": "244ab4ae8baa54e6928e7a98ea4c91ebbafcd0563b62df444b67d1e5decdd798",
+  "quick": false,
+  "environment": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "os": "Debian GNU/Linux 13 (trixie)",
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "packages": {
+      "sensorflow-industrial": "0.1.0.dev0",
+      "sqlalchemy": "2.1.10",
+      "pydantic": "2.14.4",
+      "fastapi": "0.168.4",
+      "uvicorn": "0.58.0",
+      "websockets": "15.0.1",
+      "psutil": "7.2.2"
+    },
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "logical_processors": 5,
+    "cgroup_cpu_max": "400000 100000",
+    "cgroup_memory_max": "17179869184",
+    "visible_memory_bytes": 18882637824
+  },
+  "sensors": 10000,
+  "sweeps": 10,
+  "committed_before": 100000,
+  "original_ids_sha256": "450cbb6bddbcccb4c91202bc34ae0944da3962e08f9dfa4972e0591d5f029b34",
+  "checked_tables_per_transition": 19,
+  "backup_bytes": {
+    "sql": 121982976,
+    "journal": 176128
+  },
+  "seconds": {
+    "backup": 1.320629,
+    "first_upgrade": 0.053266,
+    "downgrade": 0.010262,
+    "restore": 1.377672
+  },
+  "after": {
+    "recovered": 129,
+    "duplicates_in_journal": 128,
+    "manual_retry": 1,
+    "pending_mock_notifications": 3,
+    "active_episodes": 2,
+    "heat_occurrences": 11,
+    "flags": {
+      "static": 11,
+      "automatic": 847
+    },
+    "ids_and_receipts": 100129,
+    "ordered_ids_sha256": "11be376a3ae2edcac1f92faf6c33ac74e35e0d42c366a933a9503eb24d8b5593"
+  },
+  "started": "2026-12-25T14:18:45.356519+00:00",
+  "finished": "2026-12-25T14:19:17.219395+00:00"
+}

@@ -101,6 +101,7 @@ def inspect_archives(folder: Path) -> Path:
             "benchmarks/results/architecture/readers/summary.md",
             "benchmarks/results/architecture/mixed/summary.md",
             "benchmarks/results/architecture/groups/summary.md",
+            "benchmarks/results/architecture/upgrade.json",
             "benchmarks/commit_groups.py",
             "benchmarks/upgrade.py",
             "benchmarks/compare_groups.py",

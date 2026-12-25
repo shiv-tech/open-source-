@@ -14,6 +14,8 @@ SENSORFLOW_HOME=recovery uv run sensorflow status --demo
 
 The utility refuses an existing output and performs integrity and foreign key checks. For an authenticated local workspace replace `demo.db` with `sensorflow.db` and omit `--demo`. Restore journal files to their matching destination path with the service stopped. A relocated database gets a new destination fingerprint. Keep the original safe and reconcile pending events by ID before changing paths. Rotate restored session and API key material or revoke credentials through the normal role and account workflow before reopening access. Check alert provider configuration before allowing network egress.
 
+In a full Git checkout, run `make install-all review-upgrade` to rehearse a backup and rollback with two revisions in a temporary directory. The [measured SQLite exercise](../architecture/verification.md#upgrade-rollback-and-journal-recovery) restores the database and matching journal at their original paths. A different destination URL selects a different journal. Preserve the old files and confirm the expected pending and held counts before resuming input.
+
 ## PostgreSQL
 
 Use a least-privileged backup role, approved connection service configuration and private password files. Avoid credentials in command lines, output artifacts and terminal history. The following assumes two distinct operator-provided libpq service definitions, a supported PostgreSQL client and an empty isolated recovery database.
