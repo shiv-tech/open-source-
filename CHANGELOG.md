@@ -17,6 +17,7 @@ The first local development preview starts from the repository's naming placehol
 - Let independent notification providers progress within a leased page. Preserve per-instance ordering, reject stale SQLite claim updates and finish active database writes during shutdown.
 - Check the maintenance comparison offline with `make maintenance-evidence`. Include a two-checkout reproduction script, measured replay memory and time, dashboard and signal comparisons and local outbox recovery drills.
 - Add `make typecheck-tools` with locked optional type stubs. Check complexity and annotations in editable tools, and keep the seven measured drivers covered by their original evidence hashes.
+- Test sanitized registration errors, audit failures after successful writes and worker readiness recovery. Select historical reader revisions explicitly and document the combined database and load checks.
 - Default the source installation instructions to `main`. Compare visible help text in wheel acceptance tests on GitHub runners, including styled options.
 
 ### Architecture review

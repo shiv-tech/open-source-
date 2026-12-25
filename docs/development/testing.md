@@ -33,6 +33,10 @@ Run `make maintenance-evidence` to check the archived inputs and regenerate thei
 
 Run `uv run --no-sync pytest -q tests/unit/test_maintenance_evidence.py tests/integration/test_dispatch.py` for the archive controls and the two-provider failure cases. All notification senders in the tests are local objects.
 
+## Exercise error paths
+
+Run `uv run --no-sync pytest -q tests/integration/test_observability.py tests/integration/test_kafka.py -m 'not infrastructure'` after installing the optional libraries. The fixtures force database errors during registration, auditing and worker readiness. A failed registration returns a sanitized 409 or 503. A failed audit after a committed registration preserves that registration and logs the request ID. During a database outage, worker readiness returns 503 while liveness remains available. The tests also check recovery.
+
 ## Optional services and coverage
 
 ```sh
@@ -44,6 +48,12 @@ make full-test
 ```
 
 `make typecheck-tools` checks the examples, repository tools and editable benchmark scripts with strict Mypy. It uses the documentation and typing groups and the optional protocol packages. The seven benchmark drivers in `FROZEN` retain the original source bytes checked by `make review-evidence`. All Python files still run through Ruff. The stricter checks for function signatures, complexity, branches, statement count and loop usage cover application code and editable tools.
+
+Three PostgreSQL tests require both `--infrastructure` and `--performance`. Each of the two single-flag Make targets skips those three cases. Run `make full-test` for the complete suite or select just the overlap on an isolated Docker host.
+
+```sh
+uv run --no-sync pytest -q --infrastructure --performance -m 'infrastructure and performance'
+```
 
 Run service and load checks on a trusted, isolated local Docker daemon. On a space-limited machine, run the Compose rehearsal separately. Check free space on both the Docker data volume and the test temporary directory. The VFS driver makes full filesystem copies for layers, so nominal image sizes can understate peak disk use. The integration marker starts disposable PostgreSQL, TimescaleDB, Redis, Mosquitto and Kafka containers. Ports bind to loopback. The serial and RTU tests use POSIX pseudo-terminals. The performance marker uses synthetic workloads, including a five-tick rehearsal of the paced HTTP and WebSocket workload with 100 active mock rules. With both markers enabled an isolated PostgreSQL check runs authenticated history and registry requests during a multi-commit upload. It verifies committed prefixes, receipt IDs and live frames. A second check at 512 readings per commit counts driver operations and excludes warm-up calls from timing. `test_live_batches.py` checks an authenticated WebSocket against SQLite, including the 256-frame burst that overflowed the old queue. The standalone mixed benchmark requires a separate quiet run for timings. Do not point tests at an operator-managed service.
 
@@ -84,6 +94,8 @@ make chart terraform
 make docker-images
 make compose-test
 ```
+
+For shell changes, run `git ls-files -z '*.sh' | xargs -0 uvx --from shellcheck-py==0.11.0.1 shellcheck` to check all tracked scripts. This optional check installs ShellCheck 0.11.0 in an isolated tool environment.
 
 See [compatibility](compatibility.md) for tooling. Hooks require a Git checkout. The dependency audit contacts public package advisory services with dependency information. The Helm and Terraform checks validate local templates and fetch tools or providers on first use. They have no apply step. The Compose test checks all profiles in a disposable project. See the [Docker exercise](../tutorials/docker.md) for resource and certificate details.
 

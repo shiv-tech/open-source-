@@ -1,9 +1,9 @@
 SensorFlow maintenance review
 Selected output from the local Python and Chromium runs
 
-These product IDs name the code exercised. The maintained run also
-includes the additional test_maintenance_evidence.py cases in this change.
-Both full runs used OPENBLAS_NUM_THREADS=1 and OMP_NUM_THREADS=1.
+These product IDs name the code exercised. The first maintained run adds
+archive checks. The last run adds registration, audit and readiness checks.
+All full runs used OPENBLAS_NUM_THREADS=1 and OMP_NUM_THREADS=1.
 The XML hashes identify the full reports in the local review kit.
 
 BEFORE
@@ -168,3 +168,36 @@ npm --prefix apps/dashboard run e2e
   ✓  18 tests/registry.spec.ts:6:1 › browse, search and inspect an entry beyond both summary windows (8.8s)
   ✓  19 tests/auth.spec.ts:11:1 › administrator creates a viewer, revokes a key and signs out (4.9s)
   19 passed (3.0m)
+
+FINAL LOCAL SUITE WITH DATABASE FAILURE TESTS
+------------------------------------------------------------
+Parent revision 2f0f167dedb4faa1d6b07d54e6f1a41d4b9b4f97
+src 73a9d558e3afa90cede8f2489eab5f22b9ae034f
+dashboard 7133d0ebc67a879147212df19e42995b057f8fab
+The source trees are unchanged from 67c85d0. Checks used the working
+copy with updated test_observability.py and test_kafka.py.
+
+SHA256  019a1668c6a3d8de02fa6614992e1dd99fa4fdd64508a82e8519fd64ba206533  tests/integration/test_observability.py
+SHA256  3faf5fc0ac617b8e61ee2535cf8165077fc0f5722e63a04a55d7516e770bebdc  tests/integration/test_kafka.py
+
+make full-test
+uv run --no-sync pytest --infrastructure --performance --cov=sensorflow --cov-report=term-missing --cov-report=xml --cov-fail-under=85
+platform linux -- Python 3.12.14, pytest-9.2.0, pluggy-1.7.0
+plugins: platformdirs-4.16.0, anyio-4.16.0, cov-7.1.0, asyncio-1.5.0, locust-2.48.0, hypothesis-6.178.0
+collected 417 items
+tests/integration/test_kafka.py ...........                              [ 22%]
+tests/integration/test_observability.py ......                           [ 32%]
+tests/performance/test_workloads.py ..........                           [ 52%]
+TOTAL                                       5014     97   1228     74  97.23%
+Required test coverage of 85% reached. Total coverage: 97.23%
+======================= 417 passed in 439.63s (0:07:19) ========================
+<coverage version="7.18.0" timestamp="1798217144233" lines-valid="5014" lines-covered="4917" line-rate="0.9807" branches-valid="1228" branches-covered="1152" branch-rate="0.9381" complexity="0" />
+SHA256  2737f009a94b621ab84cb7476e2dc2da64f7632111a928197e8cec4bb1acb17c  final-coverage.xml
+
+uv run --no-sync pytest -q tests/integration/test_observability.py tests/integration/test_kafka.py -m 'not infrastructure'
+Python 3.12.14
+15 passed, 2 deselected in 6.43s
+Python 3.13.5
+15 passed, 2 deselected in 7.02s
+Python 3.14.10
+15 passed, 2 deselected in 7.64s

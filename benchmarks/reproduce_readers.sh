@@ -9,13 +9,20 @@ umask 077
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 python_bin="$root/.venv/bin/python"
 test -x "$python_bin" || { echo 'Run make install-all first' >&2; exit 2; }
-baseline=7190ef7062763fd7fc2864a6d37d39f0b039e494
-recovery=2c87de5c3d70bf513ac5c2cebebee8a9818ff54c
-registry=eca8b403c105dc15f9b294f2735f5bf0a8e2d4f0
+reader_revision() {
+  case "$1" in
+    baseline) echo 7190ef7062763fd7fc2864a6d37d39f0b039e494 ;;
+    recovery) echo 2c87de5c3d70bf513ac5c2cebebee8a9818ff54c ;;
+    registry) echo eca8b403c105dc15f9b294f2735f5bf0a8e2d4f0 ;;
+    *) echo "Unknown reader revision $1" >&2; return 2 ;;
+  esac
+}
+
 phases=(baseline recovery registry)
 if [[ ${2:-} == --mixed-postgres ]]; then phases=(recovery registry); fi
 for phase in "${phases[@]}"; do
-  git -C "$root" cat-file -e "${!phase}^{commit}"
+  revision=$(reader_revision "$phase")
+  git -C "$root" cat-file -e "$revision^{commit}"
 done
 mkdir -- "$1"
 out=$(cd "$1" && pwd -P)
@@ -32,7 +39,8 @@ cleanup_readers() {
 trap cleanup_readers EXIT
 for phase in "${phases[@]}"; do
   mkdir "$out/$phase"
-  git -C "$root" worktree add --detach "$scratch/$phase" "${!phase}"
+  revision=$(reader_revision "$phase")
+  git -C "$root" worktree add --detach "$scratch/$phase" "$revision"
 done
 export PYTHONHASHSEED=0 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 run_one() {

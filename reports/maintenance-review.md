@@ -99,15 +99,15 @@ The [merged baseline](https://github.com/shiv-tech/open-source-/tree/2443be11d0e
 
 | Local `make full-test` | Before | After |
 | --- | ---: | ---: |
-| Tests passed / skipped | 300 / 0 | 414 / 0 |
-| Statements executed / total | 4,327 / 4,439 | 4,909 / 5,014 |
-| Branches executed / total | 1,034 / 1,110 | 1,149 / 1,228 |
-| Combined coverage | 96.61% | 97.05% |
-| Elapsed test time | 400.60 s | 374.53 s |
+| Tests passed / skipped | 300 / 0 | 417 / 0 |
+| Statements executed / total | 4,327 / 4,439 | 4,917 / 5,014 |
+| Branches executed / total | 1,034 / 1,110 | 1,152 / 1,228 |
+| Combined coverage | 96.61% | 97.23% |
+| Elapsed test time | 400.60 s | 439.63 s |
 
 Dashboard component tests increased from seven to 16 passes. Chromium Playwright cases increased from 17 to 19 passes. The [recorded output](maintenance-verification.txt) lists the cases, environments and coverage counts. The maintained run also passed the strict OpenAPI check, 13 diagram checks, the Helm and Terraform checks and the dependency audits.
 
-The [maintained runtime on GitHub](https://github.com/shiv-tech/open-source-/actions/runs/51811747748) passed all ten verification jobs including 402 Python tests at 97.08% coverage. [CodeQL](https://github.com/shiv-tech/open-source-/actions/runs/51811747758) and [dependency checks](https://github.com/shiv-tech/open-source-/actions/runs/51811747717) passed on that revision. The archived comparison adds separate integrity tests after those hosted results.
+[GitHub at `2f0f167`](https://github.com/shiv-tech/open-source-/actions/runs/51814614060) passed all ten verification jobs including 414 Python tests at 97.08% coverage. [CodeQL](https://github.com/shiv-tech/open-source-/actions/runs/51814614109) and [dependency checks](https://github.com/shiv-tech/open-source-/actions/runs/51814614043) passed. The final local run added registration and audit failure cases and checked worker readiness during a database outage.
 
 - **Before a site trial**, agree maximum acceptable data loss, restore time and advisory delay. Rehearse failover, volume replacement, low disk, Kafka recovery and notification reconciliation against a staging copy under continuing load. A successful local restore cannot substitute for a site test.
 - **Before scaling**, use the [nine workload estimates](../docs/architecture/capacity-planning.md) and [measured short schedules](../docs/architecture/measurements.md#paced-fleet-schedules) to plan sustained open-loop runs. Include cold reads, slow subscribers, retention, broker reassignment and a failed component. Measure lock waits and journal growth. An outbox page monopolized by one sender can still delay the next page.

@@ -1,11 +1,12 @@
 import secrets
+from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
 from prometheus_client.parser import text_string_to_metric_families
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import IntegrityError, OperationalError
 
-from sensorflow.api import create_app
+from sensorflow.api import create_app, http
 from sensorflow.core import Settings
 
 
@@ -46,6 +47,52 @@ def test_protected_scrapes_and_database_errors(tmp_path, monkeypatch):
         monkeypatch.setattr(app.state.runtime.db, "ping", failed)
         unavailable = client.get("/api/v1/readiness")
         assert unavailable.status_code == 503 and "SQL" not in unavailable.text
+
+
+@pytest.mark.parametrize(
+    ("error", "status", "message"),
+    [
+        (IntegrityError, 409, "Conflicting or missing record"),
+        (OperationalError, 503, "Database temporarily unavailable"),
+    ],
+)
+def test_registry_failure_never_returns_sql_or_parameters(
+    paused_api: TestClient,
+    caplog: pytest.LogCaptureFixture,
+    error: type[OperationalError] | type[IntegrityError],
+    status: int,
+    message: str,
+) -> None:
+    db = paused_api.app.state.runtime.db
+    failure = error("private-statement", {"value": "private-parameter"}, OSError("private-cause"))
+    with patch.object(db, "register", side_effect=failure):
+        response = paused_api.post("/api/v1/devices", json={"id": "fixture", "name": "Test"})
+    assert response.status_code == status
+    assert response.json() == {
+        "error": {
+            "code": status,
+            "message": message,
+            "request_id": response.headers["x-request-id"],
+        }
+    }
+    assert response.headers["cache-control"] == "no-store"
+    assert "private-" not in caplog.text
+    assert not db.list_devices("local", device_id="fixture")
+
+
+def test_audit_failure_keeps_commit_and_correlates_sanitized_log(
+    paused_api: TestClient,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    failure = OperationalError("private-statement", None, OSError("private-cause"))
+    with patch.object(http, "audit", side_effect=failure):
+        response = paused_api.post("/api/v1/devices", json={"id": "fixture", "name": "Test"})
+    assert response.status_code == 201
+    assert paused_api.get("/api/v1/devices?device_id=fixture").json() == [response.json()]
+    [record] = [r for r in caplog.records if r.getMessage() == "audit write failed"]
+    assert record.reason == "OperationalError"
+    assert record.request_id == response.headers["x-request-id"]
+    assert "private-" not in caplog.text + response.text
 
 
 @pytest.mark.optional

@@ -1613,32 +1613,32 @@
 <tr>
 <td>Tests passed / skipped</td>
 <td style="text-align: right;">300 / 0</td>
-<td style="text-align: right;">414 / 0</td>
+<td style="text-align: right;">417 / 0</td>
 </tr>
 <tr>
 <td>Statements executed / total</td>
 <td style="text-align: right;">4,327 / 4,439</td>
-<td style="text-align: right;">4,909 / 5,014</td>
+<td style="text-align: right;">4,917 / 5,014</td>
 </tr>
 <tr>
 <td>Branches executed / total</td>
 <td style="text-align: right;">1,034 / 1,110</td>
-<td style="text-align: right;">1,149 / 1,228</td>
+<td style="text-align: right;">1,152 / 1,228</td>
 </tr>
 <tr>
 <td>Combined coverage</td>
 <td style="text-align: right;">96.61%</td>
-<td style="text-align: right;">97.05%</td>
+<td style="text-align: right;">97.23%</td>
 </tr>
 <tr>
 <td>Elapsed test time</td>
 <td style="text-align: right;">400.60 s</td>
-<td style="text-align: right;">374.53 s</td>
+<td style="text-align: right;">439.63 s</td>
 </tr>
 </tbody>
 </table></div>
 <p>Dashboard component tests increased from seven to 16 passes. Chromium Playwright cases increased from 17 to 19 passes. The <a href="https://github.com/shiv-tech/open-source-/blob/main/reports/maintenance-verification.txt">recorded output</a> lists the cases, environments and coverage counts. The maintained run also passed the strict OpenAPI check, 13 diagram checks, the Helm and Terraform checks and the dependency audits.</p>
-<p>The <a href="https://github.com/shiv-tech/open-source-/actions/runs/51811747748">maintained runtime on GitHub</a> passed all ten verification jobs including 402 Python tests at 97.08% coverage. <a href="https://github.com/shiv-tech/open-source-/actions/runs/51811747758">CodeQL</a> and <a href="https://github.com/shiv-tech/open-source-/actions/runs/51811747717">dependency checks</a> passed on that revision. The archived comparison adds separate integrity tests after those hosted results.</p>
+<p><a href="https://github.com/shiv-tech/open-source-/actions/runs/51814614060">GitHub at <code>2f0f167</code></a> passed all ten verification jobs including 414 Python tests at 97.08% coverage. <a href="https://github.com/shiv-tech/open-source-/actions/runs/51814614109">CodeQL</a> and <a href="https://github.com/shiv-tech/open-source-/actions/runs/51814614043">dependency checks</a> passed. The final local run added registration and audit failure cases and checked worker readiness during a database outage.</p>
 <ul>
 <li><strong>Before a site trial</strong>, agree maximum acceptable data loss, restore time and advisory delay. Rehearse failover, volume replacement, low disk, Kafka recovery and notification reconciliation against a staging copy under continuing load. A successful local restore cannot substitute for a site test.</li>
 <li><strong>Before scaling</strong>, use the <a href="#sizing">nine workload estimates</a> and <a href="#tests--paced-fleet-schedules">measured short schedules</a> to plan sustained open-loop runs. Include cold reads, slow subscribers, retention, broker reassignment and a failed component. Measure lock waits and journal growth. An outbox page monopolized by one sender can still delay the next page.</li>

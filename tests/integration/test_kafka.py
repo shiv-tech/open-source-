@@ -5,7 +5,7 @@ import base64
 import socket
 from dataclasses import dataclass
 from datetime import timedelta
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 import pytest
@@ -354,6 +354,13 @@ def test_worker_probes_and_reconnect(tmp_path, monkeypatch):
         w.health.last_poll = time.monotonic()
         assert client.get("/readiness").status_code == 200
         assert w.health.retries == 1
+
+        failure = OperationalError("private-statement", None, OSError("private-cause"))
+        with patch.object(app.state.runtime.db, "ping", side_effect=failure):
+            unavailable = client.get("/readiness")
+            assert unavailable.status_code == 503 and "private-" not in unavailable.text
+            assert client.get("/health").status_code == 200
+        assert client.get("/readiness").status_code == 200
 
         async def stop_maintenance():
             task = app.state.runtime.maintenance[0]
