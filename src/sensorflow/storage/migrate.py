@@ -5,22 +5,40 @@ from threading import Lock
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import Connection, text
+from alembic.migration import MigrationContext
+from sqlalchemy import Connection, inspect, text
+
+TARGET = "0004"
 
 # Alembic exposes a process-global EnvironmentContext proxy. Protect it
 # even for concurrent SDK callers using different database files.
 _migrations = Lock()
 
 
-def upgrade(connection: Connection) -> None:
+def lock_postgres(connection: Connection) -> None:
     if connection.dialect.name == "postgresql":
         # Serialize startup migrations across replicas in this database.
         connection.execute(text("SELECT pg_advisory_xact_lock(83947328)"))
+
+
+def require_current(connection: Connection) -> None:
+    """Check the revision and the objects needed by the timer without running DDL."""
+    if MigrationContext.configure(connection).get_current_heads() != (TARGET,):
+        raise ValueError("schema is not current, run sensorflow migrate before startup")
+    inspector = inspect(connection)
+    columns = {column["name"] for column in inspector.get_columns("rule_state")}
+    indexes = {index["name"] for index in inspector.get_indexes("rule_state")}
+    if "timer_fault" not in columns or "ix_timer_fault" not in indexes:
+        raise ValueError("incomplete timer fault schema, inspect the migration before proceeding")
+
+
+def upgrade(connection: Connection, target: str = "head") -> None:
+    lock_postgres(connection)
     config = Config()
     config.set_main_option("script_location", str(Path(__file__).with_name("migrations")))
     config.attributes["connection"] = connection
     with _migrations:
-        command.upgrade(config, "head")
+        command.upgrade(config, target)
 
 
 def enable_timescale(connection: Connection) -> None:

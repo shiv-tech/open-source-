@@ -87,6 +87,18 @@ class EmailProvider:
         await asyncio.to_thread(self._deliver, message)
 
 
+def _email_provider(host: str) -> EmailProvider:
+    port = os.getenv("SENSORFLOW_SMTP_PORT", "465")
+    if not (port.isascii() and port.isdigit() and len(port) <= 5 and 1 <= int(port) <= 65535):
+        raise ValueError("SENSORFLOW_SMTP_PORT must be an integer from 1 to 65535")
+    sender = os.getenv("SENSORFLOW_SMTP_SENDER")
+    recipient = os.getenv("SENSORFLOW_SMTP_RECIPIENT")
+    password = os.getenv("SENSORFLOW_SMTP_PASSWORD")
+    if not sender or not recipient or not password:
+        raise ValueError("configure SMTP sender, recipient and password")
+    return EmailProvider(host, sender, recipient, password, port=int(port))
+
+
 def providers(settings: Settings) -> dict[str, NotificationProvider]:
     configured: dict[str, NotificationProvider] = {"mock": MockProvider()}
     if not settings.external_notifications or settings.demo:
@@ -95,12 +107,7 @@ def providers(settings: Settings) -> dict[str, NotificationProvider]:
         if target := os.getenv(f"SENSORFLOW_{name.upper()}_URL"):
             configured[name] = WebhookProvider(target, name)
     if host := os.getenv("SENSORFLOW_SMTP_HOST"):
-        configured["email"] = EmailProvider(
-            host,
-            os.environ["SENSORFLOW_SMTP_SENDER"],
-            os.environ["SENSORFLOW_SMTP_RECIPIENT"],
-            os.environ["SENSORFLOW_SMTP_PASSWORD"],
-        )
+        configured["email"] = _email_provider(host)
     return configured
 
 

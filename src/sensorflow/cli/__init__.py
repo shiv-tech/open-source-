@@ -54,7 +54,7 @@ def root() -> None:
 def database(demo: bool) -> Iterator[Database]:
     config = Settings(demo=demo)
     config.home.mkdir(parents=True, exist_ok=True, mode=0o700)
-    db = Database(config.db_url)
+    db = Database(config.db_url, auto_migrate=config.auto_migrate)
     try:
         db.initialize()
         yield db
@@ -78,6 +78,34 @@ def plugins_list() -> None:
 def show_version() -> None:
     """Print the installed package version."""
     typer.echo(f"SensorFlow {__version__}")
+
+
+@cli.command()
+def migrate(
+    backup_to: Annotated[
+        Path | None, typer.Option(help="Back up to a NEW directory, verify and apply.")
+    ] = None,
+    journal_home: Annotated[
+        list[Path] | None,
+        typer.Option(help="Additional writer home for the same destination. Repeat as needed."),
+    ] = None,
+    verify_backup: Annotated[
+        Path | None, typer.Option(help="Verify an existing backup offline.")
+    ] = None,
+    demo: DemoOption = False,
+) -> None:
+    """Inspect schema and journal coverage. Stop all writers before using --backup-to."""
+    from sensorflow.storage import maintenance
+
+    if verify_backup is not None:
+        if backup_to is not None or journal_home or demo:
+            raise typer.BadParameter("use --verify-backup alone")
+        report = maintenance.verify_backup(verify_backup)
+    else:
+        report = maintenance.migrate(
+            Settings(demo=demo), backup_to=backup_to, journal_homes=journal_home or ()
+        )
+    typer.echo(json.dumps(report))
 
 
 @cli.command()

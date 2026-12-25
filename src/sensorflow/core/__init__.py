@@ -46,6 +46,7 @@ class Settings(BaseSettings):
 
     home: Path = Path(".sensorflow")
     database_url: SecretStr | None = None
+    auto_migrate: bool = True
     demo: bool = False
     host: str = "127.0.0.1"
     port: int = Field(8765, ge=1, le=65535)

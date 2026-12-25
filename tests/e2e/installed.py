@@ -76,7 +76,7 @@ def main() -> None:
     assert Path(sensorflow.__file__).resolve().is_relative_to(Path(sys.prefix).resolve())
     assert version("sensorflow-industrial") in cli("version")
     assert "SENSORFLOW" in cli("--help").upper()
-    for command in ("demo", "serve", "export", "init", "worker", "replay"):
+    for command in ("demo", "serve", "export", "init", "worker", "replay", "migrate"):
         assert "--help" in cli(command, "--help"), command
     assert "Dashboard built" in cli("doctor")
     for optional in (
@@ -91,6 +91,7 @@ def main() -> None:
     ):
         assert find_spec(optional) is None, optional
     assert json.loads(cli("status", "--demo"))["measurements"] == 0
+    assert json.loads(cli("migrate", "--demo"))["status"] == "current"
     print("Installed wheel has the CLI, local dashboard and only core dependencies.", flush=True)
     with demo() as origin:
 

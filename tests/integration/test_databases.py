@@ -1,7 +1,10 @@
 """Disposable real PostgreSQL and TimescaleDB containers. No shared database URLs."""
 
 import asyncio
+import os
 import secrets
+import shlex
+import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from datetime import timedelta
@@ -58,7 +61,8 @@ def postgres_lab(image, monkeypatch):
 
 @pytest.mark.infrastructure
 @pytest.mark.parametrize("image", ["postgres:17-alpine", "timescale/timescaledb:2.22.1-pg17"])
-def test_postgres(image, event, monkeypatch):
+@pytest.mark.parametrize("managed", [False, True], ids=["manual", "managed"])
+def test_postgres(image, event, monkeypatch, tmp_path, managed):
     with postgres_lab(image, monkeypatch) as pg:
         db = Database(pg.get_connection_url())
         try:
@@ -125,12 +129,67 @@ def test_postgres(image, event, monkeypatch):
             with pytest.raises(IntegrityError):
                 db.register("other", [Device(id="rollback", name="Temporary")], [invalid])
             assert [d.id for d in db.list_devices("other")] == ["mill"]
-            verify_logical_restore(pg, db, "timescale" in image, events[8:])
+            if managed:
+                prepare_managed_archive(pg, db, tmp_path, monkeypatch, events[8])
+            verify_logical_restore(pg, db, "timescale" in image, events[8:], managed)
         finally:
             db.close()
 
 
-def verify_logical_restore(pg, source, timescale, retained):
+def prepare_managed_archive(pg, db, tmp_path, monkeypatch, event):
+    """Use the lab server's matching client tools and its local test-only socket."""
+    from pathlib import Path
+
+    from alembic import command
+    from alembic.config import Config
+
+    import sensorflow.storage
+    from sensorflow.ingestion.journal import Journal
+    from sensorflow.storage import maintenance, pg_archive
+
+    cfg = Config()
+    cfg.set_main_option(
+        "script_location", str(Path(sensorflow.storage.__file__).with_name("migrations"))
+    )
+    with db.engine.begin() as conn:
+        cfg.attributes["connection"] = conn
+        command.downgrade(cfg, "0003")
+
+    settings = Settings(home=tmp_path, database_url=pg.get_connection_url())
+    journal = Journal(settings)
+    journal.initialize()
+    journal.write("local", [event])
+    assert maintenance.migrate(settings)["status"] == "pending"
+    # A missing or failed client must not let the managed command enter Alembic.
+    with monkeypatch.context() as patch:
+        patch.setenv("PATH", str(tmp_path))
+        with pytest.raises(FileNotFoundError):
+            maintenance.migrate(settings, backup_to=tmp_path / "unavailable")
+    with db.engine.connect() as conn:
+        assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0003"
+
+    container = pg.get_wrapped_container().id
+    docker = ["docker", "--host", os.environ.get("DOCKER_HOST", "unix:///var/run/docker.sock")]
+    for name in ("pg_dump", "pg_restore"):
+        path = tmp_path / name
+        cmd = [*docker, "exec", "-i", "-e", "PGUSER", "-e", "PGDATABASE", container, name]
+        path.write_text("#!/bin/sh\nexec " + shlex.join(cmd) + ' "$@"\n')
+        path.chmod(0o700)
+    monkeypatch.setenv("PATH", str(tmp_path) + os.pathsep + os.environ["PATH"])
+    before = tmp_path / "before"
+    report = maintenance.migrate(settings, backup_to=before)
+    assert report["status"] == "upgraded" and report["journals"] == [True]
+    assert maintenance.verify_backup(before)["manifest_sha256"] == report["manifest_sha256"]
+    assert journal.counts() == (1, 0) and db.commit("local", [event], settings).duplicates == 1
+    archive = before / "database.dump"
+    with archive.open("rb") as data:
+        (tmp_path / "partial").write_bytes(data.read(128))
+    with pytest.raises(ValueError, match="pg_restore"):
+        pg_archive.verify(tmp_path / "partial")
+    subprocess.run([*docker, "cp", archive, f"{container}:/tmp/sensorflow.dump"], check=True)
+
+
+def verify_logical_restore(pg, source, timescale, retained, managed):
     """Restore into an empty database in the disposable container, using its own tools."""
 
     def execute(tool, *args):
@@ -141,7 +200,8 @@ def verify_logical_restore(pg, source, timescale, retained):
         execute("psql", "-X", "-v", "ON_ERROR_STOP=1", "-d", "sf_recovery", "-c", statement)
 
     archive = "/tmp/sensorflow.dump"
-    execute("pg_dump", "--format=custom", "--no-owner", "--file", archive, "sf_lab")
+    if not managed:
+        execute("pg_dump", "--format=custom", "--no-owner", "--file", archive, "sf_lab")
     execute("createdb", "-T", "template0", "sf_recovery")
     if timescale:
         recovery_sql("CREATE EXTENSION IF NOT EXISTS timescaledb")
@@ -159,6 +219,11 @@ def verify_logical_restore(pg, source, timescale, retained):
 
     destination = Database(pg.get_connection_url().rsplit("/", 1)[0] + "/sf_recovery")
     try:
+        if managed:
+            with destination.engine.connect() as restored:
+                assert restored.scalar(text("SELECT version_num FROM alembic_version")) == "0003"
+                assert destination.count("local") == len(retained)
+            destination.initialize()
         with source.engine.connect() as original, destination.engine.connect() as restored:
             assert restored.scalar(text("SELECT version_num FROM alembic_version")) == "0004"
             for table in metadata.sorted_tables:

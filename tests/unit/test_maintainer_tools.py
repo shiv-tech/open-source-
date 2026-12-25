@@ -105,3 +105,53 @@ def test_compose_snapshot_rejects_linked_inputs(
         smoke.Project(lab)
     assert not (lab / first.relative_to(tmp_path)).exists()
     assert not (lab / "test.env").exists()
+
+
+def test_index_rehearsal_isolated_from_operator_config(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    from verify_local_index import HOST, environment
+
+    for name in (
+        "TWINE_REPOSITORY_URL",
+        "TWINE_PASSWORD",
+        "PIP_EXTRA_INDEX_URL",
+        "HTTPS_PROXY",
+        "SENSORFLOW_DATABASE_URL",
+        "NETRC",
+    ):
+        monkeypatch.setenv(name, "operator-setting")
+    env = environment(tmp_path)
+    assert "operator-setting" not in env.values()
+    assert env["HOME"] == str(tmp_path) and env["NO_PROXY"] == HOST == "127.0.0.1"
+
+
+def test_index_only_seeds_matching_dependencies_never_the_project(tmp_path, monkeypatch):
+    import hashlib
+    import zipfile
+
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    import verify_local_index as lab
+
+    monkeypatch.setattr(lab, "ROOT", tmp_path)
+    dependency = "fixture-1-py3-none-any.whl"
+    wheel = tmp_path / "sensorflow_industrial-0.1.0.dev0-py3-none-any.whl"
+    data = b"fixture"
+    digest = hashlib.sha256(data).hexdigest()
+    (tmp_path / "uv.lock").write_text(
+        f'[[package]]\nwheels = [{{url = "https://example.invalid/{dependency}", size = {len(data)}, hash = "sha256:{digest}"}}]\n'
+    )
+    for index, payload in enumerate((data, b"changed", b"incomplete")):
+        packages = tmp_path / str(index)
+        packages.mkdir()
+        bundle = tmp_path / f"{index}.zip"
+        with zipfile.ZipFile(bundle, "x") as archive:
+            archive.writestr("SensorFlow-offline/wheels/" + wheel.name, b"stale")
+            archive.writestr("SensorFlow-offline/wheels/" + dependency, payload)
+            archive.writestr("SensorFlow-offline/wheels/../escape.whl", b"ignore")
+        if payload == data:
+            assert lab.seed(packages, bundle, wheel) == {wheel.name, dependency}
+            assert [file.name for file in packages.iterdir()] == [dependency]
+        else:
+            with pytest.raises(ValueError, match="offline"):
+                lab.seed(packages, bundle, wheel)
+    assert not (tmp_path / "escape.whl").exists()

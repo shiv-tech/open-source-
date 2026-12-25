@@ -26,7 +26,7 @@ from sqlalchemy.pool import ConnectionPoolEntry, StaticPool
 from sensorflow.core import Settings
 from sensorflow.domain import Device, Reading, SensorDefinition, SensorEvent
 from sensorflow.processing.pipeline import Result
-from sensorflow.storage.migrate import upgrade
+from sensorflow.storage.migrate import lock_postgres, require_current, upgrade
 from sensorflow.storage.schema import (
     devices,
     measurements,
@@ -108,12 +108,17 @@ def reading_to_row(org: str, reading: Reading) -> Row:
 
 
 class Database:
-    def __init__(self, url: str) -> None:
+    def __init__(self, url: str, *, auto_migrate: bool = True) -> None:
         self.engine = make_engine(url)
+        self.auto_migrate = auto_migrate
 
     def initialize(self, org: str = "local") -> None:
-        with self.engine.begin() as conn:
-            upgrade(conn)
+        with self.mutation() as conn:
+            if self.auto_migrate:
+                upgrade(conn)
+            else:
+                lock_postgres(conn)
+                require_current(conn)
             add_once(conn, organizations, [{"id": org, "name": org}], "id")
 
     @contextmanager

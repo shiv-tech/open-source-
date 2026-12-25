@@ -47,6 +47,17 @@ repository:
 hooks:
 	$(RUN) pre-commit run --all-files
 
+.PHONY: hardware-lab notification-lab migration-lab
+migration-lab:
+	$(RUN) pytest -q --infrastructure tests/integration/test_managed_migration.py tests/integration/test_backup.py tests/integration/test_databases.py
+
+notification-lab:
+	$(RUN) pytest -q tests/integration/test_notification_transports.py tests/integration/test_dispatch.py
+
+hardware-lab:
+	$(RUN) python examples/industrial_bench.py
+	$(RUN) pytest -q --infrastructure tests/integration/test_industrial_bench.py tests/integration/test_adapters.py
+
 .PHONY: integration performance full-test benchmark
 integration:
 	$(RUN) pytest --infrastructure -m infrastructure
@@ -144,7 +155,7 @@ terraform:
 	terraform -chdir=infrastructure/terraform init -backend=false -input=false -lockfile=readonly
 	terraform -chdir=infrastructure/terraform validate
 
-.PHONY: package verify-package inventory offline-kit
+.PHONY: package verify-package inventory offline-kit index-lab
 package: dashboard
 	uv build --no-sources
 
@@ -157,3 +168,6 @@ inventory:
 
 offline-kit:
 	$(RUN) python scripts/prepare_offline.py
+
+index-lab:
+	uv run --isolated --no-project --python "$$($(RUN) python -c 'import sys; print(sys.executable)')" --with pypiserver==2.4.3 --with twine==7.0.0 python scripts/verify_local_index.py

@@ -2,10 +2,20 @@
 
 import asyncio
 import struct
+from collections.abc import Callable
 from contextlib import suppress
 
 
-async def respond(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+def temperature() -> int:
+    return 247
+
+
+async def respond(
+    reader: asyncio.StreamReader,
+    writer: asyncio.StreamWriter,
+    *,
+    sample: Callable[[], int | None] = temperature,
+) -> None:
     try:
         with suppress(asyncio.IncompleteReadError):
             while True:
@@ -13,7 +23,12 @@ async def respond(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) ->
                 # Unit 1, function 04, address 12, quantity 1. Decline everything else.
                 if request[2:] != bytes.fromhex("000000060104000c0001"):
                     return
-                writer.write(request[:2] + bytes.fromhex("00000005010402") + struct.pack(">H", 247))
+                value = sample()
+                if value is None:  # Simulate a broken link before replying.
+                    return
+                writer.write(
+                    request[:2] + bytes.fromhex("00000005010402") + struct.pack(">H", value)
+                )
                 await writer.drain()
     finally:
         writer.close()
