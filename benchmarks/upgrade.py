@@ -16,6 +16,7 @@ import tarfile
 import time
 from contextlib import closing
 from datetime import UTC, datetime, timedelta
+from itertools import groupby
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import UUID
@@ -181,6 +182,29 @@ def check_ids(connection: sqlite3.Connection, expected: int) -> str:
     return digest.hexdigest()
 
 
+def verify_assessments(conn: sqlite3.Connection, sweeps: int) -> dict:
+    """Reconstruct each prior window from raw readings, independently of saved state."""
+    static = Detector(method="static", upper=10)
+    automatic = Detector()
+    scores = {"static": 0, "automatic": 0}
+    rows = conn.execute(
+        "SELECT sensor_id, raw_event, value, anomaly_score, explanation FROM measurements "
+        "ORDER BY sensor_id, timestamp, event_id"
+    )
+    for sensor, events in groupby(rows, key=lambda row: row[0]):
+        detector = static if sensor == "probe-0" else automatic
+        history = []
+        for _, raw, value, score, reason in events:
+            assert json.loads(raw)["value"] == value
+            expected = detector.assess(value, history)
+            assert (score, reason) == expected, (sensor, len(history), score, reason, expected)
+            if reason is not None:
+                scores["static" if sensor == "probe-0" else "automatic"] += 1
+            history.append(value)
+    assert scores["static"] == sweeps + 1 and scores["automatic"] > 0
+    return scores
+
+
 async def reconcile(settings: Settings, db: Database, sensors: int, sweeps: int) -> dict:
     sink = Ingestor(settings, db, Hub())
     journal = sink.journal
@@ -210,9 +234,7 @@ async def reconcile(settings: Settings, db: Database, sensors: int, sweeps: int)
     assert active["heat"].occurrences == sweeps + 1 and active["heat"].severity == "critical"
     with reader(settings.home / "sensorflow.db") as conn:
         digest = check_ids(conn, expected)
-        assert conn.execute(
-            "SELECT count(*) FROM measurements WHERE explanation IS NOT NULL"
-        ).fetchone() == (sweeps + 1,)
+        flags = verify_assessments(conn, sweeps)
         notifications = conn.execute("SELECT kind FROM notifications ORDER BY kind").fetchall()
         assert conn.execute(
             "SELECT DISTINCT provider, status, attempts FROM notifications"
@@ -229,6 +251,7 @@ async def reconcile(settings: Settings, db: Database, sensors: int, sweeps: int)
         "pending_mock_notifications": len(notifications),
         "active_episodes": len(active),
         "heat_occurrences": active["heat"].occurrences,
+        "flags": flags,
         "ids_and_receipts": expected,
         "ordered_ids_sha256": digest,
     }
@@ -239,7 +262,8 @@ def git(*args: str) -> str:
 
 
 def run(work: Path, quick: bool) -> dict:
-    sensors, sweeps = (256, 2) if quick else (10000, 10)
+    # Both fixtures must reach the automatic detector's eight-sample warm-up.
+    sensors, sweeps = (256 if quick else 10_000), 10
     revision = git("rev-parse", "HEAD")
     if (
         git("status", "--porcelain", "--", "src")
@@ -322,7 +346,7 @@ if __name__ == "__main__":
     if not __debug__:
         raise SystemExit("Assertions must be enabled for the recovery checks.")
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--quick", action="store_true", help="do two sweeps of 256 sensors")
+    parser.add_argument("--quick", action="store_true", help="do ten sweeps of 256 sensors")
     options = parser.parse_args()
     if any(key.upper().startswith("SENSORFLOW_") for key in os.environ):
         raise SystemExit("Run the upgrade fixture with SENSORFLOW_* settings unset.")
