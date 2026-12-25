@@ -126,13 +126,25 @@ function SignalReport({
   );
 }
 
-function useFilter(sensor: Sensor, science: boolean) {
-  const [method, setMethod] = useState("mean");
-  const [window, setWindow] = useState("5");
-  const [alpha, setAlpha] = useState("0.3");
-  const [cutoff, setCutoff] = useState(
-    String(Number((1 / sensor.interval / 5).toPrecision(5))),
-  );
+function parameter(method: string) {
+  if (["mean", "median"].includes(method)) return "window";
+  if (["low_pass", "high_pass", "butterworth"].includes(method))
+    return "cutoff";
+  if (method === "ema") return "alpha";
+}
+
+function SignalView({ sensor, science }: { sensor: Sensor; science: boolean }) {
+  const [options, setOptions] = useState(() => ({
+    method: "mean",
+    window: "5",
+    alpha: "0.3",
+    cutoff: String(Number((1 / sensor.interval / 5).toPrecision(5))),
+  }));
+  const bind = (key: keyof typeof options) => ({
+    value: options[key],
+    onChange: (value: string) =>
+      setOptions((previous) => ({ ...previous, [key]: value })),
+  });
   const methods = {
     mean: "Moving average",
     median: "Median",
@@ -143,55 +155,19 @@ function useFilter(sensor: Sensor, science: boolean) {
     normalize: "Normalize",
     ...(science ? { butterworth: "Butterworth" } : {}),
   };
-  const rolling = ["mean", "median"].includes(method);
-  const frequency = ["low_pass", "high_pass", "butterworth"].includes(method);
-  const param = rolling
-    ? "&window=" + window
-    : frequency
-      ? "&cutoff=" + cutoff
-      : method === "ema"
-        ? "&alpha=" + alpha
-        : "";
-  const path = "signals/" + sensor.id + "?method=" + method + param;
 
-  return {
-    method,
-    setMethod,
-    window,
-    setWindow,
-    alpha,
-    setAlpha,
-    cutoff,
-    setCutoff,
-    methods,
-    rolling,
-    frequency,
-    path,
-  };
-}
-
-function SignalView({ sensor, science }: { sensor: Sensor; science: boolean }) {
-  const {
-    method,
-    setMethod,
-    window,
-    setWindow,
-    alpha,
-    setAlpha,
-    cutoff,
-    setCutoff,
-    methods,
-    rolling,
-    frequency,
-    path,
-  } = useFilter(sensor, science);
+  const { method } = options;
+  const key = parameter(method);
+  const query = new URLSearchParams({ method });
+  if (key) query.set(key, options[key]);
+  const path = "signals/" + sensor.id + "?" + query;
   const data = useResource<Signal>(path, 5000);
   return (
     <>
       <section className="panel padded filters">
         <label>
           Filter
-          <Select label="Filter" value={method} onChange={setMethod}>
+          <Select label="Filter" {...bind("method")}>
             {Object.entries(methods).map(([id, name]) => (
               <option value={id} key={id}>
                 {name}
@@ -199,10 +175,10 @@ function SignalView({ sensor, science }: { sensor: Sensor; science: boolean }) {
             ))}
           </Select>
         </label>
-        {rolling && (
+        {key === "window" && (
           <label>
             Window
-            <Select label="Window" value={window} onChange={setWindow}>
+            <Select label="Window" {...bind("window")}>
               {[3, 5, 7, 9, 11, 15, 31].map((n) => (
                 <option key={n} value={n}>
                   {n} samples
@@ -211,20 +187,20 @@ function SignalView({ sensor, science }: { sensor: Sensor; science: boolean }) {
             </Select>
           </label>
         )}
-        {method === "ema" && (
+        {key === "alpha" && (
           <label>
             Alpha
-            <Select label="Alpha" value={alpha} onChange={setAlpha}>
+            <Select label="Alpha" {...bind("alpha")}>
               {[0.1, 0.2, 0.3, 0.5, 0.75, 1].map((n) => (
                 <option key={n}>{n}</option>
               ))}
             </Select>
           </label>
         )}
-        {frequency && (
+        {key === "cutoff" && (
           <label>
             Cutoff (Hz)
-            <Select label="Cutoff" value={cutoff} onChange={setCutoff}>
+            <Select label="Cutoff" {...bind("cutoff")}>
               {[0.02, 0.05, 0.1, 0.2, 0.3, 0.4].map((n) => (
                 <option key={n}>
                   {Number(((1 / sensor.interval) * n).toPrecision(5))}

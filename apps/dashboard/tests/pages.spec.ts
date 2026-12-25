@@ -196,3 +196,31 @@ test("offline API documentation, stalled stream and retry", async ({
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(page.locator("header").getByText("Offline")).toBeVisible();
 });
+
+test("switching filters sends only the active parameter and remembers earlier choices", async ({
+  page,
+}) => {
+  await visit(page, "signals");
+  const filter = page.getByLabel("Filter", { exact: true });
+  await page.getByLabel("Window", { exact: true }).selectOption("9");
+  for (const [method, keys] of [
+    ["low_pass", ["method", "cutoff"]],
+    ["ema", ["method", "alpha"]],
+    ["normalize", ["method"]],
+    ["mean", ["method", "window"]],
+  ] as const) {
+    const [response] = await Promise.all([
+      page.waitForResponse((res) => {
+        const url = new URL(res.url());
+        return (
+          url.pathname.startsWith("/api/v1/signals/") &&
+          url.searchParams.get("method") === method
+        );
+      }),
+      filter.selectOption(method),
+    ]);
+    expect(response.ok()).toBeTruthy();
+    expect([...new URL(response.url()).searchParams.keys()]).toEqual(keys);
+  }
+  await expect(page.getByLabel("Window", { exact: true })).toHaveValue("9");
+});
