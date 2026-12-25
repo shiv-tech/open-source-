@@ -31,7 +31,20 @@ def check_paths(paths: Iterable[str]) -> None:
         path = PurePosixPath(name)
         if path.is_absolute() or ".." in path.parts or forbidden.intersection(path.parts):
             raise ValueError(f"Disallowed package path {name}")
-        if path.suffix in {".db", ".sqlite", ".key", ".tfstate", ".tfvars", ".pem", ".pyc"}:
+        if any(p.startswith(".env.") and p != ".env.example" for p in path.parts):
+            raise ValueError(f"Unexpected environment file {name}")
+        if path.suffix.lower() in {
+            ".db",
+            ".sqlite",
+            ".sqlite3",
+            ".key",
+            ".tfstate",
+            ".tfvars",
+            ".pem",
+            ".pfx",
+            ".p12",
+            ".pyc",
+        }:
             raise ValueError(f"Unexpected package file {name}")
 
 
@@ -77,7 +90,10 @@ def inspect_archives(folder: Path) -> Path:
             "tests/e2e/installed.py",
             "scripts/verify_package.py",
             "scripts/check_repository.py",
+            "scripts/prepare_offline.py",
+            "docs/reference/offline.md",
             "AGENTS.md",
+            "FINAL_REPORT.md",
             ".agents/skills/release-preparation/SKILL.md",
             ".github/workflows/ci.yml",
         ):

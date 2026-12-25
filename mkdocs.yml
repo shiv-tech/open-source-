@@ -41,6 +41,7 @@ nav:
       - API: reference/api.md
       - Event contract: reference/events.md
       - Configuration: reference/configuration.md
+      - Disconnected installation: reference/offline.md
       - Adapters: reference/adapters.md
       - Instrumentation: reference/instrumentation.md
       - Analytics and ML: reference/analytics.md

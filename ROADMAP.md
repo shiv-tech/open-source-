@@ -16,7 +16,7 @@ SensorFlow is a monitoring framework for developers, educators and industrial in
 | 8 · Scale | Validate isolated Compose services, optional Kafka consumers, Redis coordination and deployment templates | Exercise available local integration profiles and render manifests without applying infrastructure |
 | 9 · Contributor release | Publish local guides, examples, maintenance skills, workflows and an evidence report, review licensing and dependencies | Use clean environments to install, test, build, run acceptance workflows and inspect artifacts |
 
-Every phase runs the applicable unit and integration tests, formatting, linting and type checks before recording results. Unverified integrations stay explicitly identified. No release, push, notification or deployment is part of this plan.
+Every phase runs the applicable unit and integration tests, formatting, linting and type checks before recording results. Unverified integrations stay explicitly identified. Individual pushes, releases, external notifications and deployments require separate authorization.
 
 ## Future gates
 

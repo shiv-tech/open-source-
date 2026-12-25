@@ -1,6 +1,6 @@
 # SensorFlow maintainer instructions
 
-These instructions apply to this repository. SensorFlow is an unpublished modular Python framework with a CLI, SDK, read-only acquisition, a local FastAPI service and a React monitoring dashboard. The simulator runs without hardware. Read `README.md`, `TASKS.md` and the affected reference before changing behavior. Use the relevant repository-local skill in `.agents/skills` for a focused review.
+These instructions apply to this repository. SensorFlow is a pre-release modular Python framework with a CLI, SDK, read-only acquisition, a local FastAPI service and a React monitoring dashboard. The simulator runs without hardware. Read `README.md`, `TASKS.md` and the affected reference before changing behavior. Use the relevant repository-local skill in `.agents/skills` for a focused review.
 
 ## Architecture and conventions
 

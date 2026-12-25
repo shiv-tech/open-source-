@@ -109,12 +109,16 @@ terraform:
 	terraform -chdir=infrastructure/terraform init -backend=false -input=false -lockfile=readonly
 	terraform -chdir=infrastructure/terraform validate
 
-.PHONY: package verify-package inventory
+.PHONY: package verify-package inventory offline-kit
 package: dashboard
 	uv build --no-sources
 
 verify-package:
+	uvx --from twine==7.0.0 twine check --strict dist/sensorflow_industrial-*.whl dist/sensorflow_industrial-*.tar.gz
 	$(RUN) python scripts/verify_package.py --browser
 
 inventory:
 	$(RUN) python scripts/inventory.py
+
+offline-kit:
+	$(RUN) python scripts/prepare_offline.py

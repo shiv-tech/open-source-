@@ -6,6 +6,7 @@ The first local development preview starts from the repository's naming placehol
 
 ### Added
 
+- An optional offline installation kit using locked binary dependencies, hash checks and a separate demo rehearsal.
 - A typed Python package, CLI, synchronous and asynchronous SDK, trusted plugin registry and standalone dew point plugin.
 - Six seeded simulator environments, read-only lab protocols and validated event replay.
 - A bounded ingestion queue and disk journal, versioned SQL schema, late-event policies, raw and processed history, retention and export.

@@ -11,14 +11,14 @@ Instrumentation teams, developers, researchers and engineering students often ne
 
 ## Five-minute quickstart
 
-Use Python 3.12, [uv](https://docs.astral.sh/uv/) and Node.js 24 with npm for a source build. Start in the extracted source directory. If you received a Git bundle, clone it locally first.
+Use Python 3.12, [uv](https://docs.astral.sh/uv/) and Node.js 24 with npm for a source build. Use the development branch to get the complete source. If you already extracted the source ZIP, enter its `SensorFlow` directory and skip the clone step.
 
 ```sh
-git clone -b sensorflow/initial-platform SensorFlow.bundle SensorFlow
+git clone --branch sensorflow/initial-platform https://github.com/shiv-tech/open-source-.git SensorFlow
 cd SensorFlow
 ```
 
-Build and run the dashboard from the checkout.
+If you received the offline Git bundle, use `git clone -b sensorflow/initial-platform SensorFlow.bundle SensorFlow` in place of the HTTPS clone. Build and run the dashboard from the checkout.
 
 ```sh
 uv sync --locked --no-dev
@@ -60,6 +60,8 @@ uv venv --python 3.12
 uv pip install ./sensorflow_industrial-0.1.0.dev0-py3-none-any.whl
 uv run --no-project sensorflow demo
 ```
+
+For a disconnected CPython 3.12 Linux x86-64 workstation, the separate [offline kit](docs/reference/offline.md) includes the matching core dependencies and full dashboard. It installs using Python and local hash-checked wheels.
 
 For a checkout with optional features, use `uv sync --locked --extra science --extra ml --extra parquet` and run commands with `uv run --no-sync`. See [installation and configuration](docs/reference/configuration.md) for driver, tracing and distributed extras.
 
@@ -134,7 +136,7 @@ Two SQLite runs on a four-CPU quota measured **3,475.67 and 3,864.69 events/s** 
 
 ## Develop and contribute
 
-Use `make install-all`, `make dashboard` and `make check`. Additional commands, optional Docker tests and the clean wheel rehearsal are described in [CONTRIBUTING.md](CONTRIBUTING.md). Build the local manual with `make docs`. The [roadmap](ROADMAP.md), [verification ledger](TASKS.md), [beginner backlog](docs/development/backlog.md), [support guide](SUPPORT.md) and [governance](GOVERNANCE.md) explain how to help.
+Use `make install-all`, `make dashboard` and `make check`. Additional commands, optional Docker tests and the clean wheel rehearsal are described in [CONTRIBUTING.md](CONTRIBUTING.md). Build the local manual with `make docs`. The [release assessment](FINAL_REPORT.md), [roadmap](ROADMAP.md), [verification ledger](TASKS.md), [beginner backlog](docs/development/backlog.md), [support guide](SUPPORT.md) and [governance](GOVERNANCE.md) explain how to help.
 
 Private vulnerability reports should follow [SECURITY.md](SECURITY.md). Keep credentials, private keys, customer data and plant identifiers out of reports.
 
