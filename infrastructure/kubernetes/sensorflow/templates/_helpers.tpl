@@ -62,3 +62,14 @@ securityContext:
       key: {{ $name }}
 {{- end }}
 {{- end -}}
+
+{{- define "sf.spread" -}}
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: ScheduleAnyway
+    labelSelector:
+      matchLabels:
+        {{- include "sf.labels" .root | nindent 8 }}
+        app.kubernetes.io/component: {{ .component }}
+{{- end -}}

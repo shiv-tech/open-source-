@@ -27,12 +27,13 @@ def render(settings: str = "", *, reject: str = "") -> list[dict]:
     return [doc for doc in yaml.safe_load_all(response.stdout) if doc]
 
 
-def validate(documents: list[dict], *, features: bool) -> None:
+def validate(documents: list[dict], *, features: bool, workers: int = 2) -> None:
     kinds = [doc["kind"] for doc in documents]
     assert kinds.count("NetworkPolicy") == 3 and kinds.count("Service") == 4
     assert "Secret" not in kinds and "ClusterRole" not in kinds
     assert ("ServiceMonitor" in kinds) == features and ("Ingress" in kinds) == features
     workloads = {}
+    budgets = {}
     for doc in documents:
         kind, spec = doc["kind"], doc.get("spec", {})
         if kind == "Service":
@@ -59,10 +60,26 @@ def validate(documents: list[dict], *, features: bool) -> None:
                     assert endpoint["port"] in {p["name"] for p in service["spec"]["ports"]}
                     selected.add(labels["app.kubernetes.io/component"])
             assert selected == {"api", "worker"}
+        elif kind == "PodDisruptionBudget":
+            assert doc["apiVersion"] == "policy/v1" and spec["maxUnavailable"] == 1
+            component = doc["metadata"]["labels"]["app.kubernetes.io/component"]
+            assert component not in budgets
+            budgets[component] = spec["selector"]
         elif kind in {"StatefulSet", "Deployment"}:
             component = doc["metadata"]["labels"]["app.kubernetes.io/component"]
             workloads[component] = spec
             pod = spec["template"]["spec"]
+            selector = spec["selector"]
+            assert selector["matchLabels"] == spec["template"]["metadata"]["labels"]
+            assert selector["matchLabels"]["app.kubernetes.io/instance"] == "lab"
+            assert selector["matchLabels"]["app.kubernetes.io/component"] == component
+            (spread,) = pod["topologySpreadConstraints"]
+            assert spread == {
+                "maxSkew": 1,
+                "topologyKey": "kubernetes.io/hostname",
+                "whenUnsatisfiable": "ScheduleAnyway",
+                "labelSelector": selector,
+            }
             assert not pod["automountServiceAccountToken"]
             assert pod["securityContext"]["runAsNonRoot"]
             container = pod["containers"][0]
@@ -83,7 +100,10 @@ def validate(documents: list[dict], *, features: bool) -> None:
                         "sensorflow-metrics" if key == "METRICS_TOKEN" else secret
                     )
     assert len(workloads) == 3 and workloads["api"]["volumeClaimTemplates"]
-    assert workloads["worker"]["replicas"] == (3 if features else 2)
+    assert workloads["worker"]["replicas"] == workers
+    assert budgets == {
+        component: spec["selector"] for component, spec in workloads.items() if spec["replicas"] > 1
+    }
 
 
 def check_service_monitor(path: Path, documents: list[dict]) -> None:
@@ -118,7 +138,11 @@ def main() -> None:
     subprocess.run(["helm", "lint", "--strict", str(CHART)], check=True)
     base, full = render(), render(FEATURES)
     validate(base, features=False)
-    validate(full, features=True)
+    validate(full, features=True, workers=3)
+    validate(
+        render("api.replicas=1,worker.replicas=1,dashboard.replicas=1"), features=False, workers=1
+    )
+    validate(render("worker.replicas=1"), features=False, workers=1)
     render("worker.replicas=7", reject="partition count")
     render("ingress.enabled=true", reject="TLS secret")
     render("ingress.host=bad/path", reject="DNS name")

@@ -30,6 +30,7 @@ spec:
         app.kubernetes.io/component: {{ $component }}
     spec:
       {{- include "sf.pod" $ | nindent 6 }}
+      {{- include "sf.spread" (dict "root" $ "component" $component) | nindent 6 }}
       containers:
         - name: {{ $component }}
           image: {{ $.Values.api.image | quote }}

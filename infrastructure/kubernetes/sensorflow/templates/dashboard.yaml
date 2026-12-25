@@ -20,6 +20,7 @@ spec:
         checksum/config: {{ include (print $.Template.BasePath "/proxy.yaml") . | sha256sum }}
     spec:
       {{- include "sf.pod" . | nindent 6 }}
+      {{- include "sf.spread" (dict "root" . "component" "dashboard") | nindent 6 }}
       containers:
         - name: dashboard
           image: {{ .Values.dashboard.image | quote }}

@@ -27,7 +27,7 @@ uv run --no-sync sensorflow serve --host 127.0.0.1 --port 8765
 uv run --no-sync sensorflow worker --host 127.0.0.1 --port 8770
 ```
 
-A service with secure cookies needs an approved HTTPS terminator. A worker has private `/health`, `/readiness` and authenticated `/metrics` endpoints. Its readiness requires a recent poll, an assigned partition and a working SQL query. API readiness covers the direct ingestion path. Check the Kafka path independently.
+A service with secure cookies needs an approved HTTPS terminator. A worker has private `/health`, `/readiness` and authenticated `/metrics` endpoints. Worker liveness checks the consumer and both maintenance loops. Its readiness also requires a recent poll, an assigned partition and a working SQL query. API readiness covers the direct ingestion path. Check the Kafka path independently.
 
 ## Delivery semantics
 
@@ -42,6 +42,8 @@ This path provides **at-least-once** consumption within broker retention. Timeou
 ## Kubernetes and Terraform
 
 The chart is at `infrastructure/kubernetes/sensorflow`. It renders a StatefulSet with one journal PVC per API replica, private Services, separate Deployments for dashboard and consumers, resource limits, probes, per-role ingress policies and optional HTTPS Ingress and ServiceMonitor resources. The Nginx proxy routes only application traffic. Supply your own broker, Redis, PostgreSQL, storage class, TLS ingress and observability infrastructure. No registry credentials or images have been published.
+
+Each component prefers an even spread across hostnames. This is a scheduling preference. Replicas can share a host when nodes, volume topology or resources constrain placement. With two or more replicas, a separate `policy/v1` PodDisruptionBudget per component and release allows at most one unavailable replica for voluntary evictions. A single replica has no budget. Involuntary failures and workload-controller rollouts can bypass the budget. Check spare capacity and placement, volume attachment, partition assignment and broker retention before a drain. Confirm each ordinal's journal is empty before scale-in and preserve its PVC for recovery. Follow the [coordinated schema upgrade](../architecture/database-design.md#upgrade-from-0001) before updating existing sites.
 
 Run these offline checks from the repository root. Fetching tools and providers for the first time requires network access. They require no cluster credentials.
 
