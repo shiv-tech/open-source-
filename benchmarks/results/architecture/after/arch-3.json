@@ -1,0 +1,293 @@
+{
+  "environment": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "os": "Debian GNU/Linux 13 (trixie)",
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "packages": {
+      "sensorflow-industrial": "0.1.0.dev0",
+      "sqlalchemy": "2.1.10",
+      "pydantic": "2.14.4",
+      "fastapi": "0.168.4",
+      "uvicorn": "0.58.0",
+      "websockets": "15.0.1",
+      "psutil": "7.2.2"
+    },
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "logical_processors": 5,
+    "cgroup_cpu_max": "400000 100000",
+    "cgroup_memory_max": "17179869184",
+    "visible_memory_bytes": 18882637824
+  },
+  "quick": false,
+  "started": "2026-12-25T08:06:39.879687+00:00",
+  "source": {
+    "harness_sha256": "a01b8897ea161e559e25c95a00d5ad5c311be43006e93fb65ac9e8a00c85fb87",
+    "commit": "8446219d1f178f6b4a34f373e1b0a45b12dccfb2",
+    "source_tree": "ec52d2b66480459bd8b8792b0d30bc57cbe28bf9",
+    "source_dirty": false
+  },
+  "results": {
+    "journal": [
+      {
+        "mode": "journal_singletons",
+        "events": 128,
+        "backlog": 0,
+        "batch": 1,
+        "seconds": 1.102121,
+        "events_per_second": 116.14,
+        "samples": 128,
+        "p50_ms": 7.525,
+        "p95_ms": 11.9464,
+        "p99_ms": 25.3047,
+        "cpu_percent_one_core": 54.06,
+        "initial_rss_mib": 79.14,
+        "sampled_peak_rss_mib": 80.11,
+        "synchronous": 2
+      },
+      {
+        "mode": "journal_singletons",
+        "events": 128,
+        "backlog": 90000,
+        "batch": 1,
+        "seconds": 1.063129,
+        "events_per_second": 120.4,
+        "samples": 128,
+        "p50_ms": 8.063,
+        "p95_ms": 11.232,
+        "p99_ms": 16.2764,
+        "cpu_percent_one_core": 50.07,
+        "initial_rss_mib": 82.33,
+        "sampled_peak_rss_mib": 82.41,
+        "synchronous": 2
+      }
+    ],
+    "rules": [
+      {
+        "mode": "quiet_rules",
+        "events": 6400,
+        "rules": 100,
+        "batch": 100,
+        "sensors": 100,
+        "seconds": 1.618983,
+        "events_per_second": 3953.1,
+        "samples": 64,
+        "p50_ms": 24.0336,
+        "p95_ms": 30.9067,
+        "p99_ms": 92.4468,
+        "cpu_percent_one_core": 95.59,
+        "initial_rss_mib": 92.27,
+        "sampled_peak_rss_mib": 94.89,
+        "driver_executions": 576
+      },
+      {
+        "mode": "ongoing_episodes",
+        "events": 6400,
+        "rules": 100,
+        "batch": 100,
+        "sensors": 100,
+        "seconds": 1.88297,
+        "events_per_second": 3398.89,
+        "samples": 64,
+        "p50_ms": 27.2091,
+        "p95_ms": 35.0009,
+        "p99_ms": 101.7131,
+        "cpu_percent_one_core": 96.06,
+        "initial_rss_mib": 95.62,
+        "sampled_peak_rss_mib": 95.77,
+        "driver_executions": 704
+      }
+    ],
+    "timers": {
+      "mode": "idle_timers",
+      "rules": 1000,
+      "sensors": 1000,
+      "seconds": 0.016592,
+      "samples": 30,
+      "p50_ms": 0.4805,
+      "p95_ms": 0.7321,
+      "p99_ms": 0.9554,
+      "cpu_percent_one_core": 100.02,
+      "initial_rss_mib": 96.31,
+      "sampled_peak_rss_mib": 96.31,
+      "operations_per_second": 1808.07,
+      "operations": 30,
+      "driver_executions_including_warmup": 62,
+      "verified_openings": 500
+    },
+    "windows": {
+      "mode": "steady_detector",
+      "events": 6400,
+      "batch": 64,
+      "sensors": 64,
+      "seconds": 1.935176,
+      "events_per_second": 3307.19,
+      "samples": 100,
+      "p50_ms": 17.7972,
+      "p95_ms": 24.5672,
+      "p99_ms": 38.79,
+      "cpu_percent_one_core": 90.66,
+      "initial_rss_mib": 98.36,
+      "sampled_peak_rss_mib": 102.45,
+      "warmup_events": 16384,
+      "reading_sha256": "8561cd24303975e7b8cc8c4eb6e7d9c839ebd5b7751977dffdd47f79b84f7405",
+      "state_json_bytes": 87979
+    },
+    "fleet": [
+      {
+        "ingestion": {
+          "mode": "journaled_sweep",
+          "events": 1000,
+          "sensors": 1000,
+          "batch": 256,
+          "seconds": 0.169224,
+          "events_per_second": 5909.33,
+          "samples": 4,
+          "p50_ms": 35.7854,
+          "p95_ms": 48.3434,
+          "p99_ms": 48.3434,
+          "cpu_percent_one_core": 90.19,
+          "initial_rss_mib": 105.82,
+          "sampled_peak_rss_mib": 108.14,
+          "sqlite_pages": 452,
+          "sqlite_page_bytes": 4096
+        },
+        "availability": {
+          "mode": "availability",
+          "sensors": 1000,
+          "seconds": 0.031519,
+          "samples": 12,
+          "p50_ms": 1.9904,
+          "p95_ms": 4.6113,
+          "p99_ms": 4.6113,
+          "cpu_percent_one_core": 100.01,
+          "initial_rss_mib": 108.15,
+          "sampled_peak_rss_mib": 108.15,
+          "operations_per_second": 380.73,
+          "operations": 12,
+          "python_peak_bytes": 50446
+        },
+        "anomalies": {
+          "mode": "empty_anomaly_history",
+          "sensors": 1000,
+          "seconds": 0.011344,
+          "samples": 24,
+          "p50_ms": 0.2885,
+          "p95_ms": 0.83,
+          "p99_ms": 1.0606,
+          "cpu_percent_one_core": 100.02,
+          "initial_rss_mib": 107.31,
+          "sampled_peak_rss_mib": 107.31,
+          "operations_per_second": 2115.73,
+          "operations": 24,
+          "plan": [
+            "SEARCH measurements USING INDEX ix_anomaly_time (org_id=?)"
+          ]
+        }
+      },
+      {
+        "ingestion": {
+          "mode": "journaled_sweep",
+          "events": 10000,
+          "sensors": 10000,
+          "batch": 256,
+          "seconds": 1.888587,
+          "events_per_second": 5294.96,
+          "samples": 40,
+          "p50_ms": 36.2427,
+          "p95_ms": 61.6408,
+          "p99_ms": 104.8756,
+          "cpu_percent_one_core": 90.28,
+          "initial_rss_mib": 107.35,
+          "sampled_peak_rss_mib": 107.95,
+          "sqlite_pages": 3965,
+          "sqlite_page_bytes": 4096
+        },
+        "availability": {
+          "mode": "availability",
+          "sensors": 10000,
+          "seconds": 0.17243,
+          "samples": 12,
+          "p50_ms": 13.5887,
+          "p95_ms": 19.4742,
+          "p99_ms": 19.4742,
+          "cpu_percent_one_core": 99.68,
+          "initial_rss_mib": 107.92,
+          "sampled_peak_rss_mib": 107.92,
+          "operations_per_second": 69.59,
+          "operations": 12,
+          "python_peak_bytes": 49350
+        },
+        "anomalies": {
+          "mode": "empty_anomaly_history",
+          "sensors": 10000,
+          "seconds": 0.008235,
+          "samples": 24,
+          "p50_ms": 0.2791,
+          "p95_ms": 0.5933,
+          "p99_ms": 0.752,
+          "cpu_percent_one_core": 100.03,
+          "initial_rss_mib": 107.92,
+          "sampled_peak_rss_mib": 107.92,
+          "operations_per_second": 2914.49,
+          "operations": 24,
+          "plan": [
+            "SEARCH measurements USING INDEX ix_anomaly_time (org_id=?)"
+          ]
+        }
+      },
+      {
+        "ingestion": {
+          "mode": "journaled_sweep",
+          "events": 100000,
+          "sensors": 100000,
+          "batch": 256,
+          "seconds": 18.979174,
+          "events_per_second": 5268.93,
+          "samples": 391,
+          "p50_ms": 38.7061,
+          "p95_ms": 68.5853,
+          "p99_ms": 102.1098,
+          "cpu_percent_one_core": 92.25,
+          "initial_rss_mib": 212.02,
+          "sampled_peak_rss_mib": 215.76,
+          "sqlite_pages": 39399,
+          "sqlite_page_bytes": 4096
+        },
+        "availability": {
+          "mode": "availability",
+          "sensors": 100000,
+          "seconds": 2.009721,
+          "samples": 12,
+          "p50_ms": 164.8759,
+          "p95_ms": 194.6674,
+          "p99_ms": 194.6674,
+          "cpu_percent_one_core": 99.81,
+          "initial_rss_mib": 215.73,
+          "sampled_peak_rss_mib": 215.73,
+          "operations_per_second": 5.97,
+          "operations": 12,
+          "python_peak_bytes": 49350
+        },
+        "anomalies": {
+          "mode": "empty_anomaly_history",
+          "sensors": 100000,
+          "seconds": 0.011567,
+          "samples": 24,
+          "p50_ms": 0.3153,
+          "p95_ms": 1.4826,
+          "p99_ms": 2.3757,
+          "cpu_percent_one_core": 100.02,
+          "initial_rss_mib": 215.73,
+          "sampled_peak_rss_mib": 215.73,
+          "operations_per_second": 2074.86,
+          "operations": 24,
+          "plan": [
+            "SEARCH measurements USING INDEX ix_anomaly_time (org_id=?)"
+          ]
+        }
+      }
+    ]
+  },
+  "finished": "2026-12-25T08:07:25.313838+00:00"
+}

@@ -1,0 +1,167 @@
+{
+  "image": "postgres:17-alpine",
+  "image_id": "sha256:14ade0acda6af2a51c3d6710bc2b8a16f12e58eb147907ec754ae7c332cb8178",
+  "psycopg": "3.3.11",
+  "server": {
+    "server_version": "17.12",
+    "fsync": "on",
+    "synchronous_commit": "on",
+    "full_page_writes": "on",
+    "shared_buffers": "128MB"
+  },
+  "source": {
+    "harness_sha256": "a01b8897ea161e559e25c95a00d5ad5c311be43006e93fb65ac9e8a00c85fb87",
+    "commit": "7190ef7062763fd7fc2864a6d37d39f0b039e494",
+    "source_tree": "e3ed6d20ac181841736efc7558cfe1f718894024",
+    "source_dirty": false,
+    "postgres_harness_sha256": "de98fe0e26cd222fc6bdc373958f22586113c8f3396cbaa937bc1de0c75e72cf"
+  },
+  "quick": false,
+  "environment": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "os": "Debian GNU/Linux 13 (trixie)",
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "packages": {
+      "sensorflow-industrial": "0.1.0.dev0",
+      "sqlalchemy": "2.1.10",
+      "pydantic": "2.14.4",
+      "fastapi": "0.168.4",
+      "uvicorn": "0.58.0",
+      "websockets": "15.0.1",
+      "psutil": "7.2.2"
+    },
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "logical_processors": 5,
+    "cgroup_cpu_max": "400000 100000",
+    "cgroup_memory_max": "17179869184",
+    "visible_memory_bytes": 18882637824
+  },
+  "started": "2026-12-25T08:13:10.652612+00:00",
+  "results": [
+    {
+      "mode": "serial",
+      "events": 8192,
+      "clients": 1,
+      "sensors": 128,
+      "batch": 32,
+      "seconds": 47.389371,
+      "events_per_second": 172.87,
+      "samples": 256,
+      "p50_ms": 182.6248,
+      "p95_ms": 214.5762,
+      "p99_ms": 281.2764,
+      "cpu_percent_one_core": 41.33,
+      "initial_rss_mib": 111.25,
+      "sampled_peak_rss_mib": 112.04,
+      "inserted": 8192,
+      "duplicates": 0,
+      "unique_per_second": 172.87,
+      "verified_ids": 8320,
+      "verified_episodes": 128,
+      "anomaly_plan": {
+        "nodes": [
+          {
+            "Node Type": "Limit",
+            "Actual Rows": 62
+          },
+          {
+            "Node Type": "Sort",
+            "Actual Rows": 62
+          },
+          {
+            "Node Type": "Seq Scan",
+            "Actual Rows": 62,
+            "Rows Removed by Filter": 8258
+          }
+        ],
+        "shared_hit_blocks": 694,
+        "shared_read_blocks": 0,
+        "execution_ms": 1.718
+      }
+    },
+    {
+      "mode": "disjoint",
+      "events": 8192,
+      "clients": 4,
+      "sensors": 128,
+      "batch": 32,
+      "seconds": 35.479447,
+      "events_per_second": 230.89,
+      "samples": 256,
+      "p50_ms": 545.8442,
+      "p95_ms": 611.9314,
+      "p99_ms": 646.9252,
+      "cpu_percent_one_core": 90.43,
+      "initial_rss_mib": 113.52,
+      "sampled_peak_rss_mib": 116.07,
+      "inserted": 8192,
+      "duplicates": 0,
+      "unique_per_second": 230.89,
+      "verified_ids": 8320,
+      "verified_episodes": 128,
+      "anomaly_plan": {
+        "nodes": [
+          {
+            "Node Type": "Limit",
+            "Actual Rows": 62
+          },
+          {
+            "Node Type": "Sort",
+            "Actual Rows": 62
+          },
+          {
+            "Node Type": "Seq Scan",
+            "Actual Rows": 62,
+            "Rows Removed by Filter": 16578
+          }
+        ],
+        "shared_hit_blocks": 1388,
+        "shared_read_blocks": 0,
+        "execution_ms": 3.763
+      }
+    },
+    {
+      "mode": "replay",
+      "events": 8192,
+      "clients": 4,
+      "sensors": 32,
+      "batch": 32,
+      "seconds": 14.260823,
+      "events_per_second": 574.44,
+      "samples": 256,
+      "p50_ms": 203.8952,
+      "p95_ms": 274.0114,
+      "p99_ms": 306.8551,
+      "cpu_percent_one_core": 46.36,
+      "initial_rss_mib": 113.86,
+      "sampled_peak_rss_mib": 113.89,
+      "inserted": 2048,
+      "duplicates": 6144,
+      "unique_per_second": 143.61,
+      "verified_ids": 2080,
+      "verified_episodes": 32,
+      "anomaly_plan": {
+        "nodes": [
+          {
+            "Node Type": "Limit",
+            "Actual Rows": 20
+          },
+          {
+            "Node Type": "Sort",
+            "Actual Rows": 20
+          },
+          {
+            "Node Type": "Seq Scan",
+            "Actual Rows": 20,
+            "Rows Removed by Filter": 18700
+          }
+        ],
+        "shared_hit_blocks": 1562,
+        "shared_read_blocks": 0,
+        "execution_ms": 5.159
+      }
+    }
+  ],
+  "finished": "2026-12-25T08:14:53.093013+00:00"
+}

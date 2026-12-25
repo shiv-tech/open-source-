@@ -2,7 +2,39 @@
 
 These measurements include closed-loop tests and a paced monitoring run on one development machine. Use them to reproduce an engineering trade-off. They do not establish an industrial capacity, a service-level objective or field reliability.
 
-## Reproduce
+## Architecture review
+
+[Paired results with p50, p95, p99, CPU and RSS](results/architecture/summary.md) · [Interpretation and limits](../docs/architecture/measurements.md) · [Decision and engineering plan](../docs/architecture/review.md) · [Capacity assumptions](../docs/architecture/capacity-planning.md)
+
+The original measurements below remain a historical series. The paired exercise compares `7190ef7062763fd7fc2864a6d37d39f0b039e494` to `8446219d1f178f6b4a34f373e1b0a45b12dccfb2` using the same Python environment, deterministic inputs and archived harness files. Read the per-run `source` fields, including the Git tree for `src`. The two original revisions are required for replay. Use a full checkout with both objects, CPython 3.12 and a quiet local machine. The optional PostgreSQL comparison uses disposable loopback-only Docker containers, independently generated passwords and the testcontainers library. It never opens a user database URL.
+
+```sh
+make install-all
+uv run --no-sync python benchmarks/compare_architecture.py --check
+python benchmarks/capacity.py --sensors 1000 10000 100000 --hz 0.1 1 10 --json
+bash benchmarks/reproduce_architecture.sh ../repeat-smoke --smoke
+bash benchmarks/reproduce_architecture.sh ../repeat-sqlite
+bash benchmarks/reproduce_architecture.sh ../repeat-all --postgres
+```
+
+Choose one of the last two for a timed repetition. Output directories must be new. The launcher creates detached worktrees in a temporary directory and removes them on exit. It sets `PYTHONPATH` to each revision's source, uses the current locked virtual environment and runs tests sequentially. The original `run.py`, `profile_ingestion.py`, `workload.py`, `locust_load.py` and `paced.py` are unchanged between the measured trees. Configure a local Docker daemon with `postgres:17-alpine` available for `--postgres`. Record the image ID if the tag changes. The original run used PostgreSQL 17.12 with fsync, synchronous commit and full-page writes enabled. Keep benchmark output separate from the repository fixtures.
+
+For a focused comparison, set `PYTHONPATH` to either checkout's `src` and run the following from the review checkout. Each command prints a JSON object to stdout. Run without concurrent builds, tests or a second benchmark. Use `--quick` only for reconciliation.
+
+```sh
+.venv/bin/python benchmarks/architecture.py --only journal
+.venv/bin/python benchmarks/architecture.py --only rules
+.venv/bin/python benchmarks/architecture.py --only windows
+.venv/bin/python benchmarks/architecture.py --only fleet
+.venv/bin/python benchmarks/postgres.py
+```
+
+- `architecture.py` compares an empty and 90%-occupied journal, quiet and sustained rules, timer reconciliation, long detector histories, and 1k, 10k and 100k sensor sweeps. New fixtures use temporary files. The populated journal is seeded before timing and its leases remain ineligible. The detector probe hashes complete readings. The fleet sweep includes generating each batch in total throughput but starts its latency timer at submission. It excludes registration. See the [method](../docs/architecture/measurements.md) for exact checks.
+- `postgres.py` runs one isolated PostgreSQL server per process. Three tenants on that server exercise a serial writer with 128 sensors, four writers with disjoint groups of 32 sensors, then four duplicate writers against the same 32. The replay barrier prevents a later wave from changing event-time semantics. A warm-up opens one episode per sensor. Each mode times 256 calls of 32 events. Setup, fixtures, reconciliation and `EXPLAIN ANALYZE` are separate. Timed throughput includes thread startup and initial connection coordination. CPU and RSS cover the Python client only. Server and client share the host. Measurements include no Kafka, journal, Redis, real notification or UI traffic.
+- `compare_architecture.py` checks environment equality, source identity within each revision, common benchmark file hashes, input dimensions, expected IDs and reading digests. It takes the median of run-level values for repeated tests. It refuses mixed inputs. Large changes in code or hardware need a new pair of runs. CI checks data integrity and reconciliation without a machine-specific timing threshold.
+- The original paired runs used the baseline control suite first, followed by three baseline architecture runs, three updated architecture runs and the updated control suite. The initial Locust comparison warranted further checks. Additional reader runs used updated, baseline, baseline, updated order. PostgreSQL used baseline, updated, updated, baseline, baseline, updated order. The launcher groups controls with each revision for convenience, with the same case definitions, follow-up reader and database order. Cache temperature and scheduling remain uncontrolled across runs.
+
+## Earlier local exercises
 
 From the repository root, use a quiet machine with local disk space. All database paths and ports in the harness are temporary. The server only accepts connections on loopback. The authenticated workload creates a random credential for each run. No real sensor or customer dataset is used.
 

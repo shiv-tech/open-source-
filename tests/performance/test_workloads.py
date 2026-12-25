@@ -57,3 +57,27 @@ def test_architecture_workloads():
     for case in (*data["rules"], *data["journal"], data["timers"], data["windows"]):
         assert case["samples"] > 0
         assert 0 < case["p50_ms"] <= case["p95_ms"] <= case["p99_ms"]
+
+
+@pytest.mark.infrastructure
+@pytest.mark.performance
+def test_postgres_concurrency_benchmark():
+    pytest.importorskip("testcontainers.community.postgres")
+    pytest.importorskip("psycopg")
+    root = Path(__file__).resolve().parents[2]
+    result = subprocess.run(
+        [sys.executable, str(root / "benchmarks" / "postgres.py"), "--quick"],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    data = json.loads(result.stdout)
+    serial, disjoint, replay = data["results"]
+    assert data["server"]["fsync"] == data["server"]["synchronous_commit"] == "on"
+    assert serial["inserted"] == disjoint["inserted"] == replay["events"] == 96
+    assert replay["inserted"] == 24 and replay["duplicates"] == 72
+    assert replay["verified_episodes"] == 8 and replay["verified_ids"] == 32
+    for case in data["results"]:
+        assert case["samples"] == 12 and case["anomaly_plan"]["nodes"]
+        assert case["p50_ms"] <= case["p95_ms"] <= case["p99_ms"]
