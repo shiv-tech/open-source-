@@ -691,10 +691,12 @@
           </div>
           <p class="footnote" id="method"></p>
           <p class="footnote">
-            <a href="#tests--read-path-follow-up"
-              >Read the later reader tests</a
+            <a href="#tests--read-path-follow-up">Reader latency</a>
+            ·
+            <a href="#tests--reads-during-postgresql-writes"
+              >PostgreSQL during writes</a
             >
-            · <a href="#sizing">Explore all nine fleet schedules</a>
+            · <a href="#sizing">Explore nine fleet schedules</a>
           </p>
         </div>
       </div>
@@ -736,6 +738,13 @@
         <p class="footnote">
           <span id="observedDetail"></span>
           <a href="#tests--paced-fleet-schedules">Test conditions</a>
+        </p>
+        <p class="footnote" id="mixed" hidden>
+          <b>With concurrent PostgreSQL reads</b>
+          <span id="mixedDetail"></span>
+          <a href="#tests--reads-during-postgresql-writes"
+            >Compare all three methods</a
+          >
         </p>
       </div>
     </template>
@@ -831,6 +840,20 @@
           " of " +
           format(row.Sensors) +
           ".";
+        const mixed = model.mixed;
+        const matched = row.Sensors === mixed.sensors && row.Hz === mixed.hz;
+        find("mixed").hidden = !matched;
+        find("mixedDetail").textContent = matched
+          ? "A separate API test used " +
+            mixed.clients +
+            " concurrent reads and cursor paging. Each run stored " +
+            format(mixed.events) +
+            " timed events. Of " +
+            mixed.ticks +
+            " one-second groups, the counts finishing late were " +
+            mixed.late.join(", ") +
+            " across the three runs."
+          : "";
         const drain = row["Drain s"];
         find("backlog").textContent =
           format(assumptions.outage_seconds / 60) +

@@ -10,6 +10,7 @@ The first local development preview starts from the repository's naming placehol
 - Add a [standalone architecture review](reports/SensorFlow-architecture-review.html) with measured comparisons, nine fleet sizing cases, bounded input schedules, expandable diagrams and [browser regression checks](docs/development/testing.md#browser-and-component-tests).
 - Require stable IDs at journal and broker replay boundaries. Quarantine invalid entries, fence stale attempts and keep database retention on one snapshot.
 - Batch rule and registry writes, index due deadlines and sparse anomalies, preserve configured detector history, aggregate availability and correct burst-rate measurement.
+- Check [PostgreSQL reads during uploads](docs/architecture/measurements.md#reads-during-postgresql-writes) and exercise a retry after the first group committed and admission of the second group failed.
 - Exercise [process exits](docs/architecture/failure-handling.md#rehearse-a-process-exit-at-the-commit-boundary) inside the destination transaction and after commit with temporary WAL files and a one-entry journal.
 - Report retryable 503 for exhausted or busy journal storage and local replay staging failure. Keep the original event IDs across retries, including cases where SQL committed before cleanup failed.
 - Page and search the device and sensor registries beyond the first 5,000 rows. Preserve offset clients. Fetch sensor-specific history, mark limited summaries and select only needed measurement columns.

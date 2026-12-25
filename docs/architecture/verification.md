@@ -34,6 +34,7 @@ uv run --no-sync python benchmarks/compare_architecture.py --check
 bash benchmarks/reproduce_architecture.sh ../replay-smoke --smoke
 bash benchmarks/reproduce_readers.sh ../readers-smoke --smoke
 uv run --no-sync python benchmarks/sampling.py --quick
+uv run --no-sync python benchmarks/mixed.py --quick
 make review-evidence review-test
 ```
 
@@ -49,11 +50,26 @@ At that revision, an isolated Compose lab with the monitoring and MQTT profiles 
 
 An early browser check caught a code block that required horizontal scrolling but lacked keyboard focus. The report now makes code blocks and wrapped tables focusable. Automated accessibility scans cover common WCAG A and AA rules. Assistive-technology testing with real users remains outstanding.
 
+## Verification on the registry source
+
+The product source tree `c91a5a2f0d804daad4a4a530791fdbee8bd44842` first appeared at `eca8b40`. The review snapshot at `33116ff` includes the data and process-exit tests. The full suite on this source passed **285 tests in 368.14 seconds** with **96.57% combined branch and statement coverage**. It used CPython 3.12.14, pytest 9.2.0, local containers and the unchanged 85% gate. The process-exit tests ran inside that suite and in the separate 18-test verification of crash recovery, model arithmetic and evidence consistency.
+
+The [first offline report snapshot](https://github.com/shiv-tech/open-source-/blob/33116ffb9c076496f3b4fa8713b5b282ce601691/reports/SensorFlow-architecture-review.html) passed navigation, evidence, embedded-image and layout checks in offline Chromium at 320, 390 and 1,440 pixels. Desktop axe checks passed across 11 chapters. These counts predate the mixed PostgreSQL benchmark.
+
+## Mixed PostgreSQL and partial admission
+
+The full rotating comparison completed three times per method with matching response digests, ID sets and ordered live frames. See [deadline and consistency observations](measurements.md#reads-during-postgresql-writes). A separate focused run passed 24 tests in 23.48 seconds. It included all evidence and architecture-recovery tests and the quick PostgreSQL mixed workload. One test holds the second group of a 129-event upload, reads the committed 128 events, refuses admission of the last event with 503 and retries the whole payload. The response reported one new event and 128 duplicates. History contained exactly the expected IDs in order and the journal was empty.
+
+```sh
+make install-all
+uv run --no-sync pytest -q --infrastructure --performance tests/unit/test_architecture_evidence.py tests/integration/test_architecture_recovery.py tests/performance/test_workloads.py::test_postgres_mixed_http_and_live_committed_prefixes
+```
+
 ## Local validation
 
 - `make lint typecheck contract` passed. Strict typing covered 58 source files. The OpenAPI snapshot and validator covered 36 paths. Success payloads, roles and error shape were unchanged.
 - `make audit` reported no known advisories for the checked Python resolution, dashboard dependencies or diagram renderer. This is a point-in-time dependency check.
-- `npm --prefix tools/diagrams run render` and `make diagrams` verified the 13 offline diagrams. The benchmark checks regenerated the primary, follow-up, reader and source-schedule summaries. Tests modified temporary copies and verified rejection of a changed detector output, an inconsistent response digest, a repeated run and an unreconciled schedule.
+- `npm --prefix tools/diagrams run render` and `make diagrams` verified the 13 offline diagrams. The benchmark checks regenerated the primary, follow-up, reader, mixed PostgreSQL and source-schedule summaries. Tests modified temporary copies and verified rejection of a changed detector output, an inconsistent response digest, a repeated run, an impossible visible prefix and an unreconciled schedule. The tests also compare the published schedule and mixed-workload tables with the raw evidence.
 - `scripts/check_chart.py --schema` with the pinned ServiceMonitor CRD validated 14 default and 16 configured resources, single-replica and mixed configurations and invalid values. Helm 3.20.2 checked Kubernetes 1.35 schemas. Terraform 1.14.7 formatting, initialization with backend disabled and validation with Helm provider 3.3.0 passed. Actionlint 1.7.9 passed. No infrastructure was applied.
 
 ## External evidence still required

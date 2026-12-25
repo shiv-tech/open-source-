@@ -1,0 +1,89 @@
+{
+  "source": {
+    "harness_sha256": "a01b8897ea161e559e25c95a00d5ad5c311be43006e93fb65ac9e8a00c85fb87",
+    "commit": "2c87de5c3d70bf513ac5c2cebebee8a9818ff54c",
+    "source_tree": "64b448ce33c38126537f09016a2fc9ce4e18dd6a",
+    "source_dirty": false,
+    "mixed_sha256": "7bb3fd3a13f545fcfdba8e3bbe97e44b0ec8355702a1f6048b6859cfe0e73006"
+  },
+  "environment": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "os": "Debian GNU/Linux 13 (trixie)",
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "packages": {
+      "sensorflow-industrial": "0.1.0.dev0",
+      "sqlalchemy": "2.1.10",
+      "pydantic": "2.14.4",
+      "fastapi": "0.168.4",
+      "uvicorn": "0.58.0",
+      "websockets": "15.0.1",
+      "psutil": "7.2.2"
+    },
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "logical_processors": 5,
+    "cgroup_cpu_max": "400000 100000",
+    "cgroup_memory_max": "17179869184",
+    "visible_memory_bytes": 18882637824
+  },
+  "server": {
+    "server_version": "17.12",
+    "fsync": "on",
+    "synchronous_commit": "on",
+    "full_page_writes": "on",
+    "shared_buffers": "128MB"
+  },
+  "image": "sha256:14ade0acda6af2a51c3d6710bc2b8a16f12e58eb147907ec754ae7c332cb8178",
+  "psycopg": "3.3.11",
+  "quick": false,
+  "started": "2026-12-25T13:05:00.880237+00:00",
+  "result": {
+    "work": {
+      "mode": "mixed_asgi",
+      "events": 60000,
+      "sensors": 10000,
+      "batch": 128,
+      "clients": 8,
+      "seconds": 60.998094,
+      "events_per_second": 983.64,
+      "samples": 60,
+      "p50_ms": 2017.4478,
+      "p95_ms": 2213.1538,
+      "p99_ms": 2248.2563,
+      "cpu_percent_one_core": 58.36,
+      "initial_rss_mib": 131.07,
+      "sampled_peak_rss_mib": 134.43
+    },
+    "selector": "offset",
+    "page_depth": 9000,
+    "page_size": 50,
+    "page_sha256": "c46d68b9b8c02d764abb0657f9629bb1701e4d8e4ce002893fc9d86cb0de1eef",
+    "verified_ids_including_warmup": 70000,
+    "verified_frames": 60000,
+    "late_ticks": 60,
+    "visible_prefix": {
+      "128": 240
+    },
+    "endpoints": {
+      "post": {
+        "samples": 60,
+        "p50_ms": 985.8315,
+        "p95_ms": 1128.439,
+        "p99_ms": 1226.6187
+      },
+      "registry": {
+        "samples": 240,
+        "p50_ms": 115.3173,
+        "p95_ms": 203.8516,
+        "p99_ms": 240.5125
+      },
+      "history": {
+        "samples": 240,
+        "p50_ms": 124.3363,
+        "p95_ms": 259.9767,
+        "p99_ms": 315.8625
+      }
+    }
+  },
+  "finished": "2026-12-25T13:06:17.729666+00:00"
+}

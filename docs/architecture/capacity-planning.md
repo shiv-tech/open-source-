@@ -80,4 +80,6 @@ The table assumes one initially empty 100,000-event journal, a ten-minute outage
 
 ## Deployment gates
 
+The [bounded direct tests](measurements.md#paced-fleet-schedules) and [PostgreSQL API tests](measurements.md#reads-during-postgresql-writes) both include the 10,000-sensor, 0.1 Hz schedule. Only the second has simultaneous authenticated reads. It also changes database, group size, transport and pacing. The API cursor runs stored all 180,000 timed events but 172 of their 180 groups finished late. The one-second test deadline came from the schedule. A site must qualify its actual path against its own deadline. Meeting a short direct ingestion rate cannot establish the latency of a dashboard during writes.
+
 At 1,000 sensors, test batching and disk latency on the intended edge host, then exercise a full outage. At 10,000, add a paced PostgreSQL test with real rule density, hot keys, dashboards and concurrent retention. At 100,000, first validate ingestion partitions, per-key ordering, metadata cardinality, tiered retention and bounded fan-out on a representative pilot. Qualify each frequency separately with an observed latency distribution, recovery rehearsal and failure budget. The [scaling guide](scalability.md) describes where to add capacity.

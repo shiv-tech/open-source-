@@ -127,3 +127,23 @@ def test_bounded_sampling_accounts_for_every_scheduled_slot():
         assert 0 < case["verified_sensors"] <= case["sensors"]
         assert 0 < case["peak_batches"] <= case["source_limit_batches"] == 8
         assert 0 < case["p50_ms"] <= case["p95_ms"] <= case["p99_ms"]
+
+
+@pytest.mark.infrastructure
+@pytest.mark.performance
+def test_postgres_mixed_http_and_live_committed_prefixes():
+    pytest.importorskip("testcontainers.community.postgres")
+    pytest.importorskip("psycopg")
+    script = Path(__file__).resolve().parents[2] / "benchmarks" / "mixed.py"
+    output = subprocess.check_output([sys.executable, str(script), "--quick"], timeout=120)
+    data = json.loads(output)
+    assert data["quick"] and data["server"]["synchronous_commit"] == "on"
+    result = data["result"]
+    assert result["verified_ids_including_warmup"] == 3000
+    assert result["work"]["events"] == result["verified_frames"] == 2000
+    assert result["selector"] == "after" and result["page_depth"] == 900
+    assert result["endpoints"]["post"]["samples"] == 2
+    assert result["endpoints"]["registry"]["samples"] == 8
+    assert result["endpoints"]["history"]["samples"] == 8
+    assert sum(result["visible_prefix"].values()) == 8
+    assert set(map(int, result["visible_prefix"])) <= {*range(128, 1000, 128), 1000}

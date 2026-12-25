@@ -68,6 +68,25 @@ The sampling launcher creates a detached worktree at `eca8b403c105dc15f9b294f273
 
 At most eight groups are in flight. The model skips releases while all source slots are busy. It stops issuing new work when the window closes. These unsubmitted positions quantify unmet demand under this policy. They never reached the API, application queue, journal or SQL. No upstream spool is assumed in this test. After measuring, compare the exact ordered IDs in receipts and history with those submitted, check sensor-state counts and require an empty journal. Latencies start at scheduled release. Each number describes this small local experiment. The virtual input schedule at the highest rates does not imply that the generator created or delivered millions of events per second.
 
+## PostgreSQL mixed workload
+
+The [mixed-read results](results/architecture/mixed/summary.md) use a disposable `postgres:17-alpine` instance per run. The port binds to loopback and the container receives a temporary password. Use an isolated Docker daemon. Each run records the server image, durability settings, Python hardware limits, source revision, tree and workload digest. The full repetition requires a Git checkout with both source revisions.
+
+```sh
+make install-all
+uv run --no-sync python benchmarks/mixed.py --quick
+bash benchmarks/reproduce_readers.sh ../measured-mix --mixed-postgres
+uv run --no-sync python benchmarks/compare_mixed.py --check
+```
+
+The launcher compares offset paging on `2c87de5`, offset paging on `eca8b40` and a cursor on `eca8b40`. Each variant runs three times, once at each position. The two updated paths use the same server revision. This distinguishes the change to the selected columns and other application changes from a change to the paging method. Repeat on other hosts before attributing effects.
+
+- Each server starts with a temporary local journal, mock notifications, no active rules, a fresh database and an authenticated ASGI session. The HTTPX client and FastAPI application share a process. This excludes TCP transport between them, proxies, TLS, WebSockets and Kafka. PostgreSQL is a separate process. Python RSS and CPU exclude the database.
+- Register 10,000 temperature sensors at 0.1 Hz. Prime all sensors with one observation, then time 60 groups of 1,000 events. Each group is due at a one-second interval. IDs are contiguous integer UUIDs. Event time advances by one second per group and ten seconds per sensor. Each group is one HTTP POST containing eight destination transactions, seven of 128 and the final 104. One in-process subscriber checks every timed frame.
+- Start four registry and four history GETs after the first committed frame of each POST. Read the same 50 registry IDs beginning at position 9,000 using an offset or the previous ID. Compare bytes within each run and SHA-256 across runs. The latest 50 readings must be consecutive and end exactly at a committed prefix of the current request. These reads deliberately target the start of a POST. They do not estimate the probability that a random viewer sees partial work.
+- Finish every tick before starting the next. When behind, start the next tick immediately and keep its original deadline. Count a tick late if the POST, GETs and frame checks have not finished by its next scheduled second. Keep the final interval and any overrun in the rate. Endpoint timings run from client call to response and include authentication. Tick timings begin at the scheduled release and include event generation and accumulated lateness.
+- Reconcile identical ID sets in measurements and receipts, one state per sensor, an empty journal and zero missed frames after timing. A warm-up or checked POST with unexpected status or counts fails the run. Quick mode uses 1,000 sensors at 1 Hz, a one-group warm-up and two timed groups. It checks correctness only.
+
 ## Earlier local exercises
 
 From the repository root, use a quiet machine with local disk space. All database paths and ports in the harness are temporary. The server only accepts connections on loopback. The authenticated workload creates a random credential for each run. No real sensor or customer dataset is used.

@@ -12,7 +12,9 @@ Baseline `7190ef7062763fd7fc2864a6d37d39f0b039e494` and measured implementation 
 4. Exercised disk quotas, held writers and temporary staging failures. Added retryable admission errors and tests for same-ID retry after interrupted completion.
 5. Reproduced the 5,000-entry registry limit, added scoped history and ID cursors and compared three revisions with fixed-work readers. Retained slower endpoint observations and the no-match substring scan.
 6. Checked the nine schedule combinations over 27 windows. Verified 1,807,750 submissions and reported unmet demand and sensor coverage separately. See the [raw sampling evidence](benchmarks/results/architecture/sampling/summary.md) and [reader results](benchmarks/results/architecture/readers/summary.md).
-7. Local application and packaging checks are recorded in the linked ledger. Live failover, external notifications, site SLOs and operational deployments remain independent acceptance decisions.
+7. Added process-exit tests on both sides of the SQL commit and verified recovery of the same event and notification intent. The 285-test snapshot passed its 85% gate with 96.57% combined coverage.
+8. Checked [registry and history reads during PostgreSQL writes](benchmarks/results/architecture/mixed/summary.md) across nine trials. All 540,000 timed events reconciled. Of 540 groups, 532 missed the one-second schedule. Reproduced visibility of a committed group before HTTP completion and verified same-ID retry after rejection of the next group.
+9. Local application and packaging checks are recorded in the linked ledger. Live failover, external notifications, site SLOs and operational deployments remain independent acceptance decisions.
 
 ## Verification log
 

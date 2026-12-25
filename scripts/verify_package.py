@@ -99,6 +99,7 @@ def inspect_archives(folder: Path) -> Path:
             "benchmarks/compare_architecture.py",
             "benchmarks/results/architecture/summary.md",
             "benchmarks/results/architecture/readers/summary.md",
+            "benchmarks/results/architecture/mixed/summary.md",
             "benchmarks/results/architecture/sampling/summary.md",
             "benchmarks/results/checkpoints/summary.md",
             "reports/SensorFlow-architecture-review.html",

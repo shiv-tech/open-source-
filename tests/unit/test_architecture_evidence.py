@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from statistics import median
 
 ROOT = Path(__file__).resolve().parents[2]
 COMPARE = ROOT / "benchmarks/compare_architecture.py"
@@ -93,3 +94,46 @@ def test_revisions_match_the_report_and_each_replicate_is_distinct(tmp_path):
     command = [sys.executable, COMPARE.with_name("compare_sampling.py"), folder]
     result = subprocess.run(command, capture_output=True, check=False, text=True)
     assert result.returncode != 0 and "repeated sampling start time" in result.stderr
+
+
+def test_mixed_read_evidence_rejects_an_uncommitted_prefix(tmp_path):
+    script = COMPARE.with_name("compare_mixed.py")
+    subprocess.run([sys.executable, script, "--check"], check=True)
+    summary = (ARCHIVE / "mixed" / "summary.md").read_text()
+    first_table = summary[
+        summary.index("| Revision | Page | Stored/s") : summary.index("\n\n## Visible commits")
+    ]
+    assert first_table in (ROOT / "docs/architecture/measurements.md").read_text()
+    folder = tmp_path / "copy"
+    shutil.copytree(ARCHIVE / "mixed", folder)
+    path = folder / "registry" / "cursor-2.json"
+    run = json.loads(path.read_text())
+    run["result"]["visible_prefix"] = {"129": 240}
+    path.write_text(json.dumps(run))
+    result = subprocess.run(
+        [sys.executable, script, folder], capture_output=True, text=True, check=False
+    )
+    assert result.returncode != 0 and "invalid visible commit boundary" in result.stderr
+
+
+def test_fleet_schedule_table_matches_the_reconciled_ids_and_commit_times():
+    report = (ROOT / "docs/architecture/measurements.md").read_text()
+    windows = [
+        json.loads((ARCHIVE / "sampling" / f"sampling-{i}.json").read_text())["results"]
+        for i in (1, 2, 3)
+    ]
+    assert all(len(samples) == 9 for samples in windows)
+    for trials in zip(*windows, strict=True):
+        columns = (
+            "sensors",
+            "hz",
+            "scheduled",
+            "verified_ids",
+            "acknowledged_within_window",
+            "verified_sensors",
+        )
+        cells = [f"{median(r[key] for r in trials):,}" for key in columns]
+        cells.append(f"{median(r['p95_ms'] for r in trials):.3f}")
+        assert "| " + " | ".join(cells) + " |" in report
+    verified = sum(row["verified_ids"] for samples in windows for row in samples)
+    assert f"{verified:,} submitted event IDs" in report

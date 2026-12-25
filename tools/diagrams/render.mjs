@@ -22,7 +22,13 @@ for (const file of (await readdir(docs, {recursive:true})).sort()) {
     const {svg} = await mermaid.render(name, source);
     if (/<script\b|<foreignObject\b|\son[a-z]+\s*=|\shref=["']https?:/iu.test(svg))
       throw new Error("Unexpected active element in " + name);
-    const data = "<!-- sensorflow-source " + hash + " -->\n" + svg.trim() + "\n";
+    // Give text a light outline where a sequence diagram's vertical lifeline passes
+    // through a horizontal message. Keep the text selectable and the SVG self-contained.
+    const readable = svg.replace(
+      /<text class="(messageText|sectionTitle|loopText)" /gu,
+      '<text class="$1" paint-order="stroke fill" stroke="white" stroke-width="4" stroke-linejoin="round" ',
+    );
+    const data = "<!-- sensorflow-source " + hash + " -->\n" + readable.trim() + "\n";
     const path = join(output, name + ".svg");
     if (checking) {
       if (data !== await readFile(path,"utf8")) throw new Error("Stale diagram " + name);

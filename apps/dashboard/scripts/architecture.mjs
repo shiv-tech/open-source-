@@ -32,6 +32,18 @@ const series = await Promise.all(
     return JSON.parse(raw).results;
   }),
 );
+const cursorLateness = await Promise.all(
+  [1, 2, 3].map(async (n) => {
+    const raw = await readFile(
+      new URL(
+        "benchmarks/results/architecture/mixed/registry/cursor-" + n + ".json",
+        root,
+      ),
+      "utf8",
+    );
+    return JSON.parse(raw).result.late_ticks;
+  }),
+);
 const format = (value) =>
   value.toLocaleString("en-US", { maximumFractionDigits: 3 });
 const browser = await chromium.launch({
@@ -172,6 +184,17 @@ try {
           await expect(page.locator("#observedDetail")).toContainText(
             ((middle * 100) / scheduled).toFixed(2) + "%",
           );
+          if (row.Sensors === 10000 && row.Hz === 0.1) {
+            await expect(page.locator("#mixed")).toBeVisible();
+            await expect(page.locator("#mixedDetail")).toContainText(
+              cursorLateness.join(", "),
+            );
+            await expect(page.locator("#mixedDetail")).toContainText(
+              "60,000 timed events",
+            );
+          } else {
+            await expect(page.locator("#mixed")).toBeHidden();
+          }
           await expect(page.locator("#backlog")).toContainText(
             row["Drain s"] === null
               ? "cannot catch up"

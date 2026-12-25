@@ -5,25 +5,35 @@
 ```mermaid
 sequenceDiagram
     participant Source
-    participant Ingest as Ingestion worker
-    participant Local as Disk journal
-    participant DB as Destination
+    participant API
+    participant Ingest as Worker
+    participant Local as Journal
+    participant DB as SQL
     participant UI as Dashboard
-    Source->>Ingest: Validated v1 event with stable event_id
-    Ingest->>Local: Reserve slots and persist the batch with FULL sync
-    Ingest->>DB: Validate registry and lock sensor state
-    Ingest->>DB: Claim IDs, normalize and process new samples
-    alt Destination commits
-        DB-->>Ingest: Commit receipts, readings, state, episodes and outbox
-        Ingest->>Local: Remove only the owned lease and release slots
-        Ingest-->>UI: Publish committed readings
-        Ingest-->>Source: Counts including duplicates and late decisions
-    else Transient outage
-        Ingest->>Local: Back off and retain payload
-        Ingest-->>Source: Buffered count
+    Source->>API: POST up to 1,000 events with stable IDs
+    API->>DB: Check access and registration
+    loop Each group of up to 128 by default
+        API->>Ingest: Queue one group
+        Ingest->>Local: Reserve slots and persist with FULL sync
+        Ingest->>DB: Lock state, claim IDs and process new samples
+        alt Commit
+            DB-->>Ingest: Receipts, history, state, episodes and outbox
+            Ingest->>Local: Acknowledge owned lease
+            Ingest-->>UI: Best effort via hub and WebSocket
+            Ingest-->>API: Counts for this group
+        else Transient destination outage
+            Ingest->>Local: Retain for retry
+            Ingest-->>API: Buffered count
+        end
     end
-    UI->>DB: Query API history on reconnect
+    API-->>Source: Combined counts if the request succeeds
+    UI->>API: Request overlapping history
+    API->>DB: Read committed rows
+    DB-->>API: Tenant history
+    API-->>UI: Merge by event ID
 ```
+
+A request and a transaction have different boundaries. Before the HTTP response, another reader can already see a committed group. A later failure may stop the request with earlier groups intact. Retrying the complete original payload lets retained receipts suppress duplicates while the remaining IDs enter the pipeline. A missing HTTP response is insufficient evidence to generate new IDs. See the [mixed-read measurements](measurements.md#reads-during-postgresql-writes) and [recovery drill](failure-handling.md#rehearse-a-process-exit-at-the-commit-boundary).
 
 A v1 event carries a UUID, schema version, device, sensor and type, aware event and receive times, sequence number, unit, quality, location, origin, calibration version, bounded scalar metadata and a finite value. UTC is canonical. A missing reading uses both `quality: missing` and a null value. Invalid values and new schema versions fail before insertion. Use an explicit translator and a compatibility test before enabling a new schema version. Custom sensor types use stable identifiers.
 

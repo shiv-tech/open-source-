@@ -205,4 +205,35 @@ The architecture rows use the median of three runs. The rate and measured batch 
 
 Both two-minute runs with 100 sensors at 1 Hz delivered all 48,000 expected frames, resolved 12 episodes and recorded zero dropped frames and zero batches finishing after the next tick. The p95 from scheduled release until completion rose from 102.62 to 107.71 ms. This includes time before the producer actually starts work. It differs from the p95 of the calls alone. The PostgreSQL writer rates above belong to the original comparison. This follow-up focuses on SQLite and the HTTP application.
 
-The additional Locust runs returned median counts of 1,240 and 1,237 successful requests. Both revisions had a median approximate p95 of 110 ms with zero failures. The first run per revision followed its own control suite. The two additional pairs ran in reverse order within each pair. These runs show why the rotating [read-path test](#read-path-follow-up) and a fixed request count are useful. The older control scripts record environment and workload, with their source determined by the launching worktree. The architecture, PostgreSQL, reader probe, registry and sampling harnesses additionally embed commit and source-tree identifiers.
+The additional Locust runs returned median counts of 1,240 and 1,237 successful requests. Both revisions had a median approximate p95 of 110 ms with zero failures. The first run per revision followed its own control suite. The first additional pair ran registry then pressure handling. The final pair used the reverse order. These runs show why the rotating [read-path test](#read-path-follow-up) and a fixed request count are useful. The older control scripts record environment and workload, with their source determined by the launching worktree. The architecture, PostgreSQL, reader probe, registry and sampling harnesses additionally embed commit and source-tree identifiers.
+
+## Reads during PostgreSQL writes
+
+The direct SQLite trial at 10,000 sensors and 0.1 Hz delivered its short schedule without readers. A separate experiment kept the nominal rate of 1,000 events/s and changed the whole path. It used authenticated HTTP requests against the ASGI application, a local journal, PostgreSQL, one in-process live observer and concurrent history and registry queries. The two tests cannot isolate a database effect.
+
+[All nine raw runs](https://github.com/shiv-tech/open-source-/tree/sensorflow/initial-platform/benchmarks/results/architecture/mixed) compare the pressure-handling revision (`2c87de5`) using offset paging with the registry revision (`eca8b40`) using either offset or cursor. Each method took each position in a three-way rotation exactly once. Use a quiet host, the locked development environment and an isolated Docker daemon.
+
+```sh
+make install-all
+uv run --no-sync python benchmarks/mixed.py --quick
+bash benchmarks/reproduce_readers.sh ../mixed-read-repetition --mixed-postgres
+uv run --no-sync python benchmarks/compare_mixed.py --check
+```
+
+Each run created a new local PostgreSQL database, registered 10,000 sensors and wrote one warm-up observation per sensor. The timed schedule had 60 one-second ticks. Each POST carried 1,000 events and used the default group size of 128. One full round of the fleet took ten ticks. Live delivery of the first committed reading released four registry GETs and four history GETs. The registry returned 50 sensors beginning at position 9,000. Each history read returned the latest 50 measurements. A prepared sequence of increasing event times and UUIDs made the latest visible commit identifiable.
+
+An unfinished tick delays the next one without moving its deadline. All ticks are issued even after the schedule falls behind. The rate includes the final drain. Each tick's latency includes any accumulated delay from preceding ticks, event generation, the POST, GETs and checking every live frame. A late tick took longer than one second from its scheduled release. Endpoint times instead start at the HTTP client call. The client and ASGI app share an event loop. The test excludes network transit between them, browser rendering, external consumers, active rules and notification work. The live observer consumes the in-process queue directly.
+
+The following table gives median run-level rates and p95 latencies in milliseconds. It lists the number of late ticks for each run. RSS is sampled in MiB and CPU is relative to one core. Both cover the Python process only.
+
+| Revision | Page | Stored/s | Late ticks by run | Post | Registry | History | Tick p95 | CPU % | Peak MiB |
+| --- | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `2c87de5` | offset | 992.47 | 60 / 60 / 60 | 1,106.431 | 217.751 | 259.977 | 2,035.428 | 58.03 | 134.88 |
+| `eca8b40` | offset | 968.4 | 60 / 60 / 60 | 1,141.942 | 242.9 | 329.918 | 3,104.826 | 56.91 | 134.82 |
+| `eca8b40` | cursor | 998.21 | 53 / 59 / 60 | 1,117.921 | 155.772 | 279.886 | 2,029.509 | 57.4 | 135.01 |
+
+All nine databases used the same PostgreSQL 17.12 image and durability settings as the original writer comparison. The test checked **540,000 timed frames** in order. Including one warm-up fleet per database, all 630,000 submitted IDs reconciled in history and receipts. Each committed ID is counted once per isolated database. All 2,160 timed registry calls returned the same bytes. All 2,160 history calls saw exactly the first 128 readings of that POST committed, as inferred from the newest ID in the 50-row page. This intentionally triggered read demonstrates intermediate visibility. It does not estimate how often an ordinary dashboard will see it.
+
+On the same revision, the median registry p95 was about 36% lower for the cursor than for the deep offset. History and POST tails remained higher than on the earlier revision with its offset path. Keeping the updated offset path as a comparison reveals a slowdown that a single baseline-to-cursor comparison would obscure. Use a cursor to navigate a large changing registry. An existing client using offsets should be tested on its actual page depths. Three short runs do not isolate the causes of the differences.
+
+**Meeting a rate and meeting a deadline are separate checks.** Across all runs, 532 of 540 ticks finished late. The cursor runs had a median of 998.21 events/s including drain, while 172 of 180 ticks missed the next second. A late first group consumes the following group's time budget. A tick p95 above two seconds can therefore coexist with POST p95 near 1.1 seconds. This setup has no demonstrated margin for uninterrupted 1,000 events/s with those deadlines. Before changing the batch size, profile the per-group journal and SQL time, verify the subscriber queue can absorb the resulting burst and repeat under realistic rule and retention activity.

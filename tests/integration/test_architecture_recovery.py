@@ -3,6 +3,7 @@
 import asyncio
 import json
 import sqlite3
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
@@ -13,7 +14,7 @@ from sqlalchemy import select
 
 from sensorflow.alerts import Rule, notifications, service
 from sensorflow.core import Settings
-from sensorflow.domain import utcnow
+from sensorflow.domain import Device, SensorDefinition, utcnow
 from sensorflow.ingestion import Hub, Ingestor
 from sensorflow.ingestion.journal import BufferFull, Journal
 from sensorflow.storage.schema import notifications as outbox
@@ -161,8 +162,6 @@ async def test_old_outbox_worker_cannot_undo_newer_success(db, event):
 async def test_caller_cancel_and_shutdown_do_not_abandon_accepted_work(
     tmp_path, db, event, monkeypatch
 ):
-    import threading
-
     settings = Settings(home=tmp_path)
     sink = Ingestor(settings, db, Hub())
     started = threading.Event()
@@ -360,3 +359,66 @@ def test_lost_journal_ack_is_retryable_after_destination_commit(api, monkeypatch
     while journal.counts() != (0, 0) and time.monotonic() < until:
         time.sleep(0.03)
     assert runtime.db.count("local") == previous + 1 and journal.counts() == (0, 0)
+
+
+def test_history_sees_only_committed_groups_and_full_retry_fills_the_gap(api, event, monkeypatch):
+    """Stop the second admission while another client reads the first group."""
+    api.post("/api/v1/simulator/pause").raise_for_status()
+    runtime = api.app.state.runtime
+    runtime.db.register(
+        "local",
+        [Device(id="mill", name="Mill")],
+        [
+            SensorDefinition(
+                id="tm1", device_id="mill", name="Probe", sensor_type="temperature", unit="C"
+            )
+        ],
+    )
+    group = runtime.settings.batch_size
+    rows = [
+        event.model_copy(
+            update={
+                "event_id": uuid4(),
+                "timestamp": event.timestamp + timedelta(milliseconds=i),
+            }
+        ).model_dump(mode="json")
+        for i in range(group + 1)
+    ]
+    path = "/api/v1/measurements"
+    query = {"sensor_id": "tm1", "order": "asc", "limit": len(rows)}
+    expected = [entry["event_id"] for entry in rows]
+    spool = runtime.ingest.journal
+    write = spool.write
+    blocked, release = threading.Event(), threading.Event()
+
+    def fail_second(org, events):
+        if str(events[0].event_id) == expected[-1]:
+            blocked.set()
+            assert release.wait(10)
+            raise BufferFull("second group cannot enter the journal")
+        return write(org, events)
+
+    with monkeypatch.context() as patch, ThreadPoolExecutor(max_workers=1) as pool:
+        patch.setattr(spool, "write", fail_second)
+        future = pool.submit(api.post, path + "/batch", json=rows)
+        try:
+            assert blocked.wait(10)
+            partial = api.get(path, params=query).raise_for_status().json()
+            assert [item["raw"]["event_id"] for item in partial] == expected[:-1]
+            assert not future.done()
+        finally:
+            release.set()
+        assert future.result(timeout=10).status_code == 503
+
+    assert spool.counts() == (0, 0)
+    retry = api.post(path + "/batch", json=rows).raise_for_status().json()
+    assert retry == {
+        "stored": 1,
+        "duplicates": group,
+        "quarantined": 0,
+        "dropped": 0,
+        "buffered": 0,
+    }
+    after = api.get(path, params=query).raise_for_status().json()
+    assert [item["raw"]["event_id"] for item in after] == expected
+    assert spool.counts() == (0, 0)

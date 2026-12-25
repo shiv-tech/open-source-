@@ -145,6 +145,8 @@ In the architecture comparison, three single-sweep runs per revision over 100,00
 
 A separate [read-path follow-up](docs/architecture/measurements.md#read-path-follow-up) measured a fixed mix of 12,960 authenticated requests across three revisions. Median p95 went from 167.4 to 159.0 ms overall, with slower alert reads. The [27 short sampling trials](docs/architecture/measurements.md#paced-fleet-schedules) covered the nine fleet and frequency combinations. The local SQLite fixture kept up at 100 and 1,000 events/s. It skipped scheduled work at 10,000 events/s and above. All 1,807,750 events actually submitted reconciled after drain. These measurements do not qualify production capacity.
 
+In a separate [PostgreSQL API check during uploads](docs/architecture/measurements.md#reads-during-postgresql-writes), the three cursor runs stored all 180,000 timed readings. Of 180 one-second groups, 172 finished late. Readers could see a committed group while the rest of the POST was still in progress. Use [stable event IDs and retry guidance](docs/reference/api.md#admission-and-recovery) when a request times out.
+
 Two earlier SQLite runs on a four-CPU quota measured **3,475.67 and 3,864.69 events/s** through the journal and pipeline with 100 sensors and batches of 256. In separate runs, 32 WebSocket clients received the same 200 individually submitted events. The p95 latency including the HTTP receipt and all 32 copies was **76.60 and 82.05 ms**. These are local workload observations. See [commands, raw data and limitations](benchmarks/README.md) before selecting hardware.
 
 ## Develop and contribute

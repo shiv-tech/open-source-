@@ -154,6 +154,24 @@ def scheduled_samples():
     ]
 
 
+def mixed_schedule():
+    # Show the cursor trials on the matching capacity case. The two offset
+    # controls are available with all three runs in the measurements chapter.
+    trials = [
+        json.loads((DATA / f"mixed/registry/cursor-{i}.json").read_text(encoding="utf-8"))["result"]
+        for i in (1, 2, 3)
+    ]
+    work = trials[0]["work"]
+    return {
+        "sensors": work["sensors"],
+        "hz": work["events"] / (work["samples"] * work["sensors"]),
+        "late": [trial["late_ticks"] for trial in trials],
+        "ticks": work["samples"],
+        "events": work["events"],
+        "clients": work["clients"],
+    }
+
+
 def render() -> str:
     template = Path(__file__).with_name("architecture-report.html").read_text(encoding="utf-8")
     capacity = json.loads((DATA / "capacity.json").read_text(encoding="utf-8"))
@@ -168,7 +186,12 @@ def render() -> str:
         "PAGES": "\n".join(articles),
         "MENU": "\n".join(links),
         "DATA": json.dumps(
-            {"plots": comparisons(), "capacity": capacity, "observed": scheduled_samples()},
+            {
+                "plots": comparisons(),
+                "capacity": capacity,
+                "observed": scheduled_samples(),
+                "mixed": mixed_schedule(),
+            },
             allow_nan=False,
         ).replace("<", r"\u003c"),
     }

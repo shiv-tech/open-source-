@@ -91,6 +91,7 @@ review-evidence:
 	$(RUN) python benchmarks/compare_architecture.py --check
 	$(RUN) python benchmarks/compare_architecture.py benchmarks/results/checkpoints --sqlite-only --check
 	$(RUN) python benchmarks/compare_readers.py --check
+	$(RUN) python benchmarks/compare_mixed.py --check
 	$(RUN) python benchmarks/compare_sampling.py --check
 
 architecture-report: review-evidence

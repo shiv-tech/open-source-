@@ -13,6 +13,12 @@ On `7190ef7`, replaying a pair of Kafka records twice stored three rows. One rec
 - Claim eligible records in deadline and ID order using the existing index. Commit the lease before decoding. Preserve invalid bytes, classify the entry as `InvalidPayload`, increment error and rejection counters and keep draining. Acknowledge or fail a row only if ID, lease deadline, attempt and active status still match. Interleave live batches with due work. Replays may arrive after newer readings.
 - Complete an outbox item only if its tenant, ID, pending status and claim number still match. Backoff starts no earlier than completion. A lease coordinates senders. It cannot retract a message accepted by a provider before a sender lost its lease.
 
+## Consistency for a multi-group upload
+
+Keep the direct transaction boundary at one ingestion group. A 1,000-reading request spans eight groups at the default size. This bounds the work and state held by one transaction. Larger requests do not get snapshot isolation across groups. Exposing the first committed readings supports live display but allows a dashboard to observe part of a request that eventually fails. Readers requiring a complete import need a separately reconciled manifest.
+
+The [mixed-read probe](../architecture/measurements.md#reads-during-postgresql-writes) checks the visible group boundaries. `test_architecture_recovery.py` exercises a failed second admission and a retry of the whole payload. `test_process_recovery.py` uses ungraceful writer exits before the destination commits and before its journal acknowledgement. Neither test makes external sends.
+
 ## Alternatives and recovery
 
 Recounting all rows per append made cost grow with backlog. Keeping the count in process memory loses cross-process atomicity and restart correctness. A second distributed coordinator adds a network dependency to the local demo. The transactional count adds a small write and a one-time scan when upgrading.
