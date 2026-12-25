@@ -16,6 +16,7 @@ from pathlib import Path
 import httpx
 from compose_setup import create
 from websockets.sync.client import connect
+from websockets.typing import Origin
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLISH = (
@@ -132,6 +133,39 @@ class Project:
             flush=True,
         )
 
+    def login(self, api: httpx.Client) -> None:
+        page = api.get("/").raise_for_status()
+        assert "SensorFlow" in page.text
+        paths = re.findall(r'(?:src|href)="(/[^"]+)"', page.text)
+        assert "/signal.svg" in paths and any(name.endswith(".js") for name in paths)
+        for path in paths:
+            api.get(path).raise_for_status()
+        assert api.get("/api/v1/sensors").status_code == 401
+        assert api.get("/metrics").status_code == 401
+        login = api.post(
+            "/api/v1/auth/login",
+            json={"username": "admin", "password": self.values["SF_LOCAL_ADMIN"]},
+        )
+        assert login.raise_for_status().json()["role"] == "administrator"
+        assert all(cookie.secure for cookie in api.cookies.jar)
+        assert api.post("/api/v1/simulator/start").status_code == 403
+        api.headers["X-CSRF-Token"] = api.cookies["sf_csrf"]
+
+    @staticmethod
+    def check_registry(api: httpx.Client) -> None:
+        registry = "/api/v1/sensors"
+        page_rows = api.get(registry, params={"limit": 2}).raise_for_status().json()
+        assert len(page_rows) == 2
+        next_page = (
+            api.get(registry, params={"limit": 1, "after": page_rows[0]["id"]})
+            .raise_for_status()
+            .json()
+        )
+        assert next_page == page_rows[1:]
+        matches = api.get(registry, params={"search": "LAB-TEMP"}).raise_for_status().json()
+        assert [item["id"] for item in matches] == ["lab-temp"]
+        print("Verified PostgreSQL registry paging and literal search through HTTPS.", flush=True)
+
     def check(self) -> None:
         for service in (
             "api",
@@ -151,27 +185,12 @@ class Project:
         with httpx.Client(
             base_url=origin, verify=trust, headers={"Origin": origin}, trust_env=False, timeout=15
         ) as api:
-            page = api.get("/").raise_for_status()
-            assert "SensorFlow" in page.text
-            paths = re.findall(r'(?:src|href)="(/[^"]+)"', page.text)
-            assert "/signal.svg" in paths and any(name.endswith(".js") for name in paths)
-            for path in paths:
-                api.get(path).raise_for_status()
-            assert api.get("/api/v1/sensors").status_code == 401
-            assert api.get("/metrics").status_code == 401
-            login = api.post(
-                "/api/v1/auth/login",
-                json={"username": "admin", "password": self.values["SF_LOCAL_ADMIN"]},
-            )
-            assert login.raise_for_status().json()["role"] == "administrator"
-            assert all(cookie.secure for cookie in api.cookies.jar)
-            assert api.post("/api/v1/simulator/start").status_code == 403
-            api.headers["X-CSRF-Token"] = api.cookies["sf_csrf"]
+            self.login(api)
             ws_headers = {"Cookie": "sf_session=" + api.cookies["sf_session"]}
             with connect(
                 origin.replace("https:", "wss:") + "/ws/measurements",
                 ssl=trust,
-                origin=origin,
+                origin=Origin(origin),
                 additional_headers=ws_headers,
                 proxy=None,
                 open_timeout=10,
@@ -193,20 +212,7 @@ class Project:
             path = "/api/v1/sensors/lab-temp/latest"
             assert api.get(path).raise_for_status().json() == data
             assert api.get("/api/v1/system/metrics").json()["database"] == "postgresql"
-            registry = "/api/v1/sensors"
-            page_rows = api.get(registry, params={"limit": 2}).raise_for_status().json()
-            assert len(page_rows) == 2
-            next_page = (
-                api.get(registry, params={"limit": 1, "after": page_rows[0]["id"]})
-                .raise_for_status()
-                .json()
-            )
-            assert next_page == page_rows[1:]
-            matches = api.get(registry, params={"search": "LAB-TEMP"}).raise_for_status().json()
-            assert [item["id"] for item in matches] == ["lab-temp"]
-            print(
-                "Verified PostgreSQL registry paging and literal search through HTTPS.", flush=True
-            )
+            self.check_registry(api)
             print("Verified TLS, RBAC, CSRF, WebSockets, simulated and MQTT readings.", flush=True)
             self.run("restart", "--no-deps", "api")
             eventually(

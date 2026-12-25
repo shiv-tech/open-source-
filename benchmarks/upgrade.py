@@ -127,7 +127,7 @@ def snapshot_pair(source: Path, target: Path, files: list[str]) -> None:
         )
 
 
-def reader(path: Path):
+def reader(path: Path) -> closing[sqlite3.Connection]:
     return closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True))
 
 
@@ -190,7 +190,7 @@ def check_ids(connection: sqlite3.Connection, expected: int) -> str:
     return digest.hexdigest()
 
 
-def verify_assessments(conn: sqlite3.Connection, sweeps: int) -> dict:
+def verify_assessments(conn: sqlite3.Connection, sweeps: int) -> dict[str, int]:
     """Reconstruct each prior window from raw readings, independently of saved state."""
     static = Detector(method="static", upper=10)
     automatic = Detector()
@@ -201,7 +201,7 @@ def verify_assessments(conn: sqlite3.Connection, sweeps: int) -> dict:
     )
     for sensor, events in groupby(rows, key=lambda row: row[0]):
         detector = static if sensor == "probe-0" else automatic
-        history = []
+        history: list[float] = []
         for _, raw, value, score, reason in events:
             assert json.loads(raw)["value"] == value
             expected = detector.assess(value, history)
@@ -213,7 +213,9 @@ def verify_assessments(conn: sqlite3.Connection, sweeps: int) -> dict:
     return scores
 
 
-async def reconcile(settings: Settings, db: Database, sensors: int, sweeps: int) -> dict:
+async def reconcile(
+    settings: Settings, db: Database, sensors: int, sweeps: int
+) -> dict[str, object]:
     sink = Ingestor(settings, db, Hub())
     journal = sink.journal
     journal.initialize()
@@ -269,7 +271,37 @@ def git(*args: str) -> str:
     return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
 
 
-def run(work: Path, quick: bool) -> dict:
+def roundtrip(
+    cfg: Settings,
+    journal: Journal,
+    backup: Path,
+    saved: Path,
+    live: Path,
+    seconds: dict[str, float],
+) -> int:
+    """Preserve every original field across both schema transitions."""
+    db = Database(cfg.db_url)
+    try:
+        start = time.perf_counter()
+        db.initialize()
+        journal.initialize()
+        seconds["first_upgrade"] = time.perf_counter() - start
+        checked = verify_original(saved, live, "0004")
+        verify_journal(backup, journal.path, upgraded=True)
+        config = Config()
+        config.set_main_option("script_location", str(ROOT / "src/sensorflow/storage/migrations"))
+        start = time.perf_counter()
+        with db.engine.begin() as conn:
+            config.attributes["connection"] = conn
+            command.downgrade(config, "0001")
+        seconds["downgrade"] = time.perf_counter() - start
+        assert verify_original(saved, live, "0001") == checked
+    finally:
+        db.close()
+    return checked
+
+
+def run(work: Path, quick: bool) -> dict[str, object]:
     # Both fixtures must reach the automatic detector's eight-sample warm-up.
     sensors, sweeps = (256 if quick else 10_000), 10
     revision = git("rev-parse", "HEAD")
@@ -293,24 +325,7 @@ def run(work: Path, quick: bool) -> dict:
     seconds["backup"] = time.perf_counter() - start
     with reader(saved) as conn:
         original = check_ids(conn, sensors * sweeps)
-    db = Database(cfg.db_url)
-    try:
-        start = time.perf_counter()
-        db.initialize()
-        journal.initialize()
-        seconds["first_upgrade"] = time.perf_counter() - start
-        checked = verify_original(saved, live, "0004")
-        verify_journal(backup, journal.path, upgraded=True)
-        config = Config()
-        config.set_main_option("script_location", str(ROOT / "src/sensorflow/storage/migrations"))
-        start = time.perf_counter()
-        with db.engine.begin() as conn:
-            config.attributes["connection"] = conn
-            command.downgrade(config, "0001")
-        seconds["downgrade"] = time.perf_counter() - start
-        assert verify_original(saved, live, "0001") == checked
-    finally:
-        db.close()
+    checked = roundtrip(cfg, journal, backup, saved, live, seconds)
     # No old writer touches the upgraded journal. Restore the matching pair into
     # the original location, because the database URL determines the journal name.
     home.rename(work / "quiesced")

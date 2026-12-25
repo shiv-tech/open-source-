@@ -16,6 +16,7 @@ The minimal source installation includes a compact live monitor. For dashboard o
 
 ```sh
 make install-all
+make typecheck-tools
 make dashboard
 make frontend-test
 make e2e

@@ -9,6 +9,7 @@ import posixpath
 import re
 from pathlib import Path
 from statistics import median
+from typing import Any
 
 import markdown
 from docs_diagrams import BLOCK
@@ -38,7 +39,7 @@ def page(path: str, key: str) -> str:
     source = (DOCS / path).read_text(encoding="utf-8")
     number = 0
 
-    def diagram(block):
+    def diagram(block: re.Match[str]) -> str:
         nonlocal number
         number += 1
         name = f"{path[:-3].replace('/', '-')}-{number}.svg"
@@ -54,7 +55,7 @@ def page(path: str, key: str) -> str:
             "<span>Enlarge diagram</span></button></figure>"
         )
 
-    def link(match):
+    def link(match: re.Match[str]) -> str:
         dest, _, anchor = match[1].partition("#")
         full = posixpath.normpath(posixpath.join(posixpath.dirname(path), dest)) if dest else path
         if full in PAGES:
@@ -75,12 +76,15 @@ def page(path: str, key: str) -> str:
     return f'<article id="{key}">{content}</article>'
 
 
-def comparisons():
+def comparisons() -> list[dict[str, object]]:
     # Only scenarios with three repetitions enter this selector.
-    def read(side, name):
-        return json.loads((DATA / side / f"{name}.json").read_text())
+    def read(side: str, name: str) -> dict[str, Any]:
+        record = json.loads((DATA / side / f"{name}.json").read_text())
+        if not isinstance(record, dict):
+            raise ValueError(f"Expected an object in {side}/{name}.json")
+        return record
 
-    def cases(side):
+    def cases(side: str) -> list[list[float]]:
         local = [read(side, f"arch-{i}")["results"] for i in range(1, 4)]
         pg = [read(side, f"postgres-{i}")["results"] for i in range(1, 4)]
         readers = [read(side, "locust_load" + suffix)["stats"][-1] for suffix in ("", "-2", "-3")]
@@ -138,7 +142,7 @@ def comparisons():
     ]
 
 
-def scheduled_samples():
+def scheduled_samples() -> list[dict[str, float]]:
     series = [
         json.loads((DATA / f"sampling/sampling-{i}.json").read_text(encoding="utf-8"))["results"]
         for i in (1, 2, 3)
@@ -156,7 +160,7 @@ def scheduled_samples():
     ]
 
 
-def mixed_schedule():
+def mixed_schedule() -> dict[str, object]:
     # Show the cursor trials on the matching capacity case. The two offset
     # controls are available with all three runs in the measurements chapter.
     trials = [
@@ -174,7 +178,7 @@ def mixed_schedule():
     }
 
 
-def group_profiles():
+def group_profiles() -> list[dict[str, float]]:
     """The commit study is separate from the earlier cursor comparison."""
     rows = []
     for batch in (128, 256, 512):

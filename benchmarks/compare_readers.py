@@ -2,10 +2,11 @@
 
 import argparse
 import hashlib
+from collections.abc import Iterable, Sequence
 from pathlib import Path
 from statistics import median
 
-from compare_architecture import HERE, LATENCY, number, read, require, triplicate
+from compare_architecture import HERE, LATENCY, Controls, Record, number, read, require, triplicate
 
 PHASES = {
     "baseline": (
@@ -25,7 +26,7 @@ ENDPOINTS = ("sensors", "measurements?limit=50", "alerts?limit=10")
 STAGES = ("connect", "authenticate", "list_sensors", "history", "list_alerts")
 
 
-def source(item, phase, harness, field):
+def source(item: Record, phase: str, harness: str, field: str) -> None:
     info = item["source"]
     require(
         (info["commit"], info["source_tree"]) == PHASES[phase] and not info["source_dirty"],
@@ -37,17 +38,96 @@ def source(item, phase, harness, field):
     )
 
 
-def line(cells):
+def line(cells: Iterable[str | int | float]) -> str:
     return "| " + " | ".join(number(x) if isinstance(x, int | float) else x for x in cells) + " |"
 
 
-def metrics(cases, fields):
+def metrics(cases: Sequence[Record], fields: Iterable[str]) -> list[float]:
     for sample in cases:
         require(
             0 <= sample["p50_ms"] <= sample["p95_ms"] <= sample["p99_ms"],
             "invalid percentile order",
         )
     return [median(x[k] for x in cases) for k in fields]
+
+
+def check_probe(probe: Record, phase: str, control: Controls) -> None:
+    match = control.match
+    source(probe, phase, "reader_probe.py", "reader_sha256")
+    match("environment", probe["environment"])
+    match("response digests", probe["response_sha256"])
+    result = probe["result"]
+    require(
+        result["requests"] == result["samples"] == 1440
+        and result["clients"] == 8
+        and probe["warmup_cycles_per_client"] == 5
+        and probe["cycles_per_client"] == 60,
+        "reader workload changed",
+    )
+    require(set(probe["response_sha256"]) == set(ENDPOINTS), "endpoint set changed")
+    for name in ENDPOINTS:
+        require(probe["endpoints"][name]["samples"] == 480, "unreconciled requests")
+    for name in STAGES:
+        n = probe["stages"][name]["samples"]
+        if name == "connect":
+            require(n >= 2880, "missing connection observations")
+        else:
+            require(n == (1440 if name == "authenticate" else 480), "missing stage observations")
+    require(probe["loop_delay_over_10ms"]["samples"] > 0, "missing loop samples")
+
+
+def check_load(folder: Path, i: int, control: Controls) -> Record:
+    match = control.match
+    load = read(folder, f"locust-{i}")
+    match("environment", load["environment"])
+    match("Locust version", load["locust"])
+    require(
+        (load["users"], load["spawn_per_second"], load["seconds"]) == (8, 4, 12),
+        "wrong Locust workload",
+    )
+    *parts, total = load["stats"]
+    require(
+        {x["Name"] for x in parts} == {"/api/v1/" + k for k in ENDPOINTS}
+        and total["Name"] == "Aggregated",
+        "unexpected Locust endpoints",
+    )
+    for key in ("Request Count", "Failure Count"):
+        require(sum(int(x[key]) for x in parts) == int(total[key]), "inconsistent Locust counts")
+
+    require(isinstance(total, dict), "invalid Locust summary")
+    return dict(total)
+
+
+def registry_evidence(root: Path, control: Controls) -> list[str]:
+    match = control.match
+    lines = []
+    registry = triplicate(root / "registry", "registry")
+    for run in registry:
+        source(run, "registry", "registry.py", "registry_sha256")
+        match("environment", run["environment"])
+        require(
+            not run["quick"] and [c["sensors"] for c in run["cases"]] == [1000, 10000, 100000],
+            "missing fleet",
+        )
+    for group in zip(*(r["cases"] for r in registry), strict=True):
+        size = group[0]["sensors"]
+        for case in group:
+            require(case["offset"] == size * 9 // 10, "wrong page depth")
+            match(f"page at {size}", (case["after"], case["expected_ids_sha256"]))
+        for j, mode in enumerate(("offset", "after", "search")):
+            rows = [c["results"][j] for c in group]
+            for item in rows:
+                require(
+                    item["mode"] == mode
+                    and item["batch"] == 51
+                    and item["samples"] == 30
+                    and item["row_count"] == (0 if mode == "search" else 51)
+                    and item["plan"],
+                    "incomplete registry result",
+                )
+            lines.append(line([size, mode, *metrics(rows, (*LATENCY, "vm_steps_approx"))]))
+
+    return lines
 
 
 def report(root: Path) -> str:
@@ -67,10 +147,7 @@ def report(root: Path) -> str:
     ]
     stages = []
     locust = []
-    control = {}
-
-    def match(key, value):
-        require(control.setdefault(key, value) == value, f"mismatched {key}")
+    control = Controls()
 
     for phase, (commit, _) in PHASES.items():
         folder = root / phase
@@ -78,47 +155,8 @@ def report(root: Path) -> str:
         probes = triplicate(folder, "probe")
         counts, tails, failures = [], [], []
         for i, probe in enumerate(probes, 1):
-            source(probe, phase, "reader_probe.py", "reader_sha256")
-            match("environment", probe["environment"])
-            match("response digests", probe["response_sha256"])
-            result = probe["result"]
-            require(
-                result["requests"] == result["samples"] == 1440
-                and result["clients"] == 8
-                and probe["warmup_cycles_per_client"] == 5
-                and probe["cycles_per_client"] == 60,
-                "reader workload changed",
-            )
-            require(set(probe["response_sha256"]) == set(ENDPOINTS), "endpoint set changed")
-            for name in ENDPOINTS:
-                require(probe["endpoints"][name]["samples"] == 480, "unreconciled requests")
-            for name in STAGES:
-                n = probe["stages"][name]["samples"]
-                if name == "connect":
-                    require(n >= 2880, "missing connection observations")
-                else:
-                    require(
-                        n == (1440 if name == "authenticate" else 480), "missing stage observations"
-                    )
-            require(probe["loop_delay_over_10ms"]["samples"] > 0, "missing loop samples")
-
-            load = read(folder, f"locust-{i}")
-            match("environment", load["environment"])
-            match("Locust version", load["locust"])
-            require(
-                (load["users"], load["spawn_per_second"], load["seconds"]) == (8, 4, 12),
-                "wrong Locust workload",
-            )
-            *parts, total = load["stats"]
-            require(
-                {x["Name"] for x in parts} == {"/api/v1/" + k for k in ENDPOINTS}
-                and total["Name"] == "Aggregated",
-                "unexpected Locust endpoints",
-            )
-            for key in ("Request Count", "Failure Count"):
-                require(
-                    sum(int(x[key]) for x in parts) == int(total[key]), "inconsistent Locust counts"
-                )
+            check_probe(probe, phase, control)
+            total = check_load(folder, i, control)
             counts.append(int(total["Request Count"]))
             tails.append(int(total["95%"]))
             failures.append(int(total["Failure Count"]))
@@ -153,8 +191,10 @@ def report(root: Path) -> str:
             "| --- | ---: | ---: | ---: |",
         ]
     )
-    for name in stages[0][1]:
-        lines.append(line([name, *(metrics(stage[name], ["p95_ms"])[0] for _, stage in stages)]))
+    lines.extend(
+        line([name, *(metrics(stage[name], ["p95_ms"])[0] for _, stage in stages)])
+        for name in stages[0][1]
+    )
     lines.extend(
         [
             "",
@@ -179,31 +219,7 @@ def report(root: Path) -> str:
             "| ---: | --- | ---: | ---: | ---: | ---: |",
         ]
     )
-    registry = triplicate(root / "registry", "registry")
-    for run in registry:
-        source(run, "registry", "registry.py", "registry_sha256")
-        match("environment", run["environment"])
-        require(
-            not run["quick"] and [c["sensors"] for c in run["cases"]] == [1000, 10000, 100000],
-            "missing fleet",
-        )
-    for group in zip(*(r["cases"] for r in registry), strict=True):
-        size = group[0]["sensors"]
-        for case in group:
-            require(case["offset"] == size * 9 // 10, "wrong page depth")
-            match(f"page at {size}", (case["after"], case["expected_ids_sha256"]))
-        for j, mode in enumerate(("offset", "after", "search")):
-            rows = [c["results"][j] for c in group]
-            for item in rows:
-                require(
-                    item["mode"] == mode
-                    and item["batch"] == 51
-                    and item["samples"] == 30
-                    and item["row_count"] == (0 if mode == "search" else 51)
-                    and item["plan"],
-                    "incomplete registry result",
-                )
-            lines.append(line([size, mode, *metrics(rows, (*LATENCY, "vm_steps_approx"))]))
+    lines.extend(registry_evidence(root, control))
     return "\n".join(lines) + "\n"
 
 

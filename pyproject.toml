@@ -75,6 +75,10 @@ audit = ["pip-audit>=2.9,<3"]
 load = [
   "locust>=2.41,<3",
 ]
+typing = [
+    "types-jsonschema>=4.26.0.20261224",
+    "types-markdown>=3.11.4.20261223",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/sensorflow"]

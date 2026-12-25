@@ -10,7 +10,7 @@ from compare_readers import line, source
 ROOT = HERE / "results/architecture"
 
 
-def report(folder):
+def report(folder: Path) -> str:
     model = read(ROOT, "capacity")["scenarios"]
     runs = triplicate(folder, "sampling")
     for run in runs:

@@ -2,9 +2,14 @@ SHELL := /bin/sh
 RUN := uv run --no-sync
 UI := npm --prefix apps/dashboard
 DIAGRAMS := npm --prefix tools/diagrams
+# These drivers are byte-for-byte controls for published benchmark evidence.
+# review-evidence verifies their hashes. Standard Ruff checks still cover them.
+FROZEN := $(addprefix benchmarks/,architecture.py commit_groups.py mixed.py postgres.py reader_probe.py registry.py sampling.py)
+TOOL_SOURCES := scripts examples $(filter-out $(FROZEN),$(wildcard benchmarks/*.py))
+MAINTAINER_RULES := ANN,C901,PERF,PLR0912,PLR0915,PLW2901
 COV := --cov=sensorflow --cov-report=term-missing --cov-report=xml --cov-fail-under=85
 
-.PHONY: install install-all format lint typecheck test coverage check hooks repository
+.PHONY: install install-all format lint typecheck typecheck-tools test coverage check hooks repository
 install:
 	uv sync --locked
 
@@ -18,11 +23,14 @@ format:
 lint:
 	uv lock --check
 	$(RUN) ruff check .
-	$(RUN) ruff check --select ANN,C901,PERF,PLR0912,PLR0915,PLW2901 src/sensorflow
+	$(RUN) ruff check --select $(MAINTAINER_RULES) src/sensorflow $(TOOL_SOURCES)
 	$(RUN) ruff format --check .
 
 typecheck:
 	$(RUN) mypy
+
+typecheck-tools:
+	$(RUN) mypy $(TOOL_SOURCES)
 
 test:
 	$(RUN) pytest

@@ -14,7 +14,10 @@ DASHBOARD = ROOT / "apps/dashboard"
 
 def inventory(*command: str, cwd: Path = ROOT) -> dict[str, Any]:
     data = subprocess.check_output(command, cwd=cwd, timeout=150)
-    return json.loads(data)
+    document = json.loads(data)
+    if not isinstance(document, dict):
+        raise ValueError("Expected an inventory object")
+    return document
 
 
 def dashboard(wheel: Path) -> dict[str, Any]:

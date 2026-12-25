@@ -290,7 +290,7 @@ def test_expiration_and_late_admission_share_a_cutoff_snapshot(event, monkeypatc
             inserted = False
 
             @sql_event.listens_for(db.engine, "after_cursor_execute")
-            def insert_between_statements(connection, cursor, statement, *args):
+            def insert_between_statements(_connection, _cursor, statement, *_args):
                 nonlocal inserted
                 if not inserted and statement.startswith("DELETE FROM measurements"):
                     inserted = True

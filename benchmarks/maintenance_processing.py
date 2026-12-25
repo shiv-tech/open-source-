@@ -14,6 +14,7 @@ from collections import Counter
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import ModuleType
 from uuid import UUID
 
 from sensorflow.domain import Quality, SensorEvent
@@ -72,7 +73,8 @@ def cases() -> Iterator[tuple[Pipeline, list[SensorEvent]]]:
 def processing() -> dict[str, object]:
     digest = hashlib.sha256()
     stats: Counter[str] = Counter()
-    for config, events in cases():
+    for initial, events in cases():
+        config = initial
         stats["pipelines"] += 1
         state = StreamState()
         for number, event in enumerate(events):
@@ -126,6 +128,12 @@ def measure(work: Callable[[], object]) -> list[float]:
     return elapsed
 
 
+def source_digest(module: ModuleType) -> str:
+    if not module.__file__:
+        raise ValueError(f"Source path missing for {module.__name__}")
+    return hashlib.sha256(Path(module.__file__).read_bytes()).hexdigest()
+
+
 def main() -> None:
     xs = [2 * math.sin(math.tau * 5 * (i % 64) / 64) for i in range(LENGTH)]
     print(
@@ -133,10 +141,7 @@ def main() -> None:
             {
                 "python": platform.python_version(),
                 "driver_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-                "source_sha256": {
-                    m.__name__: hashlib.sha256(Path(m.__file__).read_bytes()).hexdigest()
-                    for m in (pipeline, signal, stream)
-                },
+                "source_sha256": {m.__name__: source_digest(m) for m in (pipeline, signal, stream)},
                 "transform": processing(),
                 "moving_average": moving(xs),
             },

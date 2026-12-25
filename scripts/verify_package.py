@@ -50,7 +50,10 @@ def check_paths(paths: Iterable[str]) -> None:
 
 def inspect_archives(folder: Path) -> Path:
     project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
-    label = project["name"].replace("-", "_") + "-" + project["version"]
+    name, version = project["name"], project["version"]
+    if not isinstance(name, str) or not isinstance(version, str):
+        raise ValueError("Expected a string project name and version")
+    label = name.replace("-", "_") + "-" + version
     wheel = folder / (label + "-py3-none-any.whl")
     with zipfile.ZipFile(wheel) as archive:
         check_paths(archive.namelist())

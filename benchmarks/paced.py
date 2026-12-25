@@ -10,7 +10,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from run import Meter, loopback, percentile
-from websockets.asyncio.client import connect
+from websockets.asyncio.client import ClientConnection, connect
 from workload import ORG, hardware, readings
 
 from sensorflow.alerts import Rule, service
@@ -20,14 +20,14 @@ SENSORS = 100
 CLIENTS = 4
 
 
-async def collect(connection, expected: list[str]) -> int:
+async def collect(connection: ClientConnection, expected: list[str]) -> int:
     for event_id in expected:
         payload = json.loads(await connection.recv())
         assert payload["raw"]["event_id"] == event_id
     return len(expected)
 
 
-async def run(quick: bool) -> dict:
+async def run(quick: bool) -> dict[str, object]:
     ticks = 5 if quick else 120
     count = SENSORS * ticks
     events = [row.model_dump(mode="json") for row in readings(SENSORS, count)]

@@ -3,6 +3,19 @@
 import argparse
 import json
 import math
+from typing import TypedDict, Unpack
+
+
+class Assumptions(TypedDict, total=False):
+    wire_bytes: int
+    stored_bytes: int
+    days: int
+    burst: float
+    worker_rate: float
+    utilization: float
+
+
+type Scenario = dict[str, float | int | None]
 
 
 def estimate(
@@ -41,8 +54,8 @@ def scenario(
     outage_seconds: int,
     recovery_rate: float,
     readers: int,
-    **options,
-) -> dict:
+    **options: Unpack[Assumptions],
+) -> Scenario:
     """Recovery assumes all arrivals survive at the source or in durable storage."""
     if journal < 1 or outage_seconds < 1 or readers < 0:
         raise ValueError("journal and outage must be positive, readers must be non-negative")
@@ -65,15 +78,14 @@ def scenario(
     }
 
 
-def table(rows: list[dict], columns: list[str]) -> str:
-    def cell(value):
+def table(rows: list[Scenario], columns: list[str]) -> str:
+    def cell(value: float | None) -> str:
         if value is None:
             return "No catch-up"
         return f"{value:,.6f}".rstrip("0").rstrip(".")
 
     lines = ["| " + " | ".join(columns) + " |", "|" + " ---: |" * len(columns)]
-    for row in rows:
-        lines.append("| " + " | ".join(cell(row[key]) for key in columns) + " |")
+    lines.extend("| " + " | ".join(cell(row[key]) for key in columns) + " |" for row in rows)
     return "\n".join(lines)
 
 

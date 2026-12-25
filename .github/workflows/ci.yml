@@ -27,8 +27,8 @@ jobs:
         with:
           version: "0.13.9"
           enable-cache: false
-      - run: uv sync --locked --all-extras
-      - run: make lint typecheck repository hooks
+      - run: uv sync --locked --all-extras --group docs --group typing
+      - run: make lint typecheck typecheck-tools repository hooks
 
   python:
     runs-on: ubuntu-24.04

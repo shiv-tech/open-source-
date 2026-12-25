@@ -11,7 +11,11 @@ from mkdocs.structure.pages import Page
 BLOCK = re.compile(r"^`{3}mermaid\n([\s\S]*?)\n`{3}$", re.MULTILINE)
 
 
-def on_page_markdown(markdown: str, *, page: Page, **kwargs: object) -> str:
+def on_page_markdown(markdown: str, *, page: Page, **_kwargs: object) -> str:
+    if not BLOCK.search(markdown):
+        return markdown
+    if page.file.abs_src_path is None:
+        raise PluginError("A page with Mermaid diagrams must have a source path")
     source = Path(page.file.abs_src_path)
     counter = 0
 
@@ -34,7 +38,7 @@ def on_page_markdown(markdown: str, *, page: Page, **kwargs: object) -> str:
     return BLOCK.sub(local, markdown)
 
 
-def on_post_page(output: str, **kwargs: object) -> str:
+def on_post_page(output: str, **_kwargs: object) -> str:
     """Keep decorative icon glyphs out of the accessible names of navigation links."""
     # The MkDocs 1.6 theme toggles both highlight styles even when the CDN is disabled.
     # Supply local styles with the hooks it expects to keep the manual offline.

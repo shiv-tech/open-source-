@@ -11,7 +11,7 @@ from compare_readers import PHASES, line, metrics, source
 ROOT = HERE / "results/architecture/mixed"
 
 
-def report(root):
+def report(root: Path) -> str:
     result = [
         "# Reads during a multi-commit request",
         "",
@@ -28,11 +28,11 @@ def report(root):
     ]
     visibility = []
     seen = set()
-    control = {}
+    control: dict[str, object] = {}
     for phase, name in [("recovery", "offset"), ("registry", "offset"), ("registry", "cursor")]:
         revision = PHASES[phase][0][:7]
         runs = triplicate(root / phase, name)
-        counts = Counter()
+        counts: Counter[int] = Counter()
         for run in runs:
             source(run, phase, "mixed.py", "mixed_sha256")
             require(run["started"] not in seen and not run["quick"], "reused or quick sample")

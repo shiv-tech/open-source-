@@ -7,6 +7,7 @@ import math
 import secrets
 import socket
 import time
+from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack, asynccontextmanager
 from itertools import batched
 from pathlib import Path
@@ -20,6 +21,7 @@ from workload import ORG, database, hardware, readings, register
 
 from sensorflow.api import create_app
 from sensorflow.core import Settings
+from sensorflow.core.runtime import Runtime
 from sensorflow.domain import Reading, utcnow
 from sensorflow.ingestion import Hub, Ingestor
 from sensorflow.processing.pipeline import Pipeline, StreamState, transform
@@ -31,10 +33,10 @@ def percentile(observations: list[float], q: float) -> float:
 
 
 class Meter:
-    def __init__(self):
+    def __init__(self) -> None:
         self.process = psutil.Process()
         self.initial = self.peak = self.process.memory_info().rss
-        self.latencies = []
+        self.latencies: list[float] = []
         self.cpu = time.process_time()
         self.start = time.perf_counter()
 
@@ -42,7 +44,7 @@ class Meter:
         self.latencies.append(time.perf_counter() - start)
         self.peak = max(self.peak, self.process.memory_info().rss)
 
-    def result(self, mode: str, n: int, **params: int) -> dict:
+    def result(self, mode: str, n: int, **params: int) -> dict[str, str | float | int]:
         seconds = time.perf_counter() - self.start
         cpu = time.process_time() - self.cpu
         return {
@@ -61,7 +63,7 @@ class Meter:
         }
 
 
-def processing(sensors: int, events: int, batch: int) -> dict:
+def processing(sensors: int, events: int, batch: int) -> dict[str, str | float | int]:
     rows = readings(sensors, events)
     configs = {
         r.sensor_id: Pipeline(sensor_id=r.sensor_id, smoothing="mean", window=7)
@@ -81,7 +83,9 @@ def processing(sensors: int, events: int, batch: int) -> dict:
     return meter.result("transform", events, sensors=sensors, batch=batch)
 
 
-async def writes(sensors: int, events: int, batch: int, *, queued: bool) -> dict:
+async def writes(
+    sensors: int, events: int, batch: int, *, queued: bool
+) -> dict[str, str | float | int]:
     raw = readings(sensors, events)
     # Prepare identity readings for the direct database write benchmark only.
     rows = [] if queued else [Reading(raw=r, value=r.value, unit=r.unit) for r in raw]
@@ -114,7 +118,9 @@ async def writes(sensors: int, events: int, batch: int, *, queued: bool) -> dict
 
 
 @asynccontextmanager
-async def loopback(home: Path, sensors: int):
+async def loopback(
+    home: Path, sensors: int
+) -> AsyncIterator[tuple[httpx.AsyncClient, str, Runtime]]:
     password = secrets.token_urlsafe(24)
     settings = Settings(
         home=home,
@@ -163,7 +169,7 @@ async def loopback(home: Path, sensors: int):
             await task
 
 
-async def fanout(clients: int, events: int, sensors: int = 12) -> dict:
+async def fanout(clients: int, events: int, sensors: int = 12) -> dict[str, str | float | int]:
     records = [r.model_dump(mode="json") for r in readings(sensors, events)]
     with TemporaryDirectory() as home:
         async with (
@@ -203,15 +209,14 @@ async def fanout(clients: int, events: int, sensors: int = 12) -> dict:
 
 async def main(quick: bool) -> None:
     start = utcnow()
-    results = []
-    for count in (12, 100, 1000):
-        results.append(processing(count, 1024 if quick else 32768, 128))
+    results = [processing(count, 1024 if quick else 32768, 128) for count in (12, 100, 1000)]
     for count, batch in [(12, 1), (12, 64), (100, 64), (100, 256), (1000, 256)]:
         n = (8 if quick else 240) if batch == 1 else (batch * 3 if quick else batch * 128)
-        for queued in (False, True):
-            results.append(await writes(count, n, batch, queued=queued))
-    for clients in (1, 10, 32):
-        results.append(await fanout(clients, 5 if quick else 200))
+        # Keep direct and queued trials sequential so they never share the disk.
+        direct = await writes(count, n, batch, queued=False)
+        queued = await writes(count, n, batch, queued=True)
+        results.extend((direct, queued))
+    results.extend([await fanout(clients, 5 if quick else 200) for clients in (1, 10, 32)])
     end = utcnow()
     print(
         json.dumps(

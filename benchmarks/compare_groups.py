@@ -9,7 +9,7 @@ from math import ceil, isfinite
 from pathlib import Path
 from statistics import median
 
-from compare_architecture import HERE, LATENCY, require, triplicate
+from compare_architecture import HERE, LATENCY, Record, require, triplicate
 from compare_readers import line
 
 ROOT = HERE / "results/architecture/groups"
@@ -22,13 +22,13 @@ TICKS = 60
 IDS = 1000
 
 
-def validate_times(entry, count):
+def validate_times(entry: Record, count: int) -> None:
     values = [entry[k] for k in LATENCY]
     require(entry["samples"] == count and all(isfinite(v) for v in values), "wrong sample count")
     require(0 < values[0] <= values[1] <= values[2], "invalid percentile order")
 
 
-def check_run(run, batch, control):
+def check_run(run: Record, batch: int, control: dict[str, object]) -> dict[int, int]:
     info = run["source"]
     require(
         not run["quick"]
@@ -112,12 +112,13 @@ def check_run(run, batch, control):
     return prefixes
 
 
-def report(root):
+def report(root: Path) -> str:
     rows, timing, nested, visible = [], [], [], []
-    order, control = [], {}
+    order = []
+    control: dict[str, object] = {}
     for batch in BATCHES:
         runs = triplicate(root, f"group-{batch}")
-        observed = Counter()
+        observed: Counter[int] = Counter()
         for index, run in enumerate(runs, 1):
             observed.update(check_run(run, batch, control))
             start, end = [datetime.fromisoformat(run[k]) for k in ("started", "finished")]

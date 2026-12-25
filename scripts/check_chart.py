@@ -5,6 +5,7 @@ import hashlib
 import subprocess
 import tempfile
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -18,7 +19,10 @@ FEATURES = (
 )
 
 
-def render(settings: str = "", *, reject: str = "") -> list[dict]:
+type Manifest = dict[str, Any]
+
+
+def render(settings: str = "", *, reject: str = "") -> list[Manifest]:
     cmd = ["helm", "template", "lab", str(CHART), "--kube-version", "1.35.0"]
     if settings:
         cmd.extend(["--set", settings])
@@ -30,8 +34,63 @@ def render(settings: str = "", *, reject: str = "") -> list[dict]:
     return [doc for doc in yaml.safe_load_all(response.stdout) if doc]
 
 
+def check_endpoints(spec: Manifest, documents: list[Manifest]) -> None:
+    (endpoint,) = spec["endpoints"]
+    assert endpoint["path"] == "/metrics" and endpoint["port"] == "http"
+    assert endpoint["authorization"] == {
+        "type": "Bearer",
+        "credentials": {"name": "sensorflow-metrics", "key": "metrics-token"},
+    }
+    selector = spec["selector"]
+    (condition,) = selector["matchExpressions"]
+    assert condition["operator"] == "In"
+    selected = set()
+    for service in (d for d in documents if d["kind"] == "Service"):
+        labels = service["metadata"]["labels"]
+        if (
+            selector["matchLabels"].items() <= labels.items()
+            and labels.get(condition["key"]) in condition["values"]
+        ):
+            assert endpoint["port"] in {p["name"] for p in service["spec"]["ports"]}
+            selected.add(labels["app.kubernetes.io/component"])
+    assert selected == {"api", "worker"}
+
+
+def check_pod(component: str, spec: Manifest, features: bool, batch_size: int) -> None:
+    pod = spec["template"]["spec"]
+    selector = spec["selector"]
+    assert selector["matchLabels"] == spec["template"]["metadata"]["labels"]
+    assert selector["matchLabels"]["app.kubernetes.io/instance"] == "lab"
+    assert selector["matchLabels"]["app.kubernetes.io/component"] == component
+    (spread,) = pod["topologySpreadConstraints"]
+    assert spread == {
+        "maxSkew": 1,
+        "topologyKey": "kubernetes.io/hostname",
+        "whenUnsatisfiable": "ScheduleAnyway",
+        "labelSelector": selector,
+    }
+    assert not pod["automountServiceAccountToken"]
+    assert pod["securityContext"]["runAsNonRoot"]
+    container = pod["containers"][0]
+    security = container["securityContext"]
+    assert security["readOnlyRootFilesystem"] and not security["allowPrivilegeEscalation"]
+    assert security["capabilities"]["drop"] == ["ALL"]
+    assert container["readinessProbe"] and container["livenessProbe"]
+    assert container["resources"]["limits"]["memory"]
+    if component != "dashboard":
+        env = {v["name"]: v for v in container["env"]}
+        assert env["SENSORFLOW_SIMULATOR_ENABLED"]["value"] == "false"
+        assert env["SENSORFLOW_KAFKA_SECURITY"]["value"] == "SASL_SSL"
+        assert env["SENSORFLOW_BATCH_SIZE"]["value"] == str(batch_size)
+        assert ("SENSORFLOW_KAFKA_CA" in env) == features
+        for key in ("KAFKA_PASSWORD", "REDIS_URL", "DATABASE_URL", "METRICS_TOKEN"):
+            ref = env["SENSORFLOW_" + key]["valueFrom"]["secretKeyRef"]
+            secret = "sensorflow-runtime" if component == "api" else "sensorflow-worker"
+            assert ref["name"] == ("sensorflow-metrics" if key == "METRICS_TOKEN" else secret)
+
+
 def validate(
-    documents: list[dict], *, features: bool, workers: int = 2, batch_size: int = 128
+    documents: list[Manifest], *, features: bool, workers: int = 2, batch_size: int = 128
 ) -> None:
     kinds = [doc["kind"] for doc in documents]
     assert kinds.count("NetworkPolicy") == 3 and kinds.count("Service") == 4
@@ -46,25 +105,7 @@ def validate(
         elif kind == "Ingress":
             assert spec["tls"] == [{"hosts": ["lab.example.org"], "secretName": "lab-tls"}]
         elif kind == "ServiceMonitor":
-            (endpoint,) = spec["endpoints"]
-            assert endpoint["path"] == "/metrics" and endpoint["port"] == "http"
-            assert endpoint["authorization"] == {
-                "type": "Bearer",
-                "credentials": {"name": "sensorflow-metrics", "key": "metrics-token"},
-            }
-            selector = spec["selector"]
-            (condition,) = selector["matchExpressions"]
-            assert condition["operator"] == "In"
-            selected = set()
-            for service in (d for d in documents if d["kind"] == "Service"):
-                labels = service["metadata"]["labels"]
-                if (
-                    selector["matchLabels"].items() <= labels.items()
-                    and labels.get(condition["key"]) in condition["values"]
-                ):
-                    assert endpoint["port"] in {p["name"] for p in service["spec"]["ports"]}
-                    selected.add(labels["app.kubernetes.io/component"])
-            assert selected == {"api", "worker"}
+            check_endpoints(spec, documents)
         elif kind == "PodDisruptionBudget":
             assert doc["apiVersion"] == "policy/v1" and spec["maxUnavailable"] == 1
             component = doc["metadata"]["labels"]["app.kubernetes.io/component"]
@@ -73,38 +114,7 @@ def validate(
         elif kind in {"StatefulSet", "Deployment"}:
             component = doc["metadata"]["labels"]["app.kubernetes.io/component"]
             workloads[component] = spec
-            pod = spec["template"]["spec"]
-            selector = spec["selector"]
-            assert selector["matchLabels"] == spec["template"]["metadata"]["labels"]
-            assert selector["matchLabels"]["app.kubernetes.io/instance"] == "lab"
-            assert selector["matchLabels"]["app.kubernetes.io/component"] == component
-            (spread,) = pod["topologySpreadConstraints"]
-            assert spread == {
-                "maxSkew": 1,
-                "topologyKey": "kubernetes.io/hostname",
-                "whenUnsatisfiable": "ScheduleAnyway",
-                "labelSelector": selector,
-            }
-            assert not pod["automountServiceAccountToken"]
-            assert pod["securityContext"]["runAsNonRoot"]
-            container = pod["containers"][0]
-            security = container["securityContext"]
-            assert security["readOnlyRootFilesystem"] and not security["allowPrivilegeEscalation"]
-            assert security["capabilities"]["drop"] == ["ALL"]
-            assert container["readinessProbe"] and container["livenessProbe"]
-            assert container["resources"]["limits"]["memory"]
-            if component != "dashboard":
-                env = {v["name"]: v for v in container["env"]}
-                assert env["SENSORFLOW_SIMULATOR_ENABLED"]["value"] == "false"
-                assert env["SENSORFLOW_KAFKA_SECURITY"]["value"] == "SASL_SSL"
-                assert env["SENSORFLOW_BATCH_SIZE"]["value"] == str(batch_size)
-                assert ("SENSORFLOW_KAFKA_CA" in env) == features
-                for key in ("KAFKA_PASSWORD", "REDIS_URL", "DATABASE_URL", "METRICS_TOKEN"):
-                    ref = env["SENSORFLOW_" + key]["valueFrom"]["secretKeyRef"]
-                    secret = "sensorflow-runtime" if component == "api" else "sensorflow-worker"
-                    assert ref["name"] == (
-                        "sensorflow-metrics" if key == "METRICS_TOKEN" else secret
-                    )
+            check_pod(component, spec, features, batch_size)
     assert len(workloads) == 3 and workloads["api"]["volumeClaimTemplates"]
     assert workloads["worker"]["replicas"] == workers
     assert budgets == {
@@ -112,7 +122,7 @@ def validate(
     }
 
 
-def check_service_monitor(path: Path, documents: list[dict]) -> None:
+def check_service_monitor(path: Path, documents: list[Manifest]) -> None:
     """Check a reviewed upstream CRD without a Kubernetes API or a remote schema resolver."""
     from jsonschema import Draft4Validator
 

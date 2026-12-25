@@ -22,6 +22,8 @@ The source repository at `b667d677d7dcb7a5d78ca072988955b881c19062` contained on
 
 - Separated workspace navigation, role-scoped query lifetimes and individual views. Shared indexed registry summaries and reusable sensor options. Lint identified four remaining complex functions during the split. After simplifying them the dashboard passed formatting, strict TypeScript, ESLint, 16 component checks and 18 browser tests. A second full browser run passed after consolidating selectors. Inspected the rendered health pages and mobile screenshots. Both palettes passed the automated accessibility suite.
 
+- Separated benchmark evidence validation, documentation export, chart assertions and Compose checks. Added `make typecheck-tools` for scripts, examples and editable measurement tools. Mypy passed 64 application files plus 35 tool files. All 23 targeted evidence, arithmetic and validation tests passed. Verified the rendered chart, negative cases, strict documentation build and workflow syntax. Seven measured drivers retain their published hashes. Optional type stubs add no dependencies to the core wheel.
+
 ## Architecture review
 
 Baseline `7190ef7062763fd7fc2864a6d37d39f0b039e494` and measured implementation `8446219d1f178f6b4a34f373e1b0a45b12dccfb2`. The [priority register](docs/architecture/review.md#prioritized-engineering-plan) records owners, body of work, rollback and exit conditions. See the [paired results](benchmarks/results/architecture/summary.md), [hypothetical model](docs/architecture/capacity-planning.md) and [verification ledger](docs/architecture/verification.md). Original development results below describe the revisions when they were recorded.
