@@ -13,6 +13,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  archive-action:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Validate a synthetic archive with the local action
+        id: sample
+        uses: ./
+        with:
+          archive: examples/motor.jsonl
+          require-ids: "true"
+      - name: Verify downstream outputs
+        env:
+          EVENTS: ${{ steps.sample.outputs.events }}
+          MISSING: ${{ steps.sample.outputs.missing }}
+          GENERATED: ${{ steps.sample.outputs.generated_ids }}
+        run: |
+          test "$EVENTS" = 3
+          test "$MISSING" = 1
+          test "$GENERATED" = 0
+
   quality:
     runs-on: ubuntu-24.04
     timeout-minutes: 12

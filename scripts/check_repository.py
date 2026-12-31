@@ -5,6 +5,7 @@ import re
 import subprocess
 import tomllib
 from pathlib import Path
+from typing import Any
 from urllib.parse import unquote, urlsplit
 
 import yaml
@@ -108,7 +109,23 @@ def check_skills() -> None:
     print(f"Checked {len(skills)} maintainer skills.")
 
 
+def check_steps(path: Path, steps: list[dict[str, Any]], *, local: bool = False) -> None:
+    for step in steps:
+        if "uses" not in step:
+            continue
+        action = step["uses"]
+        if local and action == "./":
+            continue
+        require(re.fullmatch(r"[\w./-]+@[0-9a-f]{40}", action), f"Unpinned action in {path}")
+        if action.startswith("actions/checkout@"):
+            require(step["with"]["persist-credentials"] == "false", f"Review checkout in {path}")
+
+
 def check_workflows() -> None:
+    manifest = ROOT / "action.yml"
+    action = yaml.load(manifest.read_text(), Loader=yaml.BaseLoader)
+    require(action["runs"]["using"] == "composite", "Review archive action implementation.")
+    check_steps(manifest, action["runs"]["steps"])
     paths = list((ROOT / ".github/workflows").glob("*.y*ml"))
     require(paths, "No verification workflows.")
     for path in paths:
@@ -134,17 +151,8 @@ def check_workflows() -> None:
                     ),
                     f"Review job permissions {path} {name}",
                 )
-            for step in job["steps"]:
-                if "uses" not in step:
-                    continue
-                action = step["uses"]
-                require(
-                    re.fullmatch(r"[\w./-]+@[0-9a-f]{40}", action), f"Unpinned action in {path}"
-                )
-                if action.startswith("actions/checkout@"):
-                    require(
-                        step["with"]["persist-credentials"] == "false", f"Review checkout in {path}"
-                    )
+            local = path.name == "ci.yml" and name == "archive-action"
+            check_steps(path, job["steps"], local=local)
     for template in (ROOT / ".github/ISSUE_TEMPLATE").glob("*.yml"):
         form = yaml.safe_load(template.read_text())
         require(

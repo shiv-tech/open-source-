@@ -99,6 +99,8 @@ def inspect_archives(folder: Path) -> Path:
             "tests/e2e/installed.py",
             "scripts/verify_package.py",
             "scripts/check_repository.py",
+            "action.yml",
+            "scripts/validate_action.py",
             "scripts/prepare_offline.py",
             "scripts/verify_disconnected.sh",
             "tests/e2e/installed_upgrade.py",
