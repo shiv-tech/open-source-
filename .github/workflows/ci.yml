@@ -57,6 +57,8 @@ jobs:
           enable-cache: false
       - run: uv sync --locked --all-extras --group docs --group typing
       - run: make lint typecheck typecheck-tools repository hooks
+      - name: Install and test the hook in a separate producer repository
+        run: uv run --no-sync python tests/e2e/producer_hook.py
 
   python:
     runs-on: ubuntu-24.04

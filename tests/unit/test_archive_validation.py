@@ -117,3 +117,47 @@ def test_file_errors_are_sanitized_and_limits_match_replay(monkeypatch):
     monkeypatch.setattr("sensorflow.protocols.replay.read_events", denied)
     with pytest.raises(ValueError, match=r"^cannot read the local event archive$"):
         validate_archive(EXAMPLE)
+
+
+def test_cli_totals_mixed_formats_without_creating_state(tmp_path, event, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    first = Path("shift one.json")
+    first.write_text(json.dumps([event.model_dump(mode="json", exclude={"event_id"})]))
+    second = Path("-shift-two.csv")
+    with second.open("w", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(["raw_event"])
+        writer.writerow([event.model_dump_json()])
+    before = {path: path.read_bytes() for path in tmp_path.iterdir()}
+    result = CliRunner().invoke(cli, ["validate", "--", str(first), str(second), str(EXAMPLE)])
+    assert result.exit_code == 0, result.exception
+    assert json.loads(result.stdout) == {"events": 5, "missing": 1, "generated_ids": 1}
+    assert before == {path: path.read_bytes() for path in tmp_path.iterdir()}
+
+
+@pytest.mark.parametrize("problem", ["empty", "invalid", "missing ID"])
+def test_cli_batch_fails_without_partial_summary(tmp_path, event, monkeypatch, capsys, problem):
+    path = tmp_path / "private-marker.jsonl"
+    payload = {
+        "empty": "",
+        "invalid": "private-marker",
+        "missing ID": event.model_dump_json(exclude={"event_id"}),
+    }[problem]
+    path.write_text(payload)
+    argv = ["sensorflow", "validate", "--require-ids", "--", str(EXAMPLE), str(path)]
+    monkeypatch.setattr(sys, "argv", argv)
+    with pytest.raises(SystemExit) as result:
+        main()
+    assert result.value.code == 1
+    captured = capsys.readouterr()
+    assert not captured.out
+    assert "archive 2 of 2" in captured.err
+    assert "private-marker" not in captured.err and "Traceback" not in captured.err
+    if problem == "missing ID":
+        assert "explicit event_id" in captured.err
+
+
+def test_cli_requires_at_least_one_file():
+    result = CliRunner().invoke(cli, ["validate", "--require-ids"])
+    assert result.exit_code == 2
+    assert "events" not in result.stdout

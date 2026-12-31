@@ -33,7 +33,9 @@ Use the `paused_api` fixture before measuring a demo database delta or asserting
 uv run --locked pytest -q tests/unit/test_archive_validation.py tests/unit/test_archive_action.py
 ```
 
-The cases cover the sample, exported and raw records, missing IDs, invalid tails, empty files, numeric outputs and paths outside the workspace. The `archive-action` job checks a fixture with spaces in its name outside the action directory. The wheel rehearsal validates exported CSV with the installed CLI before replay. See [producer CI](../tutorials/producer-ci.md) for a downstream example and [project health](project-health.md) for independent adoption evidence.
+The cases cover the sample, mixed file formats, exported and raw records, missing IDs, invalid tails, empty files, numeric outputs and paths outside the workspace. The `archive-action` job checks a fixture with spaces in its name outside the action directory. The wheel rehearsal validates exported CSV with the installed CLI before replay. See [producer CI](../tutorials/producer-ci.md) for a downstream example and [project health](project-health.md) for independent adoption evidence.
+
+Run `make hooks` to check the hook manifest and repository hooks. From a Git checkout, `uv run --locked python tests/e2e/producer_hook.py` installs the hook at **HEAD** into an isolated pre-commit cache. Commit the hook changes on the branch before testing that revision. This check requires network access for Python packages. It stages synthetic files in a temporary repository, checks combined counts, skips unrelated JSON and verifies that a missing ID fails without disclosing the filename. It leaves the caller's Git configuration and index alone.
 
 ## Reproduce the maintenance comparison
 

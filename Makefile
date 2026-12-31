@@ -45,6 +45,7 @@ repository:
 	$(RUN) python scripts/export_openapi.py --check
 
 hooks:
+	$(RUN) pre-commit validate-manifest .pre-commit-hooks.yaml
 	$(RUN) pre-commit run --all-files
 
 .PHONY: hardware-lab notification-lab migration-lab

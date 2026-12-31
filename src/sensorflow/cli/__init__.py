@@ -319,15 +319,26 @@ def export_data(
 
 @cli.command()
 def validate(
-    file: Path,
+    files: Annotated[list[Path], typer.Argument(metavar="FILE...")],
     require_ids: Annotated[
         bool, typer.Option("--require-ids", help="Reject events without an explicit event_id.")
     ] = False,
 ) -> None:
-    """Check a local CSV, JSON or JSONL archive without opening a database."""
-    from sensorflow.protocols.replay import validate_archive
+    """Check one or more local CSV, JSON or JSONL archives without opening a database."""
+    from sensorflow.protocols.replay import ArchiveSummary, validate_archive
 
-    typer.echo(json.dumps(validate_archive(file, require_ids=require_ids)))
+    total: ArchiveSummary = {"events": 0, "missing": 0, "generated_ids": 0}
+    for index, path in enumerate(files, start=1):
+        try:
+            summary = validate_archive(path, require_ids=require_ids)
+        except ValueError as exc:
+            if len(files) == 1:
+                raise
+            raise ValueError(f"archive {index} of {len(files)}: {exc}") from None
+        total["events"] += summary["events"]
+        total["missing"] += summary["missing"]
+        total["generated_ids"] += summary["generated_ids"]
+    typer.echo(json.dumps(total))
 
 
 @cli.command()

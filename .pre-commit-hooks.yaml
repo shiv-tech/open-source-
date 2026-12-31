@@ -1,0 +1,9 @@
+- id: sensorflow-validate
+  name: Validate SensorFlow event archives
+  description: Check synthetic fixtures for replay compatibility and explicit event IDs.
+  language: python
+  entry: python -I -m sensorflow validate
+  args: [--require-ids, --]
+  files: '^fixtures/sensorflow/.*\.(csv|jsonl?)$'
+  types: [file]
+  require_serial: true

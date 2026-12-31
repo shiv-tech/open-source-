@@ -97,7 +97,8 @@ include = [
   "/CODE_OF_CONDUCT.md", "/GOVERNANCE.md", "/SECURITY.md", "/SUPPORT.md",
   "/TASKS.md", "/ROADMAP.md", "/FINAL_REPORT.md", "/pyproject.toml", "/uv.lock", "/configs", "/scenarios",
   "/.env.example", "/Makefile", "/alembic.ini", "/mkdocs.yml", "/.python-version",
-  "/.github", "/.agents", "/.pre-commit-config.yaml", "/AGENTS.md", "/.gitignore", "/action.yml",
+  "/.github", "/.agents", "/.pre-commit-config.yaml", "/.pre-commit-hooks.yaml",
+  "/AGENTS.md", "/.gitignore", "/action.yml",
 ]
 artifacts = ["src/sensorflow/web/**"]
 exclude = ["**/node_modules", "**/dist", "**/test-results", "**/playwright-report", "**/.terraform", "**/__pycache__", "**/*.pyc", "**/.env", "**/*.key", "**/*.pem", "**/*.db", "**/coverage"]

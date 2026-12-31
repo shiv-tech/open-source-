@@ -8,7 +8,9 @@ A producer may need to check a fixture in CI before a matching SensorFlow instal
 
 Expose [a CLI command](../reference/cli.md#validate-an-archive) and [a Python function](../reference/sdk.md#check-a-producer-fixture) over the existing replay reader. Read the entire input before returning counts. Reject empty inputs so a broken exporter cannot silently pass a producer check. Detect omitted IDs on each parsed event before serialization fills in the defaults. A strict check requires supplied IDs, including on retry records.
 
-The command needs only one local file. It does not construct application settings, connect to storage, reserve IDs or write a normalized archive. Report aggregate counts and sanitized errors. Keep per-record values and paths out of validation diagnostics.
+The command checks local files in order and reports totals only if all pass. A [pre-commit hook](https://pre-commit.com/) can pass several paths to one process. Use an argument separator before the paths and run the installed module in Python isolated mode so a module in the producer checkout cannot shadow SensorFlow. Match only fixture files under `fixtures/sensorflow/` by default.
+
+The command does not construct application settings, connect to storage, reserve IDs or write a normalized archive. Report aggregate counts and sanitized errors. Keep per-record values and paths out of validation diagnostics.
 
 ## Limits and compatibility
 

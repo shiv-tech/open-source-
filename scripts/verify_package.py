@@ -60,6 +60,7 @@ def inspect_archives(folder: Path) -> Path:
         assert archive.testzip() is None
         for file in (
             "py.typed",
+            "__main__.py",
             "storage/migrations/versions/0001_baseline.py",
             "storage/migrations/versions/0002_rule_deadlines.py",
             "storage/migrations/versions/0003_anomaly_history.py",
@@ -100,6 +101,8 @@ def inspect_archives(folder: Path) -> Path:
             "scripts/verify_package.py",
             "scripts/check_repository.py",
             "action.yml",
+            ".pre-commit-hooks.yaml",
+            "tests/e2e/producer_hook.py",
             "scripts/validate_action.py",
             "scripts/prepare_offline.py",
             "scripts/verify_disconnected.sh",
