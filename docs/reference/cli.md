@@ -15,6 +15,8 @@ In a checkout use `uv run --no-sync sensorflow --help` after a locked sync. In a
 | `alerts faults` | Inspect deferred checks for `local` as JSON lines. Use `--limit` (1–500, default 100) and `--after RULE_ID`. [Repair procedure](operations.md#repair-a-deferred-check). |
 | `alerts list` | Print current and historical episodes as JSON lines. `--limit` defaults to 100. |
 | `export --output PATH` | Create a new CSV by default. Choose `--format json` or `--format parquet`. Optional `--sensor-id`, `--start`, `--end`, `--limit` and `--compress`. |
+| `schema` | Print a self-contained [JSON Schema for producers](events.md#standalone-producer-schema). No database or server is opened. |
+| `validate FILE...` | Check one or more nonempty local CSV, JSON or JSONL archives without storage. Add `--require-ids` to reject missing event IDs. |
 | `replay FILE` | Reprocess a trusted uncompressed CSV, JSON or JSONL archive. Register sensors first. Original UUIDs are retained. |
 | `retention BEFORE` | Remove measurements and receipt IDs older than an aware timestamp in the past. Requires `--confirm`. Review [retention](../architecture/database-design.md) and take a backup first. |
 | `journal` | Show local backlog and failed batch IDs. Use `--retry ID` after inspecting and correcting a failure. |
@@ -26,6 +28,30 @@ In a checkout use `uv run --no-sync sensorflow --help` after a locked sync. In a
 On POSIX, a standalone `collect` process with the default `SIGTERM` disposition cancels its read, closes the adapter and waits for the runtime to shut down. A graceful termination prints `Collection stopped.` and exits with code zero. A completed `--count` run still reports the number of unique readings stored. Embedded callers with a custom handler retain control of the signal. Do not treat the stop message as confirmation of durable storage. Reconcile the [journal and database](../deployment/backup.md) if the database was unavailable or shutdown was interrupted.
 
 `migrate`, `simulate`, the three list commands for devices, sensors and alerts, `alerts faults`, `export`, `replay`, `retention`, `journal` and `status` accept `--demo` to select demonstration storage. Use the same current directory or absolute `SENSORFLOW_HOME` across commands. Most operations address `local`. An explicit organization on `init` does not switch other CLI commands.
+
+## Validate an archive
+
+From the repository root, run the synthetic motor fixture through the same event parser used by replay.
+
+```sh
+uv run --locked --no-dev sensorflow validate examples/motor.jsonl --require-ids
+```
+
+```json
+{"events": 3, "missing": 1, "generated_ids": 0}
+```
+
+Supply trusted, uncompressed UTF-8 `.csv`, `.json` or `.jsonl` files up to 32 MiB each. Use a JSON array or one object per nonblank JSONL line. For exported readings the check uses the `raw` object or the CSV `raw_event` field. It ignores derived columns.
+
+- `events` counts all parsed records, including repeated IDs.
+- `missing` counts records with `quality` set to `missing` and a null value. A silent sensor contributes no record.
+- `generated_ids` counts events where the producer omitted `event_id`. Replay would generate new IDs on each run. Use `--require-ids` in a producer test to catch this before retrying.
+
+To check several files in one process, put the options first and use `--` before the paths. For example, `sensorflow validate --require-ids -- first.jsonl second.csv` checks both files in argument order. The limit and the requirement for at least one record apply to each file. The first error stops the check and identifies the file by position without printing its name. A record count in an error refers to that file alone.
+
+A successful check prints one JSON object with the combined counts to stdout and exits 0. Empty or invalid input, unreadable files and missing IDs in strict mode exit 1 with a diagnostic on stderr and no partial report. The count before a parse failure refers to complete records, which may span several lines. CLI usage errors exit 2.
+
+The check does not read operator settings or open a database. It cannot confirm ID uniqueness, sensor registration, unit compatibility with a destination or the number of rows that would be stored. [Replay](adapters.md#local-replay) validates its own snapshot again. See the [event contract](events.md) for timestamp, quality and metadata rules. The [producer tutorial](../tutorials/producer-ci.md) shows how to run this check with pre-commit and GitHub Actions in another repository.
 
 ## A bounded test
 

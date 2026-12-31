@@ -38,7 +38,23 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4
+      - id: review
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: moderate
           comment-summary-in-pr: never
+      - name: Check graph access after a failed review
+        if: failure() && steps.review.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Keep the failed review blocking. Log status only, never the dependency inventory.
+          result="$RUNNER_TEMP/graph-response.json"
+          curl --silent --show-error --max-time 30 \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            --output "$result" \
+            --write-out 'Graph export HTTP %{response_code}, %header{x-ratelimit-remaining} API requests remaining.\n' \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/dependency-graph/sbom"
+          if jq -e '(.message // "") | test("dependency graph.*(disabled|not enabled)|enable (the )?dependency graph"; "i")' "$result" > /dev/null; then
+            echo "::notice::GitHub reports that the dependency graph needs to be enabled by an administrator."
+          fi

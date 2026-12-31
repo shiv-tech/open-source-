@@ -4,6 +4,8 @@ Install the dashboard with `make dashboard` from a checkout using Node.js 22.12 
 
 Run `uv run sensorflow demo` and open [the local workspace](http://127.0.0.1:8765). The **Simulated** label identifies an all-virtual workspace. In a mixed workspace check individual registry labels and measurement sources. The Live indicator reports WebSocket connectivity. An online connection cannot prove a sensor is healthy. Check quality, timestamps and location before interpreting values.
 
+The bundled dashboard loads fonts from the API's own origin. When serving the static build separately, keep the complete `assets/` directory beside `index.html` so labels render offline.
+
 ![Overview with synthetic motor readings](../assets/overview.png)
 
 Choose **Switch to light theme** in the header for a higher-brightness workspace. The browser retains this choice between sessions. [Compare the light theme on the same virtual bench](../assets/overview-light.png).

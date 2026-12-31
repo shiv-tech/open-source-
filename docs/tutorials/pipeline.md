@@ -17,6 +17,12 @@ The persisted snapshot keeps the values needed by the configured detector and sm
 ```sh
 uv run sensorflow export --demo --sensor-id motor-temp --output temperatures.csv
 uv run sensorflow export --demo --format json --output history.json --limit 500
+uv run sensorflow validate history.json --require-ids
+```
+
+Read the [validation summary](../reference/cli.md#validate-an-archive) before replay. The exported file should contain explicit IDs, so `generated_ids` should be zero. If you only want to test a producer, stop after validation. The replay command below targets demo storage.
+
+```sh
 uv run sensorflow replay --demo history.json
 uv run --extra parquet sensorflow export --demo --format parquet --output history.parquet
 ```

@@ -2,6 +2,20 @@
 
 Use a clean environment. The local distribution is `sensorflow-industrial` and the import is `sensorflow`. A different PyPI distribution occupies the `sensorflow` name. Install this project from a reviewed checkout or local wheel. Run `uv sync --locked` once from the repository.
 
+## Check a producer fixture
+
+A producer can test its own files before starting a service. From the checkout, run this code with the core package installed.
+
+```python
+from pathlib import Path
+from sensorflow.protocols.replay import validate_archive
+
+report = validate_archive(Path("examples/motor.jsonl"), require_ids=True)
+assert report == {"events": 3, "missing": 1, "generated_ids": 0}
+```
+
+The synchronous function returns a typed dictionary after reading the entire archive. It raises `ValueError` on an empty, invalid or unreadable file. The default `require_ids=False` counts omitted IDs instead of rejecting them. Run it in a worker thread when called from a busy event loop. See [archive validation](cli.md#validate-an-archive) for supported formats and the limits of the check.
+
 ## Synchronous collection
 
 ```python
@@ -43,6 +57,8 @@ asyncio.run(collect())
 Inside a notebook's existing event loop use `await collect()`. Cancel the task for an unlimited run and await cancellation so shutdown can close the database. A task group owns one collection coroutine per registered sensor. A failure in one member cancels the others. The requested interval is a wait after collection. You can run the same application again after collection finishes. Each run creates fresh queue and transport resources, preserving registered sensor objects, their counters and stored history. Concurrent runs and registration during collection are rejected. The SDK registers `virtual` as simulated, as well as devices with sensors declaring `simulated = True`. `TemperatureSensor` sets that marker and derives its default sensor ID from the name. Supply a stable explicit `sensor_id` for repeated sessions. Conflicting definitions are rejected.
 
 ## Integrate a stream
+
+The [pump exercise](../tutorials/producer-ci.md#produce-events-with-javascript) connects a Node.js producer to `run_stream` through `Replay`. It illustrates how declaring a sensor catches unexpected units and how retained receipts prevent a retry from adding rows after reopening the database.
 
 [Custom sensors](../tutorials/custom-sensor.md) expose `definition` and an asynchronous `read()`. [Adapters](adapters.md) expose an asynchronous event stream. Use the higher-level runtime for a durable queue and transactional advisory processing. The following example illustrates a small, cancellable composition with an explicit destination.
 

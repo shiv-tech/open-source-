@@ -4,6 +4,15 @@
 
 The first local development preview starts from the repository's naming placeholder. No public release, tag or public package upload has taken place.
 
+### Producer integration
+
+- Run the [pump consumer](examples/producer-js/consume.py) against the JavaScript example to check retries across a SQLite restart. It uses disposable storage and verifies the difference between a missing reading and a measured zero.
+- Export a [standalone event schema](docs/reference/events.md#standalone-producer-schema) with `sensorflow schema`. The [Node.js example](examples/producer-js/README.md) checks events before serialization and runs against the same synthetic cases as strict Python replay. Existing HTTP and replay defaults remain unchanged.
+- Check a CSV, JSON or JSONL archive with [`sensorflow validate`](docs/reference/cli.md#validate-an-archive) or [`validate_archive`](docs/reference/sdk.md#check-a-producer-fixture) without opening storage. Require producer-supplied IDs with `--require-ids`. Replay behavior is unchanged.
+- Check several archives in one command with combined counts. The [pre-commit hook](.pre-commit-hooks.yaml) checks staged sensor fixtures for explicit IDs in a separate Python environment.
+- Use the [GitHub Action](docs/tutorials/producer-ci.md) to check a producer fixture with locked core dependencies and expose aggregate counts. The source archive includes the action and sample.
+- Add a [project health guide](docs/development/project-health.md) and a read-only workflow for measuring OpenSSF Criticality Score with upstream defaults. Compare the three issue signals with paginated GitHub counts and flag discrepancies.
+
 ### Industrial simulation and recovery
 
 - Add a read-only 4–20 mA Modbus TCP bench with an injected disconnect, mock alarm transitions, restart and replay. Run it with `make hardware-lab`.
@@ -15,6 +24,9 @@ The first local development preview starts from the repository's naming placehol
 
 ### Maintenance
 
+- Include the private producer example in [release inventories](docs/development/release.md#scope-of-the-three-inventories). Verify its lock and reject duplicate or missing component references. Update the CI Helm installer to the pinned Node 24 version and require a checksum for new downloads.
+- Serve even the smallest dashboard font subsets from local files so the browser can display extended Cyrillic labels under the existing security policy.
+- Update the dashboard lint toolchain's locked `minimatch` to 11.0.31 and `@isaacs/nonrecursive-glob-match` to 1.1.14 for [GHSA-p9q2-3w37-w9wr](https://github.com/advisories/GHSA-p9q2-3w37-w9wr) and [GHSA-69rp-mmxg-f33g](https://github.com/advisories/GHSA-69rp-mmxg-f33g). Use the Node 24 version of Dependency Review with the existing severity threshold.
 - Add revision `0004` for [timer fault isolation](docs/decisions/0009-timer-repair.md) with tenant-scoped audit events and `sensorflow alerts faults`. Preserve valid input during repair and pause all writers for the upgrade.
 - Drain accepted batches across cancelled stop calls, join database work before closing pools and release custom SDK iterators on every exit path.
 - Compute moving means without retaining variance snapshots, preserve late-state handling in the fixed processing stages and add a repeatable processing comparison.

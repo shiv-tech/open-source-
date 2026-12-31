@@ -1,0 +1,41 @@
+name: Validate SensorFlow events
+description: Check a local CSV, JSON or JSONL archive against the SensorFlow event contract.
+
+inputs:
+  archive:
+    description: Path to a nonempty event archive relative to the checked-out workspace.
+    required: true
+  require-ids:
+    description: Require every event to contain its own UUID (true or false).
+    required: false
+    default: "false"
+
+outputs:
+  events:
+    description: Number of parsed records, including retries.
+    value: ${{ steps.check.outputs.events }}
+  missing:
+    description: Records marked missing with a null value.
+    value: ${{ steps.check.outputs.missing }}
+  generated_ids:
+    description: Records without a producer-supplied event ID.
+    value: ${{ steps.check.outputs.generated_ids }}
+
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+      with:
+        version: "0.13.9"
+        enable-cache: false
+        working-directory: ${{ github.action_path }}
+    - name: Check the archive using SensorFlow's locked dependencies
+      id: check
+      shell: bash
+      env:
+        ARCHIVE_INPUT: ${{ inputs.archive }}
+        REQUIRE_IDS_INPUT: ${{ inputs.require-ids }}
+      run: |
+        cd "$GITHUB_ACTION_PATH"
+        uv run --isolated --locked --no-dev --no-config --python 3.12 \
+          python -I scripts/validate_action.py

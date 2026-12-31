@@ -76,7 +76,10 @@ def main() -> None:
     assert Path(sensorflow.__file__).resolve().is_relative_to(Path(sys.prefix).resolve())
     assert version("sensorflow-industrial") in cli("version")
     assert "SENSORFLOW" in cli("--help").upper()
-    for command in ("demo", "serve", "export", "init", "worker", "replay", "migrate"):
+    producer = json.loads(cli("schema"))
+    assert producer["$schema"] == "https://json-schema.org/draft/2020-12/schema"
+    assert "event_id" in producer["required"]
+    for command in ("demo", "serve", "export", "init", "worker", "replay", "migrate", "validate"):
         assert "--help" in cli(command, "--help"), command
     assert "Dashboard built" in cli("doctor")
     for optional in (
@@ -165,6 +168,8 @@ def main() -> None:
     with Path("raw.csv").open(newline="", encoding="utf-8") as stream:
         rows = list(csv.DictReader(stream))
         assert len(rows) == count and rows[0]["event_id"] == first["raw"]["event_id"]
+    summary = json.loads(cli("validate", "raw.csv", "--require-ids"))
+    assert summary["events"] == count and summary["generated_ids"] == 0
     assert "Added 0 readings" in cli("replay", "raw.csv", "--demo")
     assert json.loads(cli("status", "--demo"))["measurements"] == count
     with demo() as restarted:

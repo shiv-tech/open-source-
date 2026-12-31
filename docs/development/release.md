@@ -56,11 +56,13 @@ make offline-test
 
 The test disables image downloads and external networking. A non-root user checks the inventory, installs from local wheels and exercises the dashboard server, live data, alerts, exports and restart. The container has a read-only root and temporary working storage. The test then imports the previous application from `680c1af` to create a synthetic database and two journals. A separate process runs the installed `sensorflow migrate` command, verifies the backup with invalid live settings and checks rejection of a damaged journal. The old application must recover the original event ID and both queued payloads before a second upgrade. All copies are disposable. Use the [operator procedure](../deployment/backup.md#managed-upgrade-to-0004) for real data.
 
-### Scope of the two inventories
+### Scope of the three inventories
 
-`make inventory` requires a single freshly built project wheel. It generates two CycloneDX files. `python-core.cdx.json` comes from the locked core dependency graph, including environment-specific alternatives. Python libraries are installed separately from the wheel. Optional extras, test tools and container layers require separate inventories. The uv SBOM exporter is a preview feature pinned to the version in CI.
+`make inventory` requires a single freshly built project wheel. It generates three CycloneDX files. `python-core.cdx.json` comes from the locked core dependency graph, including environment-specific alternatives. Python libraries are installed separately from the wheel. Optional extras, test tools and container layers require separate inventories. The uv SBOM exporter is a preview feature pinned to the version in CI.
 
 `dashboard.cdx.json` matches the actual bundled JS and font attribution to npm's complete lock, includes the emitted Tailwind CSS and checks the reachable dependency graph. Review the accompanying license file for notices about embedded code such as D3. Asset terms and an inventory cannot decide compatibility for a particular distribution.
+
+`producer-example.cdx.json` covers the independent [JavaScript producer](../tutorials/producer-ci.md#produce-events-with-javascript) in the source archive. Its npm packages install separately. They are absent from the wheel and dashboard. The check compares the example's version and every package reference against its own npm lock, then verifies graph connectivity. Keep the example private on npm and update its version and lockfile alongside the dashboard when preparing another candidate.
 
 ## Private index rehearsal
 

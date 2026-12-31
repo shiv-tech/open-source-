@@ -8,12 +8,12 @@ from contextlib import closing
 from itertools import batched
 from pathlib import Path
 from tempfile import SpooledTemporaryFile
-from typing import TextIO
+from typing import TextIO, TypedDict
 
 from pydantic import TypeAdapter
 
 from sensorflow.core.tasks import join
-from sensorflow.domain import SensorEvent
+from sensorflow.domain import Quality, SensorEvent
 
 ARCHIVE_LIMIT = 32 * 1024**2
 SPOOL_LIMIT = 1024**2
@@ -129,6 +129,41 @@ def read_events(path: Path) -> Generator[SensorEvent]:
         raise ValueError(
             "invalid event archive: check UTF-8, format and required event fields"
         ) from exc
+
+
+class ArchiveSummary(TypedDict):
+    events: int
+    missing: int
+    generated_ids: int
+
+
+def validate_archive(path: Path, *, require_ids: bool = False) -> ArchiveSummary:
+    """Check a nonempty replay input without storage, settings or a replay snapshot.
+
+    Count every record, including retries. Check for supplied IDs before serialization
+    would make generated defaults indistinguishable from producer-provided values.
+    """
+    events = missing = generated_ids = 0
+    try:
+        with closing(read_events(path)) as source:
+            for event in source:
+                events += 1
+                if event.quality == Quality.MISSING:
+                    missing += 1
+                if "event_id" not in event.model_fields_set:
+                    generated_ids += 1
+    except OSError:
+        raise ValueError("cannot read the local event archive") from None
+    except ValueError:
+        raise ValueError(
+            f"invalid event archive after {events} valid records. "
+            "Check the UTF-8 file (.csv, .json or .jsonl, up to 32 MiB) and v1 event fields."
+        ) from None
+    if not events:
+        raise ValueError("empty event archive. Supply at least one event.")
+    if require_ids and generated_ids:
+        raise ValueError(f"provide an explicit event_id per record ({generated_ids} missing)")
+    return {"events": events, "missing": missing, "generated_ids": generated_ids}
 
 
 def validated_batches(path: Path, size: int) -> Generator[tuple[SensorEvent, ...]]:

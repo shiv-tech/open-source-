@@ -17,6 +17,55 @@ def test_inventory_requires_an_object(monkeypatch: pytest.MonkeyPatch) -> None:
         inventory(sys.executable, "-c", "print('[]')")
 
 
+def test_producer_inventory_matches_the_lock(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    import inventory
+
+    lock = {
+        "name": "source",
+        "version": "1.0.0",
+        "packages": {
+            "": {},
+            "node_modules/outer": {"version": "2.0.0"},
+            "node_modules/outer/node_modules/@lab/nested": {"version": "3.0.0"},
+        },
+    }
+    root = {"bom-ref": "source@1.0.0"}
+    components = [{"bom-ref": "outer@2.0.0"}, {"bom-ref": "@lab/nested@3.0.0"}]
+    bom = {"metadata": {"component": root}, "components": components}
+    monkeypatch.setattr(inventory, "npm_inventory", lambda folder: (bom, lock))
+    assert inventory.producer() == bom
+    components.pop()
+    with pytest.raises(ValueError, match="locked packages"):
+        inventory.producer()
+    root["bom-ref"] = "source@0.9.0"
+    with pytest.raises(ValueError, match="versions disagree"):
+        inventory.producer()
+
+
+def test_inventory_rejects_duplicate_and_dangling_references(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    from inventory import verify
+
+    dependencies = [{"ref": "app", "dependsOn": ["leaf"]}, {"ref": "leaf"}]
+    bom = {
+        "bomFormat": "CycloneDX",
+        "metadata": {"component": {"bom-ref": "app"}},
+        "components": [{"bom-ref": "leaf"}],
+        "dependencies": dependencies,
+    }
+    verify(bom)
+    dependencies.append({"ref": "leaf"})
+    with pytest.raises(ValueError, match="Duplicate"):
+        verify(bom)
+    dependencies.pop()
+    dependencies[0]["dependsOn"] = ["unknown"]
+    with pytest.raises(ValueError, match="missing component"):
+        verify(bom)
+
+
 def test_build_metadata_is_checked_before_opening_an_archive(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

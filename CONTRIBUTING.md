@@ -2,6 +2,23 @@
 
 Start with a short, reproducible monitoring problem. The [beginner backlog](docs/development/backlog.md) offers scoped ideas that can be completed without devices or a cloud account. Read the [code of conduct](CODE_OF_CONDUCT.md) and [security policy](SECURITY.md) first. Keep all examples synthetic and identify every simulated source.
 
+## First contribution
+
+1. Check the [open first issues](https://github.com/shiv-tech/open-source-/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or choose a [small task](docs/development/backlog.md#small-first-changes). Search [issues](https://github.com/shiv-tech/open-source-/issues) and [pull requests](https://github.com/shiv-tech/open-source-/pulls) for work in progress. A small fix can start with a PR. Discuss a new public interface or storage change first.
+2. [Fork SensorFlow](https://github.com/shiv-tech/open-source-/fork), clone your fork and create a topic branch. In the example below, replace `YOUR-LOGIN` with your GitHub login.
+3. Run the focused tests before editing. Pick the suite closest to your change. This example exercises the archive validator with synthetic data on Python 3.12.
+
+```sh
+git clone https://github.com/YOUR-LOGIN/open-source-.git SensorFlow
+cd SensorFlow
+git switch -c check-archive-fixtures
+uv run --locked pytest -q tests/unit/test_archive_validation.py
+```
+
+For a walkthrough, open [the sample](examples/motor.jsonl) and [the corresponding test](tests/unit/test_archive_validation.py). Try a change to a **temporary copy** of the sample. The parser in [replay.py](src/sensorflow/protocols/replay.py) distinguishes an explicit missing observation from an invalid value. Add a focused case that protects a real behavior, then run the relevant suite again.
+
+Commit your change to the topic branch, push to your fork and open a pull request against `shiv-tech/open-source-:main`. Include the failing case, the fix and which checks you could run. No hardware or project credentials are needed for the archive example.
+
 ## Set up a checkout
 
 Use CPython 3.12, uv, Git and Make on Linux. The [compatibility guide](docs/development/compatibility.md) lists other tested interpreters. In an extracted source tree or a local clone, run these commands.

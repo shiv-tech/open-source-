@@ -1,4 +1,4 @@
-"""Describe locked core dependencies and the assets in a built SensorFlow wheel."""
+"""Inventory the locked Python core, bundled dashboard and standalone producer example."""
 
 import argparse
 import json
@@ -10,6 +10,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 DASHBOARD = ROOT / "apps/dashboard"
+PRODUCER = ROOT / "examples/producer-js"
 
 
 def inventory(*command: str, cwd: Path = ROOT) -> dict[str, Any]:
@@ -20,9 +21,8 @@ def inventory(*command: str, cwd: Path = ROOT) -> dict[str, Any]:
     return document
 
 
-def dashboard(wheel: Path) -> dict[str, Any]:
-    # npm's --omit=dev also omits some runtime peer packages. Cross-reference
-    # the complete lock with Vite's actual bundle records, including nested versions.
+def npm_inventory(folder: Path) -> tuple[dict[str, Any], dict[str, Any]]:
+    lock = json.loads((folder / "package-lock.json").read_bytes())
     bom = inventory(
         "npm",
         "sbom",
@@ -31,8 +31,32 @@ def dashboard(wheel: Path) -> dict[str, Any]:
         "--package-lock-only",
         "--sbom-type",
         "application",
-        cwd=DASHBOARD,
+        cwd=folder,
     )
+    # npm can label the root component with the folder name instead of the locked name.
+    bom["metadata"]["component"]["name"] = lock["name"]
+    return bom, lock
+
+
+def producer() -> dict[str, Any]:
+    bom, lock = npm_inventory(PRODUCER)
+    root = bom["metadata"]["component"]
+    if root["bom-ref"] != f"{lock['name']}@{lock['version']}":
+        raise ValueError("Producer application and lock versions disagree")
+    expected = {
+        f"{path.rsplit('node_modules/', 1)[-1]}@{package['version']}"
+        for path, package in lock["packages"].items()
+        if path
+    }
+    if {item["bom-ref"] for item in bom["components"]} != expected:
+        raise ValueError("Producer inventory does not match the locked packages")
+    return bom
+
+
+def dashboard(wheel: Path) -> dict[str, Any]:
+    # npm's --omit=dev also omits some runtime peer packages. Cross-reference
+    # the complete lock with Vite's actual bundle records, including nested versions.
+    bom, lock = npm_inventory(DASHBOARD)
     with zipfile.ZipFile(wheel) as package:
         notices = package.read("sensorflow/web/third-party-licenses.txt").decode()
     selected = {
@@ -40,7 +64,6 @@ def dashboard(wheel: Path) -> dict[str, Any]:
     }
     if "## tailwindcss/LICENSE" not in notices:
         raise ValueError("Missing bundled stylesheet attribution")
-    lock = json.loads((DASHBOARD / "package-lock.json").read_bytes())
     selected.add("tailwindcss@" + lock["packages"]["node_modules/tailwindcss"]["version"])
     components = {item["bom-ref"]: item for item in bom["components"]}
     if missing := selected - components.keys():
@@ -50,7 +73,6 @@ def dashboard(wheel: Path) -> dict[str, Any]:
     if missing_names := direct - shipped:
         raise ValueError(f"Review dependency attribution: {sorted(missing_names)}")
     root = bom["metadata"]["component"]
-    root["name"] = lock["name"]
     bom["components"] = [components[ref] for ref in sorted(selected)]
     bom["dependencies"] = [
         {
@@ -73,7 +95,13 @@ def verify(bom: dict[str, Any]) -> None:
     root = bom["metadata"]["component"]["bom-ref"]
     names = {item["bom-ref"] for item in bom["components"]}
     graph = {edge["ref"]: set(edge.get("dependsOn", [])) for edge in bom["dependencies"]}
-    if len(names) != len(bom["components"]) or set(graph) != (names | {root}):
+    if (
+        len(names) != len(bom["components"])
+        or len(graph) != len(bom["dependencies"])
+        or root in names
+        or set(graph) != (names | {root})
+        or any(not targets.issubset(graph) for targets in graph.values())
+    ):
         raise ValueError("Duplicate or missing component reference")
     seen = set()
     pending = [root]
@@ -103,7 +131,11 @@ def main() -> None:
         "--preview-features",
         "sbom-export",
     )
-    for label, bom in (("python-core", core), ("dashboard", dashboard(wheels[0]))):
+    for label, bom in (
+        ("python-core", core),
+        ("dashboard", dashboard(wheels[0])),
+        ("producer-example", producer()),
+    ):
         verify(bom)
         output = folder / (label + ".cdx.json")
         output.write_text(json.dumps(bom, indent=2, sort_keys=True) + "\n", encoding="utf-8")

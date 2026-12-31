@@ -4,6 +4,8 @@ The MIT license in `LICENSE` is intended for original SensorFlow code and docume
 
 Third-party software remains under its respective licenses. The JavaScript and font notices for the compiled dashboard are bundled in `third-party-licenses.txt` beside `index.html`. They include the applicable Inter and JetBrains Mono SIL Open Font Licenses, the React and TanStack Query MIT terms, Lucide icon terms, Apache ECharts, the embedded D3 notice, zrender, tslib and Tailwind CSS terms.
 
+The optional JavaScript producer example uses Ajv and ajv-formats under MIT terms. Its lockfile also records fast-deep-equal, json-schema-traverse and require-from-string under MIT terms and fast-uri under BSD-3-Clause. The source archive includes the example and its lockfile. It does not bundle those npm packages.
+
 The Apache ECharts upstream notice follows.
 
 > Apache ECharts

@@ -13,6 +13,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  archive-action:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          path: sensorflow
+      - name: Stage a fixture outside the action directory
+        run: |
+          mkdir fixtures
+          cp sensorflow/examples/motor.jsonl "fixtures/motor sample.jsonl"
+      - name: Validate a synthetic archive with the local action
+        id: sample
+        uses: ./sensorflow
+        with:
+          archive: fixtures/motor sample.jsonl
+          require-ids: "true"
+      - name: Verify downstream outputs
+        env:
+          EVENTS: ${{ steps.sample.outputs.events }}
+          MISSING: ${{ steps.sample.outputs.missing }}
+          GENERATED: ${{ steps.sample.outputs.generated_ids }}
+        run: |
+          test "$EVENTS" = 3
+          test "$MISSING" = 1
+          test "$GENERATED" = 0
+
   quality:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
@@ -29,6 +57,8 @@ jobs:
           enable-cache: false
       - run: uv sync --locked --all-extras --group docs --group typing
       - run: make lint typecheck typecheck-tools repository hooks
+      - name: Install and test the hook in a separate producer repository
+        run: uv run --no-sync python tests/e2e/producer_hook.py
 
   python:
     runs-on: ubuntu-24.04
@@ -153,7 +183,7 @@ jobs:
           node-version: "24"
           package-manager-cache: false
       - run: uv sync --locked --group docs
-      - run: make diagrams contract docs
+      - run: make diagrams contract docs producer-test
 
   infrastructure:
     runs-on: ubuntu-24.04
@@ -172,9 +202,10 @@ jobs:
         with:
           version: "0.13.9"
           enable-cache: false
-      - uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         with:
           version: v3.20.2
+          checksum-policy: required
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4
         with:
           terraform_version: "1.14.7"

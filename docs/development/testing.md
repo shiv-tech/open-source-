@@ -27,6 +27,20 @@ For a regression, reduce the failing input to a deterministic fixture, confirm t
 
 Use the `paused_api` fixture before measuring a demo database delta or asserting which frame arrives first. It pauses the virtual producer and joins its ingestion queue on the application's event loop. A pause response alone allows the last admitted tick to finish. The fixture assumes an available test database. During an outage, a drained in-memory queue can still leave work on disk. For recovery tests, also check the journal and reconcile event IDs.
 
+## Check archive validation
+
+```sh
+uv run --locked pytest -q tests/unit/test_archive_validation.py tests/unit/test_archive_action.py
+```
+
+The cases cover the sample, mixed file formats, exported and raw records, missing IDs, invalid tails, empty files, numeric outputs and paths outside the workspace. The `archive-action` job checks a fixture with spaces in its name outside the action directory. The wheel rehearsal validates exported CSV with the installed CLI before replay. See [producer CI](../tutorials/producer-ci.md) for a downstream example and [project health](project-health.md) for independent adoption evidence.
+
+Run `make hooks` to check the hook manifest and repository hooks. From a Git checkout, `uv run --locked python tests/e2e/producer_hook.py` installs the hook at **HEAD** into an isolated pre-commit cache. Commit the hook changes on the branch before testing that revision. This check requires network access for Python packages. It stages synthetic files in a temporary repository, checks combined counts, skips unrelated JSON and verifies that a missing ID fails without disclosing the filename. It leaves the caller's Git configuration and index alone.
+
+With Node.js 24 and a locked development install, run `make producer-test`. This installs the example with its own npm lock, runs the Ajv checks and passes the synthetic pump output to the strict Python CLI. The SDK consumer must save three rows on the first pass and zero on a retry after reopening SQLite. Run `uv run --no-sync pytest -q tests/unit/test_producer_schema.py` for the shared cases and the consumer's duplicate ID, unexpected unit, omitted ID and oversized sample checks. The JavaScript validator additionally rejects unsafe sequence numbers before serialization.
+
+`make contract` checks the HTTP snapshot and the standalone event schema. After reviewing a contract change, run `uv run --no-sync python scripts/export_openapi.py` and inspect both files. Keep changes to the producer profile separate from any change in API acceptance.
+
 ## Reproduce the maintenance comparison
 
 Run `make maintenance-evidence` to check the [original inputs](https://github.com/shiv-tech/open-source-/tree/main/benchmarks/results/maintenance) and the [repeat](https://github.com/shiv-tech/open-source-/tree/main/benchmarks/results/maintenance-repeat) and regenerate both summaries in memory. It also checks the [longer single-row trials](https://github.com/shiv-tech/open-source-/blob/main/benchmarks/README.md#longer-single-row-writes) separately. This step uses only the Python standard library. It also runs under `make review-evidence`. For a new timing experiment, use the [two-checkout instructions](https://github.com/shiv-tech/open-source-/blob/main/benchmarks/README.md#maintenance-review). Keep the older installation separate so both drivers load the intended product version. The raw files identify the product trees and show the cost of replay validation alongside the memory reduction.
@@ -121,6 +135,10 @@ make chart terraform
 make docker-images
 make compose-test
 ```
+
+When reviewing a local build, run `make package inventory` in a clean checkout and inspect [all three inventories](release.md#scope-of-the-three-inventories). The hosted chart check uses the Node 24 Helm installer. It requires a matching checksum for fresh downloads. A cached tool can bypass the download step. The chart test renders locally without applying resources.
+
+The hosted `dependency-review` job compares the PR with its base using GitHub's dependency graph. If the action fails, the job also checks GitHub's graph export endpoint and reports its HTTP status and remaining API quota. The graph contents stay out of the logs. A 403 alone can indicate a rate limit, missing access or a disabled graph. If the quota is exhausted, wait for the reset. Otherwise ask a repository administrator to check **Settings → Security → Advanced Security → Dependency graph** and workflow access. Rerun the failed job once the graph is available. The separate `audit-locks` job scans the current locked packages. A passing audit cannot establish that the PR comparison ran.
 
 For a dependency review after `make install-all`, run `uv run --no-sync --with deptry==0.25.1 deptry src`. Review each warning against the code. This scan misses adapters loaded with `import_module`, the PostgreSQL driver selected by a SQLAlchemy URL and the science extra included by the ML extra. The script can report these as unused (DEP002). To isolate undeclared imports, rerun with `deptry --ignore DEP002 src`. Check the full report separately before removing anything. This optional tool runs outside the locked project dependencies.
 

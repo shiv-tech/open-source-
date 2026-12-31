@@ -13,6 +13,8 @@ export default defineConfig({
   build: {
     outDir: "../../src/sensorflow/web",
     emptyOutDir: true,
+    // The packaged dashboard's same-origin policy blocks data URLs for fonts.
+    assetsInlineLimit: (file) => (file.endsWith(".woff2") ? false : undefined),
     rolldownOptions: {
       output: {
         codeSplitting: {

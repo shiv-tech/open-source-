@@ -33,7 +33,7 @@ Each source owns a connection. A second iterator on an active reader is rejected
 
 ## Local replay
 
-`read_events(path)` validates each record as consumed. Callers that stop early should close the generator. The CLI and `Replay(path).events()` finish validating a private snapshot before emitting any readings. This preserves source order, generated defaults and UUIDs even if the input is replaced. The UTF-8 input limit is 32 MiB. Records in a top-level JSON array are decoded individually. The HTTP endpoint has separate limits of 4 MiB and 5,000 records.
+Use [`sensorflow validate`](cli.md#validate-an-archive) to check a nonempty file without a database. `read_events(path)` validates each record as consumed. Callers that stop early should close the generator. The CLI and `Replay(path).events()` finish validating a private snapshot before emitting any readings. This preserves source order, generated defaults and UUIDs even if the input is replaced. The UTF-8 input limit is 32 MiB. Records in a top-level JSON array are decoded individually. The HTTP endpoint has separate limits of 4 MiB and 5,000 records.
 
 The snapshot holds up to 1 MiB in memory before spilling to the operating system's temporary directory. Decoding an individual large object and serializing a batch can require more memory. Reserve local scratch space for the normalized records, which can exceed the input size. Use a trusted, access-controlled temporary directory. A staging failure happens before the first batch. Failures after validation can leave earlier SQL groups committed. Retry with the original IDs.
 

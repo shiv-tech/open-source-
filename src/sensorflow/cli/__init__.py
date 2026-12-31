@@ -318,6 +318,38 @@ def export_data(
 
 
 @cli.command()
+def schema() -> None:
+    """Print a JSON Schema for one v1 event with an explicit event ID."""
+    from sensorflow.protocols.schema import producer_schema
+
+    typer.echo(producer_schema())
+
+
+@cli.command()
+def validate(
+    files: Annotated[list[Path], typer.Argument(metavar="FILE...")],
+    require_ids: Annotated[
+        bool, typer.Option("--require-ids", help="Reject events without an explicit event_id.")
+    ] = False,
+) -> None:
+    """Check one or more local CSV, JSON or JSONL archives without opening a database."""
+    from sensorflow.protocols.replay import ArchiveSummary, validate_archive
+
+    total: ArchiveSummary = {"events": 0, "missing": 0, "generated_ids": 0}
+    for index, path in enumerate(files, start=1):
+        try:
+            summary = validate_archive(path, require_ids=require_ids)
+        except ValueError as exc:
+            if len(files) == 1:
+                raise
+            raise ValueError(f"archive {index} of {len(files)}: {exc}") from None
+        total["events"] += summary["events"]
+        total["missing"] += summary["missing"]
+        total["generated_ids"] += summary["generated_ids"]
+    typer.echo(json.dumps(total))
+
+
+@cli.command()
 def replay(
     file: Annotated[Path, typer.Argument(exists=True, dir_okay=False)], demo: DemoOption = False
 ) -> None:
