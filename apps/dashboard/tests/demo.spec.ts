@@ -70,3 +70,17 @@ for (const [width, height] of [
     expect(errors).toEqual([]);
   });
 }
+
+test("offline dashboard loads extended Cyrillic from the local font bundle", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const loaded = await page.evaluate(async () => {
+    const faces = await document.fonts.load(
+      '14px "JetBrains Mono Variable"',
+      "\u04ae",
+    );
+    return faces.map((font) => font.status);
+  });
+  expect(loaded).toContain("loaded");
+});
