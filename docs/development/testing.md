@@ -136,6 +136,8 @@ make docker-images
 make compose-test
 ```
 
+When reviewing a local build, run `make package inventory` in a clean checkout and inspect [all three inventories](release.md#scope-of-the-three-inventories). The hosted chart check uses the Node 24 Helm installer. It requires a matching checksum for fresh downloads. A cached tool can bypass the download step. The chart test renders locally without applying resources.
+
 The hosted `dependency-review` job compares the PR with its base using GitHub's dependency graph. If the action fails, the job also checks GitHub's graph export endpoint and reports its HTTP status and remaining API quota. The graph contents stay out of the logs. A 403 alone can indicate a rate limit, missing access or a disabled graph. If the quota is exhausted, wait for the reset. Otherwise ask a repository administrator to check **Settings → Security → Advanced Security → Dependency graph** and workflow access. Rerun the failed job once the graph is available. The separate `audit-locks` job scans the current locked packages. A passing audit cannot establish that the PR comparison ran.
 
 For a dependency review after `make install-all`, run `uv run --no-sync --with deptry==0.25.1 deptry src`. Review each warning against the code. This scan misses adapters loaded with `import_module`, the PostgreSQL driver selected by a SQLAlchemy URL and the science extra included by the ML extra. The script can report these as unused (DEP002). To isolate undeclared imports, rerun with `deptry --ignore DEP002 src`. Check the full report separately before removing anything. This optional tool runs outside the locked project dependencies.

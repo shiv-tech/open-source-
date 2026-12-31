@@ -10,6 +10,8 @@ node example.mjs
 
 The example prints three JSON lines from a virtual pump. The first reading is 12.5 L/min. The second is missing. The third is a measured zero. Run it twice to get the same IDs, as a retry of these observations should.
 
+To review the example's dependency inventory, run `npm sbom --package-lock-only --sbom-format cyclonedx --sbom-type application`. The version identifies the example shipped with this checkout. The npm project stays private.
+
 ## Use in a producer
 
 From a module in this directory, pass a parsed JSON object to the [validator](validate.mjs). It returns a boolean and leaves the record unchanged.

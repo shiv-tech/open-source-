@@ -14,7 +14,7 @@ The reference implementation targets 64-bit Linux with CPython 3.12–3.14. The 
 | Distributed | aiokafka 0.15.0, Kafka 4.2.0, redis-py 8.2.1, Redis 7.2 | Single broker and temporary coordination service. No multi-site failover test. |
 | Numerical | NumPy 2.5.5, SciPy 1.18.1, scikit-learn 1.10.0, pandas 3.1.2, PyArrow 27.0.0 | Numerical checks, synthetic evaluation, Parquet round trips |
 | UI | Node 24.22.3, npm 11.19.1, TypeScript 5.9.3, React 19.3.1, Vite 8.4.6, Tailwind 4.3.5, Query 5.108.9, ECharts 6.1.0 | Production build, Vitest 5.1.2, Playwright 1.66.1 and Chromium. Check additional browser engines separately. |
-| JavaScript producer | Node.js 24, Ajv 8.21.0, ajv-formats 3.0.1 | Standalone example only. Its lockfile is audited separately from the dashboard. |
+| JavaScript producer | Node.js 24, Ajv 8.21.0, ajv-formats 3.0.1 | The private example has its own lockfile, audit and [CycloneDX inventory](release.md#scope-of-the-three-inventories). |
 | Verification | Pytest 9.2.0, Mypy 2.5.0, Ruff 0.17.8, Testcontainers 4.16.0, Locust 2.48.0 | Tests and benchmarks use isolated Linux resources. |
 | Manual | MkDocs 1.6.1, Mermaid 13.0.0 | Static assets, no runtime CDN dependency |
 | Operations | Compose v2.40, Prometheus 3.10, Grafana 12.4.2, OpenTelemetry SDK 1.46.2 | Disposable Compose lab and in-process trace tests |

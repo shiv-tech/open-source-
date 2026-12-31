@@ -188,14 +188,19 @@ def main() -> None:
     contract = json.loads((ROOT / "docs/reference/openapi.json").read_bytes())
     chart = yaml.safe_load((ROOT / "infrastructure/kubernetes/sensorflow/Chart.yaml").read_text())
     ui = json.loads((ROOT / "apps/dashboard/package.json").read_bytes())
+    producer = json.loads((ROOT / "examples/producer-js/package.json").read_bytes())
     require(
         version == contract["info"]["version"] == chart["appVersion"],
         "Application version mismatch.",
     )
     require(
-        ui["version"] == chart["version"] == version.replace(".dev", "-dev."),
-        "Dashboard or chart version mismatch.",
+        ui["version"]
+        == producer.get("version")
+        == chart["version"]
+        == version.replace(".dev", "-dev."),
+        "Dashboard, producer or chart version mismatch.",
     )
+    require(producer.get("private") is True, "Keep the JavaScript example private on npm.")
     print(f"Checked local references and package versions for {version}.")
 
 
