@@ -2,6 +2,7 @@
 
 import csv
 import json
+import runpy
 import sys
 from pathlib import Path
 
@@ -135,12 +136,13 @@ def test_cli_totals_mixed_formats_without_creating_state(tmp_path, event, monkey
     assert before == {path: path.read_bytes() for path in tmp_path.iterdir()}
 
 
-@pytest.mark.parametrize("problem", ["empty", "invalid", "missing ID"])
+@pytest.mark.parametrize("problem", ["empty", "invalid", "non-object", "missing ID"])
 def test_cli_batch_fails_without_partial_summary(tmp_path, event, monkeypatch, capsys, problem):
     path = tmp_path / "private-marker.jsonl"
     payload = {
         "empty": "",
         "invalid": "private-marker",
+        "non-object": "null",
         "missing ID": event.model_dump_json(exclude={"event_id"}),
     }[problem]
     path.write_text(payload)
@@ -161,3 +163,14 @@ def test_cli_requires_at_least_one_file():
     result = CliRunner().invoke(cli, ["validate", "--require-ids"])
     assert result.exit_code == 2
     assert "events" not in result.stdout
+
+
+def test_module_entrypoint_only_runs_as_main(monkeypatch, capsys):
+    argv = ["sensorflow", "validate", "--require-ids", "--", str(EXAMPLE)]
+    monkeypatch.setattr(sys, "argv", argv)
+    runpy.run_module("sensorflow.__main__")
+    assert capsys.readouterr().out == ""
+    with pytest.raises(SystemExit) as result:
+        runpy.run_module("sensorflow", run_name="__main__")
+    assert result.value.code == 0
+    assert json.loads(capsys.readouterr().out) == {"events": 3, "missing": 1, "generated_ids": 0}
