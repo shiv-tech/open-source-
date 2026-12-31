@@ -114,7 +114,7 @@ def check_steps(path: Path, steps: list[dict[str, Any]], *, local: bool = False)
         if "uses" not in step:
             continue
         action = step["uses"]
-        if local and action == "./":
+        if local and action == "./sensorflow":
             continue
         require(re.fullmatch(r"[\w./-]+@[0-9a-f]{40}", action), f"Unpinned action in {path}")
         if action.startswith("actions/checkout@"):

@@ -2,6 +2,12 @@
 
 The source repository at `b667d677d7dcb7a5d78ca072988955b881c19062` contained only a two-line naming placeholder in README.md. There were no repository instructions, implementations, licenses, dependencies or workflows to migrate. Initial development used `sensorflow/initial-platform`. The branch incorporates the later `main` title edit at `ce59ae5`. Its `open-source-project` placeholder is now named SensorFlow.
 
+## Archive validation and project health
+
+- Added [archive validation](docs/decisions/0013-archive-validation.md), a synthetic [three-event sample](examples/motor.jsonl) and a [consumer workflow](docs/tutorials/producer-ci.md). No change to replay, storage, HTTP contracts or runtime dependencies.
+- The [focused tests](docs/development/testing.md#check-archive-validation) cover event parsing, ID policy, redacted failures and workspace boundaries. The hosted action job consumes a separate fixture path. The installed-wheel rehearsal validates a CSV export before replay.
+- The [measurement workflow](.github/workflows/criticality.yml) uses OpenSSF's default scorer. Consult the dated run summary for its inputs. No package adoption, contributor affiliation or external qualification follows from the workflow passing.
+
 ## Isolated industrial lab
 
 - [Application revision `9883492`](https://github.com/shiv-tech/open-source-/commit/98834926cc37d87a4afb2a7c618f8913e2d183a4) added the read-only Modbus bench, SMTP port validation, TLS receivers, private index rehearsal, managed recovery sets and startup guard. [All ten hosted jobs](https://github.com/shiv-tech/open-source-/actions/runs/51829396845) passed. The [local run](reports/lab-verification.txt) passed 464 tests with 97.13% coverage. The clean artifact installation used 35 local wheels and retained 984 rows through replay and restart.

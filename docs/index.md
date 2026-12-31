@@ -1,6 +1,8 @@
 # SensorFlow
 
-An open-source framework for industrial sensor data acquisition, real-time processing, monitoring and intelligent analytics.
+SensorFlow is a Python framework for acquiring, validating and monitoring industrial sensor data.
+
+To [check a file](tutorials/producer-ci.md) without starting a service, run `uv run --locked --no-dev sensorflow validate examples/motor.jsonl --require-ids`. The synthetic example contains three events, including one missing measurement.
 
 Use the [first sensor tutorial](tutorials/first-sensor.md) to start a motor simulator. In a clean checkout with Python 3.12, uv and Node 24, these commands build a same-origin dashboard and start a private local workspace.
 
@@ -21,7 +23,7 @@ Open [the local dashboard](http://127.0.0.1:8765/). In a fresh motor demo the vi
 
 The [architecture review](architecture/review.md) follows a reading through durable storage and failure recovery. Compare the [paired measurements](architecture/measurements.md) with the [hypothetical fleets](architecture/capacity-planning.md) and inspect the [verification ledger](architecture/verification.md). For an existing database, use the [managed backup and upgrade](deployment/backup.md#managed-upgrade-to-0004) before the first startup with new code.
 
-## Ten guided exercises
+## Guided exercises
 
 | Goal | Result |
 | --- | --- |
@@ -35,6 +37,7 @@ The [architecture review](architecture/review.md) follows a reading through dura
 | 8. [Create an alert](tutorials/alerts.md) | Review, acknowledge and resolve an episode. |
 | 9. [Package a custom plugin](tutorials/plugin.md) | Load a separately installed dew point sensor. |
 | 10. [Run the Docker lab](tutorials/docker.md) | Test an authenticated stack with optional metrics and MQTT. |
+| 11. [Check a producer in CI](tutorials/producer-ci.md) | Validate an archive in a separate repository and check missing samples. |
 
 ## Choose an interface
 

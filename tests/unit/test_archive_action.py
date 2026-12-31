@@ -66,7 +66,7 @@ def test_repository_checks_nested_pins_and_limits_local_actions(monkeypatch):
     from check_repository import check_steps
 
     manifest = ROOT / "action.yml"
-    for unpinned in ("actions/checkout@v6", "astral-sh/setup-uv@main", "./"):
+    for unpinned in ("actions/checkout@v6", "astral-sh/setup-uv@main", "./sensorflow"):
         with pytest.raises(SystemExit, match="Unpinned action"):
             check_steps(manifest, [{"uses": unpinned}])
     with pytest.raises(SystemExit, match="Unpinned action"):

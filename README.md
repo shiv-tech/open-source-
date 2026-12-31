@@ -1,24 +1,32 @@
 # SensorFlow
 
-An open-source framework for industrial sensor data acquisition, real-time processing, monitoring and intelligent analytics.
+**Validate, replay and monitor industrial sensor data in Python.** Check a producer's files in CI, run a simulated motor on your laptop or connect an authorized read-only lab source. SensorFlow keeps the original event alongside each processed reading.
 
-**Local development preview · 0.1.0.dev0**
-Use a virtual motor to observe a developing fault, follow the signal through a processing pipeline, acknowledge a mock alert and export the original readings. SensorFlow is for advisory monitoring only. It is not a certified industrial safety system.
+[Python SDK](docs/reference/sdk.md) · [CLI](docs/reference/cli.md) · [GitHub Action](docs/tutorials/producer-ci.md) · [Dashboard](docs/reference/dashboard.md) · [First contribution](CONTRIBUTING.md#first-contribution)
 
-![SensorFlow showing 12 live simulated channels on the motor bench](docs/assets/overview.png)
-
-Instrumentation teams, developers, researchers and engineering students often need a repeatable way to test acquisition, units, gaps and alert logic before hardware is available. The same Python event model works with a seeded simulator, a read-only lab adapter or a reviewed archive. A single process can run the local dashboard. Broker-backed workers are optional.
+**Development preview · 0.1.0.dev0** · Advisory monitoring only. SensorFlow is not a certified industrial safety system. The PyPI package named `sensorflow` belongs to a different project. Use this checkout or a reviewed local wheel.
 
 ## Five-minute quickstart
 
-Use Python 3.12, [uv](https://docs.astral.sh/uv/) and Node.js 24 with npm for a source build. The complete project is on `main`. If you already extracted the source ZIP, enter its `SensorFlow` directory and skip the clone step.
+With Python 3.12 and [uv](https://docs.astral.sh/uv/), check a [synthetic motor archive](examples/motor.jsonl). This first check needs no hardware, database, Node.js or running service.
 
 ```sh
 git clone https://github.com/shiv-tech/open-source-.git SensorFlow
 cd SensorFlow
+uv run --locked --no-dev sensorflow validate examples/motor.jsonl --require-ids
 ```
 
-For an offline Git bundle, check `git bundle list-heads SensorFlow.bundle` and clone its listed branch. The original architecture kit contains `sensorflow/initial-platform`. Build and run the dashboard from the checkout.
+```json
+{"events": 3, "missing": 1, "generated_ids": 0}
+```
+
+The second record explicitly reports a missing temperature. All three records carry IDs supplied by the producer. Remove an ID in a copy and strict validation fails before anything is stored. [Use this check in another project's CI](docs/tutorials/producer-ci.md) or [call it from Python](docs/reference/sdk.md#check-a-producer-fixture).
+
+## Watch a simulated fault
+
+![SensorFlow showing 12 live simulated channels on the motor bench](docs/assets/overview.png)
+
+For the full dashboard, add Node.js 24 and npm. From a fresh checkout run the commands below. For a compact live monitor, skip the two npm commands.
 
 ```sh
 uv sync --locked --no-dev
@@ -38,14 +46,15 @@ Open [127.0.0.1:8765](http://127.0.0.1:8765/). The demo serves an anonymous admi
 uv run --no-sync sensorflow status --demo
 uv run --no-sync sensorflow alerts list --demo
 uv run --no-sync sensorflow export --demo --output motor.csv --sensor-id motor-temp
+uv run --no-sync sensorflow validate motor.csv --require-ids
 uv run --no-sync sensorflow replay --demo motor.csv
 ```
 
-Exports create new files. Choose a different name for subsequent exports. A replay with retained IDs adds no duplicates. The [ten tutorials](docs/index.md) cover the SDK, simulators, filters, adapters, plugins and local containers. See the [dashboard guide](docs/reference/dashboard.md) for mobile screenshots and the full set of views.
+Exports create new files. Choose a different name for subsequent exports. A replay with retained IDs adds no duplicates. The [guided exercises](docs/index.md) cover the SDK, simulators, filters, adapters, plugins and local containers. See the [dashboard guide](docs/reference/dashboard.md) for mobile screenshots and the full set of views.
 
 ## Install the library or wheel
 
-The local distribution is `sensorflow-industrial`. Import it as `sensorflow`. An unrelated package on PyPI already uses the latter name. Use a clean environment and the local files. This repository does not require a published distribution.
+The local distribution is `sensorflow-industrial`. Import it as `sensorflow`. Use a clean environment and the local files. If you have an offline Git bundle, inspect `git bundle list-heads SensorFlow.bundle` and clone the listed revision. The original `sensorflow/initial-platform` snapshot predates archive validation.
 
 ```sh
 uv venv --python 3.12
@@ -149,6 +158,11 @@ See [certificate verification and sign-in](docs/tutorials/docker.md) before open
 
 ## Measured workloads
 
+[Benchmark instructions and raw measurements](benchmarks/README.md) · [Reader latency](docs/architecture/measurements.md#read-path-follow-up) · [Capacity assumptions](docs/architecture/capacity-planning.md)
+
+<details>
+<summary>Review the local throughput, latency and missed sampling deadlines</summary>
+
 In the architecture comparison, three single-sweep runs per revision over 100,000 distinct sensors measured median journaled rates of **4,625.79 → 5,341.10 events/s**. Four disjoint PostgreSQL writers with active episodes measured **230.89 → 794.15 events/s**. The eight-reader p95 rose from 120 to 140 ms. See the [paired samples](benchmarks/results/architecture/summary.md) for the workloads and tails. The [0.1, 1 and 10 Hz matrix](docs/architecture/capacity-planning.md) provides hypothetical capacity estimates separately.
 
 A separate [read-path follow-up](docs/architecture/measurements.md#read-path-follow-up) measured a fixed mix of 12,960 authenticated requests across three revisions. Median p95 went from 167.4 to 159.0 ms overall, with slower alert reads. The [27 short sampling trials](docs/architecture/measurements.md#paced-fleet-schedules) covered the nine fleet and frequency combinations. The local SQLite fixture kept up at 100 and 1,000 events/s. It skipped scheduled work at 10,000 events/s and above. All 1,807,750 events actually submitted reconciled after drain. These measurements do not qualify production capacity.
@@ -159,11 +173,19 @@ The [separate commit-size profile](docs/architecture/measurements.md#postgresql-
 
 Two earlier SQLite runs on a four-CPU quota measured **3,475.67 and 3,864.69 events/s** through the journal and pipeline with 100 sensors and batches of 256. In separate runs, 32 WebSocket clients received the same 200 individually submitted events. The p95 latency including the HTTP receipt and all 32 copies was **76.60 and 82.05 ms**. These are local workload observations. See [commands, raw data and limitations](benchmarks/README.md) before selecting hardware.
 
+</details>
+
 ## Develop and contribute
+
+Start with the [contributor guide](CONTRIBUTING.md) and [small tasks with acceptance checks](docs/development/backlog.md). A core change needs Python and uv. Run the archive tests from a fresh checkout with the following command.
+
+```sh
+uv run --locked pytest -q tests/unit/test_archive_validation.py tests/unit/test_archive_action.py
+```
 
 The [maintenance review](reports/maintenance-review.md) covers code structure, lifecycle and delivery fixes, tests and remaining risks. Run `make maintenance-evidence` to check the [before-and-after measurements](benchmarks/results/maintenance/summary.md), [independent repeat](benchmarks/results/maintenance-repeat/summary.md) and [longer SQLite trials](benchmarks/results/extended-writes/summary.md) offline. The [reproduction guide](benchmarks/README.md#maintenance-review) uses separate installations for the two revisions.
 
-Use `make install-all`, `make dashboard` and `make check`. In a full Git checkout, `make review-upgrade` rehearses [SQLite migration, backup and journal replay](docs/architecture/verification.md#upgrade-rollback-and-journal-recovery) in a temporary directory. Additional commands, optional Docker tests and the clean wheel rehearsal are described in [CONTRIBUTING.md](CONTRIBUTING.md). Build the local manual with `make docs`. The [release assessment](FINAL_REPORT.md), [roadmap](ROADMAP.md), [verification ledger](TASKS.md), [beginner backlog](docs/development/backlog.md), [support guide](SUPPORT.md) and [governance](GOVERNANCE.md) explain how to help.
+For full platform work use `make install-all`, `make dashboard` and `make check`. In a full Git checkout, `make review-upgrade` rehearses [SQLite migration, backup and journal replay](docs/architecture/verification.md#upgrade-rollback-and-journal-recovery) in a temporary directory. Additional commands, optional Docker tests and the clean wheel rehearsal are described in [CONTRIBUTING.md](CONTRIBUTING.md). Build the local manual with `make docs`. The [release assessment](FINAL_REPORT.md), [roadmap](ROADMAP.md), [verification ledger](TASKS.md), [project health guide](docs/development/project-health.md), [support guide](SUPPORT.md) and [governance](GOVERNANCE.md) explain how to help.
 
 Private vulnerability reports should follow [SECURITY.md](SECURITY.md). Keep credentials, private keys, customer data and plant identifiers out of reports.
 

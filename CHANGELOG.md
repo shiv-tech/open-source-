@@ -4,6 +4,12 @@
 
 The first local development preview starts from the repository's naming placeholder. No public release, tag or public package upload has taken place.
 
+### Producer integration
+
+- Check a CSV, JSON or JSONL archive with [`sensorflow validate`](docs/reference/cli.md#validate-an-archive) or [`validate_archive`](docs/reference/sdk.md#check-a-producer-fixture) without opening storage. Require producer-supplied IDs with `--require-ids`. Replay behavior is unchanged.
+- Use the [GitHub Action](docs/tutorials/producer-ci.md) to check a producer fixture with locked core dependencies and expose aggregate counts. The source archive includes the action and sample.
+- Add a [project health guide](docs/development/project-health.md) and a read-only workflow for measuring OpenSSF Criticality Score with upstream defaults.
+
 ### Industrial simulation and recovery
 
 - Add a read-only 4–20 mA Modbus TCP bench with an injected disconnect, mock alarm transitions, restart and replay. Run it with `make hardware-lab`.

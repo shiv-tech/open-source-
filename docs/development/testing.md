@@ -27,6 +27,14 @@ For a regression, reduce the failing input to a deterministic fixture, confirm t
 
 Use the `paused_api` fixture before measuring a demo database delta or asserting which frame arrives first. It pauses the virtual producer and joins its ingestion queue on the application's event loop. A pause response alone allows the last admitted tick to finish. The fixture assumes an available test database. During an outage, a drained in-memory queue can still leave work on disk. For recovery tests, also check the journal and reconcile event IDs.
 
+## Check archive validation
+
+```sh
+uv run --locked pytest -q tests/unit/test_archive_validation.py tests/unit/test_archive_action.py
+```
+
+The cases cover the sample, exported and raw records, missing IDs, invalid tails, empty files, numeric outputs and paths outside the workspace. The `archive-action` job checks a fixture with spaces in its name outside the action directory. The wheel rehearsal validates exported CSV with the installed CLI before replay. See [producer CI](../tutorials/producer-ci.md) for a downstream example and [project health](project-health.md) for independent adoption evidence.
+
 ## Reproduce the maintenance comparison
 
 Run `make maintenance-evidence` to check the [original inputs](https://github.com/shiv-tech/open-source-/tree/main/benchmarks/results/maintenance) and the [repeat](https://github.com/shiv-tech/open-source-/tree/main/benchmarks/results/maintenance-repeat) and regenerate both summaries in memory. It also checks the [longer single-row trials](https://github.com/shiv-tech/open-source-/blob/main/benchmarks/README.md#longer-single-row-writes) separately. This step uses only the Python standard library. It also runs under `make review-evidence`. For a new timing experiment, use the [two-checkout instructions](https://github.com/shiv-tech/open-source-/blob/main/benchmarks/README.md#maintenance-review). Keep the older installation separate so both drivers load the intended product version. The raw files identify the product trees and show the cost of replay validation alongside the memory reduction.
