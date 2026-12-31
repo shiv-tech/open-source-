@@ -1,0 +1,46 @@
+{
+  "base": {
+    "event_id": "897dda1a-3098-4186-87e4-6683227bcd0b",
+    "device_id": "bench",
+    "sensor_id": "thermometer",
+    "sensor_type": "temperature",
+    "timestamp": "2026-02-01T05:30:00+05:30",
+    "value": 18.2,
+    "unit": "C",
+    "metadata": {"simulated": true}
+  },
+  "accept": {
+    "default quality": {},
+    "fractional UTC": {"timestamp": "2026-01-01T12:13:14.123456Z"},
+    "negative offset": {"received_at": "2026-01-01T08:30:00-03:30"},
+    "zero": {"value": 0},
+    "missing": {"value": null, "quality": "missing"},
+    "stale": {"value": -4, "quality": "stale"},
+    "bad": {"quality": "bad"},
+    "uncertain": {"quality": "uncertain", "sequence_number": 0}
+  },
+  "reject": {
+    "null without quality": {"value": null},
+    "good null": {"quality": "good", "value": null},
+    "missing with zero": {"quality": "missing", "value": 0},
+    "unknown quality": {"quality": "ok"},
+    "numeric string": {"value": "18.2"},
+    "boolean measurement": {"value": false},
+    "no offset": {"timestamp": "2026-01-01T00:00:00"},
+    "year zero": {"timestamp": "0000-01-01T00:00:00Z"},
+    "leap second": {"timestamp": "2026-12-31T23:59:60Z"},
+    "missing offset minutes": {"timestamp": "2026-01-01T08:00:00+06"},
+    "invalid arrival offset": {"received_at": "2026-01-01T00:00:00+24:00"},
+    "invalid calendar": {"received_at": "2026-02-30T00:00:00Z"},
+    "invalid ID": {"event_id": "not-a-uuid"},
+    "invalid sensor": {"sensor_id": "bad id"},
+    "blank unit": {"unit": "  "},
+    "blank location": {"location": "  "},
+    "fractional sequence": {"sequence_number": 1.25},
+    "negative sequence": {"sequence_number": -1},
+    "invalid key": {"metadata": {"invalid key": 1}},
+    "nested metadata": {"metadata": {"values": [1]}},
+    "future version": {"schema_version": 2},
+    "tenant override": {"organization": "other"}
+  }
+}

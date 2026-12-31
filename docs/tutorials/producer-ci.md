@@ -18,6 +18,26 @@ The virtual motor reports 22.4 °C, one missing reading, then 22.8 °C. The resu
 
 Copy the file and remove the `event_id` property from the first object in the copy. Leave the JSON valid. Run the same command against the copy. Strict mode exits 1. Without `--require-ids` the count of generated IDs rises to one. Replaying a record with no ID can create a second measurement on retry.
 
+## Produce events with JavaScript
+
+Use Node.js 24 with npm. From the SensorFlow repository root, install the private example's dependencies, run its tests and save three synthetic readings to a new file in a disposable working directory.
+
+```sh
+npm --prefix examples/producer-js ci --ignore-scripts
+npm --prefix examples/producer-js test
+node examples/producer-js/example.mjs > pump.jsonl
+```
+
+The output is a 12.5 L/min reading, a missing sample and a measured zero. The example reuses the ID of each simulated observation on retry. From the same directory, check the file with the Python CLI.
+
+```sh
+uv run --locked --no-dev sensorflow validate --require-ids pump.jsonl
+```
+
+Expect `{"events": 3, "missing": 1, "generated_ids": 0}`. In a temporary copy, change the missing value to zero and leave its quality unchanged. The validator should reject that record. A genuine zero needs a numeric reading with a compatible quality.
+
+For a separate Node.js project, copy the `examples/producer-js` directory, run `npm ci --ignore-scripts` there and import `isSensorEvent` from `./validate.mjs`. Check each parsed event before serialization. For another language, copy the [standalone schema](../reference/events.md#standalone-producer-schema) and enable format validation. Pin a reviewed SensorFlow revision and rerun the shared test cases when upgrading.
+
 ## Check staged files with pre-commit
 
 In a separate producer repository, place the [synthetic sample](https://github.com/shiv-tech/open-source-/blob/b7e42047bf275e5cfb74728f389bf4f62a2c1d59/examples/motor.jsonl) at `fixtures/sensorflow/motor.jsonl`. Use [pre-commit](https://pre-commit.com/) and Python 3.12. Review the [hook manifest](https://github.com/shiv-tech/open-source-/blob/b7e42047bf275e5cfb74728f389bf4f62a2c1d59/.pre-commit-hooks.yaml) and the pinned development revision before use. Add this entry to the `repos` list in the producer's `.pre-commit-config.yaml`.

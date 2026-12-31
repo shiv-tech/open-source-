@@ -1,0 +1,177 @@
+{
+  "$defs": {
+    "Identifier": {
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$",
+      "type": "string"
+    },
+    "Label": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+    },
+    "MetadataValue": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "integer"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "Quality": {
+      "enum": [
+        "good",
+        "uncertain",
+        "bad",
+        "missing",
+        "stale"
+      ],
+      "title": "Quality",
+      "type": "string"
+    },
+    "Unit": {
+      "maxLength": 24,
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "V1 uses UTC and finite readings. A missing sample must be explicitly marked.",
+  "else": {
+    "properties": {
+      "value": {
+        "type": "number"
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "quality": {
+        "const": "missing"
+      }
+    },
+    "required": [
+      "quality"
+    ]
+  },
+  "properties": {
+    "calibration_version": {
+      "$ref": "#/$defs/Identifier",
+      "default": "raw"
+    },
+    "device_id": {
+      "$ref": "#/$defs/Identifier"
+    },
+    "event_id": {
+      "format": "uuid",
+      "title": "Event Id",
+      "type": "string"
+    },
+    "location": {
+      "$ref": "#/$defs/Label",
+      "default": "Unassigned"
+    },
+    "metadata": {
+      "additionalProperties": {
+        "$ref": "#/$defs/MetadataValue"
+      },
+      "maxProperties": 32,
+      "propertyNames": {
+        "$ref": "#/$defs/Identifier"
+      },
+      "title": "Metadata",
+      "type": "object"
+    },
+    "quality": {
+      "$ref": "#/$defs/Quality",
+      "default": "good"
+    },
+    "received_at": {
+      "format": "date-time",
+      "not": {
+        "pattern": "^0000-"
+      },
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-5][0-9](?:\\.[0-9]+)?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "title": "Received At",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "sensor_id": {
+      "$ref": "#/$defs/Identifier"
+    },
+    "sensor_type": {
+      "$ref": "#/$defs/Identifier"
+    },
+    "sequence_number": {
+      "default": 0,
+      "maximum": 9223372036854775807,
+      "minimum": 0,
+      "title": "Sequence Number",
+      "type": "integer"
+    },
+    "source_protocol": {
+      "$ref": "#/$defs/Identifier",
+      "default": "sdk"
+    },
+    "timestamp": {
+      "format": "date-time",
+      "not": {
+        "pattern": "^0000-"
+      },
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-5][0-9](?:\\.[0-9]+)?(?:[Zz]|[+-][0-9]{2}:[0-9]{2})$",
+      "title": "Timestamp",
+      "type": "string"
+    },
+    "unit": {
+      "$ref": "#/$defs/Unit"
+    },
+    "value": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Value"
+    }
+  },
+  "required": [
+    "device_id",
+    "sensor_id",
+    "sensor_type",
+    "timestamp",
+    "value",
+    "unit",
+    "event_id"
+  ],
+  "then": {
+    "properties": {
+      "value": {
+        "type": "null"
+      }
+    }
+  },
+  "title": "SensorFlow v1 event with a producer-supplied ID",
+  "type": "object"
+}

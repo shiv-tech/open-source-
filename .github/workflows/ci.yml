@@ -183,7 +183,7 @@ jobs:
           node-version: "24"
           package-manager-cache: false
       - run: uv sync --locked --group docs
-      - run: make diagrams contract docs
+      - run: make diagrams contract docs producer-test
 
   infrastructure:
     runs-on: ubuntu-24.04

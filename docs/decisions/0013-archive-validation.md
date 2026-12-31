@@ -12,6 +12,10 @@ The command checks local files in order and reports totals only if all pass. A [
 
 The command does not construct application settings, connect to storage, reserve IDs or write a normalized archive. Report aggregate counts and sanitized errors. Keep per-record values and paths out of validation diagnostics.
 
+## Independent producers
+
+Generate the [standalone producer schema](../reference/events.md#standalone-producer-schema) from the validation model. Require an explicit ID for this profile, describe the relationship between missing values and quality, and include the metadata text bound. Preserve the API's existing ID defaults. A shared set of synthetic inputs exercises the profile with Ajv and the strict replay reader. The example uses a separate private npm project so its validator stays out of the Python and dashboard runtimes.
+
 ## Limits and compatibility
 
 The reader retains its existing input limit and a single record can still be large. The summary keeps no set of identifiers. It cannot distinguish retries from conflicting reuse of one ID. A successful check describes the bytes read at that time. It gives no assurance that later input, registration, units, retention or late-data policy will allow a commit.

@@ -318,6 +318,14 @@ def export_data(
 
 
 @cli.command()
+def schema() -> None:
+    """Print a JSON Schema for one v1 event with an explicit event ID."""
+    from sensorflow.protocols.schema import producer_schema
+
+    typer.echo(producer_schema())
+
+
+@cli.command()
 def validate(
     files: Annotated[list[Path], typer.Argument(metavar="FILE...")],
     require_ids: Annotated[

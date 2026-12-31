@@ -21,6 +21,7 @@ type Identifier = Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9][a-zA-Z
 type Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=128)]
 type Unit = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=24)]
 type MetadataValue = str | float | int | bool | None
+METADATA_TEXT_LIMIT = 512
 
 
 def utcnow() -> datetime:
@@ -101,8 +102,10 @@ class SensorEvent(Contract):
     @classmethod
     def bound_metadata(cls, value: dict[str, MetadataValue]) -> dict[str, MetadataValue]:
         for item in value.values():
-            if isinstance(item, str) and len(item) > 512:
-                raise ValueError("metadata strings must be at most 512 characters")
+            if isinstance(item, str) and len(item) > METADATA_TEXT_LIMIT:
+                raise ValueError(
+                    f"metadata strings must be at most {METADATA_TEXT_LIMIT} characters"
+                )
             if isinstance(item, float) and not math.isfinite(item):
                 raise ValueError("metadata numbers must be finite")
         return value

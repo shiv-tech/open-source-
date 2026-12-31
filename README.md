@@ -2,7 +2,7 @@
 
 **Validate, replay and monitor industrial sensor data in Python.** Check a producer's files in CI, run a simulated motor on your laptop or connect an authorized read-only lab source. SensorFlow keeps the original event alongside each processed reading.
 
-[Python SDK](docs/reference/sdk.md) · [CLI](docs/reference/cli.md) · [GitHub Action](docs/tutorials/producer-ci.md) · [Dashboard](docs/reference/dashboard.md) · [First contribution](CONTRIBUTING.md#first-contribution)
+[Python SDK](docs/reference/sdk.md) · [JavaScript example](examples/producer-js/README.md) · [CLI](docs/reference/cli.md) · [GitHub Action](docs/tutorials/producer-ci.md) · [Dashboard](docs/reference/dashboard.md) · [First contribution](CONTRIBUTING.md#first-contribution)
 
 **Development preview · 0.1.0.dev0** · Advisory monitoring only. SensorFlow is not a certified industrial safety system. The PyPI package named `sensorflow` belongs to a different project. Use this checkout or a reviewed local wheel.
 
@@ -21,6 +21,18 @@ uv run --locked --no-dev sensorflow validate examples/motor.jsonl --require-ids
 ```
 
 The second record explicitly reports a missing temperature. All three records carry IDs supplied by the producer. Remove an ID in a copy and strict validation fails before anything is stored. Check [staged files with pre-commit](docs/tutorials/producer-ci.md#check-staged-files-with-pre-commit), [run the GitHub Action](docs/tutorials/producer-ci.md#use-the-action-in-a-producer-repository) or [call the validator from Python](docs/reference/sdk.md#check-a-producer-fixture).
+
+### Try it from JavaScript
+
+Already have a telemetry producer? Use the [standalone JSON Schema](examples/producer-js/sensor-event-v1.schema.json) to check one event before sending it. With Node.js 24 you can run the [pump example](examples/producer-js/README.md) without Python or a server. From the repository root run the following commands.
+
+```sh
+npm --prefix examples/producer-js ci --ignore-scripts
+npm --prefix examples/producer-js test
+node examples/producer-js/example.mjs
+```
+
+The pump reports 12.5 L/min, an explicit missing measurement and then 0 L/min. Each observation retains its own ID across retries. The [producer tutorial](docs/tutorials/producer-ci.md#produce-events-with-javascript) shows how to check this output with the Python CLI.
 
 ## Watch a simulated fault
 

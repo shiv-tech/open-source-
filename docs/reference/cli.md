@@ -15,6 +15,7 @@ In a checkout use `uv run --no-sync sensorflow --help` after a locked sync. In a
 | `alerts faults` | Inspect deferred checks for `local` as JSON lines. Use `--limit` (1–500, default 100) and `--after RULE_ID`. [Repair procedure](operations.md#repair-a-deferred-check). |
 | `alerts list` | Print current and historical episodes as JSON lines. `--limit` defaults to 100. |
 | `export --output PATH` | Create a new CSV by default. Choose `--format json` or `--format parquet`. Optional `--sensor-id`, `--start`, `--end`, `--limit` and `--compress`. |
+| `schema` | Print a self-contained [JSON Schema for producers](events.md#standalone-producer-schema). No database or server is opened. |
 | `validate FILE...` | Check one or more nonempty local CSV, JSON or JSONL archives without storage. Add `--require-ids` to reject missing event IDs. |
 | `replay FILE` | Reprocess a trusted uncompressed CSV, JSON or JSONL archive. Register sensors first. Original UUIDs are retained. |
 | `retention BEFORE` | Remove measurements and receipt IDs older than an aware timestamp in the past. Requires `--confirm`. Review [retention](../architecture/database-design.md) and take a backup first. |

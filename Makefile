@@ -1,6 +1,7 @@
 SHELL := /bin/sh
 RUN := uv run --no-sync
 UI := npm --prefix apps/dashboard
+PRODUCER := npm --prefix examples/producer-js
 DIAGRAMS := npm --prefix tools/diagrams
 # These drivers are byte-for-byte controls for published benchmark evidence.
 # review-evidence verifies their hashes. Standard Ruff checks still cover them.
@@ -92,6 +93,14 @@ e2e:
 demo:
 	$(RUN) sensorflow demo
 
+.PHONY: producer-test
+producer-test:
+	$(PRODUCER) ci --ignore-scripts
+	$(PRODUCER) test
+	@archive=$$(mktemp --suffix=.jsonl) && trap 'rm -f "$$archive"' EXIT && \
+	  node examples/producer-js/example.mjs > "$$archive" && \
+	  $(RUN) sensorflow validate --require-ids "$$archive"
+
 .PHONY: diagrams docs manual-test maintenance-evidence review-evidence review-upgrade architecture-report review-test review-pdf contract audit docker-images compose-test chart terraform
 diagrams:
 	$(DIAGRAMS) ci --ignore-scripts
@@ -139,6 +148,7 @@ audit:
 	  uv export --locked --all-extras --all-groups --no-emit-project --no-annotate --no-header --output-file "$$requirements" >/dev/null && \
 	  $(RUN) pip-audit --disable-pip --require-hashes --progress-spinner off --strict -r "$$requirements"
 	$(UI) audit
+	$(PRODUCER) audit
 	$(DIAGRAMS) audit
 
 docker-images:

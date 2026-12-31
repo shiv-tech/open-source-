@@ -37,6 +37,14 @@ This is an illustrative synthetic event. Use a new UUID for a different observat
 
 Built-in type names include `temperature`, `pressure`, `humidity`, `vibration`, `flow_rate`, `liquid_level`, `voltage`, `current`, `power`, `energy_consumption`, `rotational_speed`, `proximity`, `position`, `gas_concentration` and `custom`. An application can use a more specific identifier such as `dew_point`. A type name does not assign an engineering unit or define physical limits. The registry supplies the unit and interval.
 
+## Standalone producer schema
+
+Run `sensorflow schema` to print the Draft 2020-12 JSON Schema for **one raw event with a supplied ID**. The same file ships as `examples/producer-js/sensor-event-v1.schema.json` in the source distribution. All references resolve within that file. Enable `uuid` and `date-time` format checks in your validator. The [JavaScript example](../tutorials/producer-ci.md#produce-events-with-javascript) uses Ajv with those checks enabled.
+
+Send a JSON number for a measurement, including a measured zero. Send `null` only with explicit `"quality": "missing"`. Omitting quality implies a good reading. Send already trimmed units and location labels. For interoperability, send ISO timestamps such as `2026-01-01T12:00:00Z` or `2026-01-01T17:30:00+05:30`, canonical UUID strings and integer sequence numbers. Include seconds and the full offset. Year zero and leap seconds are unsupported. JavaScript producers should stay within the safe integer range or use a lossless encoding tool.
+
+The profile requires an ID so a retry can keep the same identity. Ordinary replay and HTTP ingestion still accept an omitted ID where documented above. Schema validation cannot check other records, retries, sensor registration or destination policy. JSON parsers also differ in numeric precision and how they handle integer-valued decimals. Run `sensorflow validate --require-ids` on a representative archive as a final check against the Python parser.
+
 ## Processing and schema changes
 
 The resulting `Reading` carries `raw`, processed `value` and `unit`, `late`, `pipeline`, `lineage`, `anomaly_score` and `explanation`. Keep the source measurement when a filter changes the derived value. A forward fill can supply a processed estimate while the raw quality remains missing. Good, ordered observations update statistical windows. A repeated UUID cannot replace existing history. Event-time watermarks and the configured policy determine how a delayed observation is handled. See [ingestion and replay](../architecture/data-flow.md).

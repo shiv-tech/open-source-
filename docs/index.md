@@ -37,7 +37,7 @@ The [architecture review](architecture/review.md) follows a reading through dura
 | 8. [Create an alert](tutorials/alerts.md) | Review, acknowledge and resolve an episode. |
 | 9. [Package a custom plugin](tutorials/plugin.md) | Load a separately installed dew point sensor. |
 | 10. [Run the Docker lab](tutorials/docker.md) | Test an authenticated stack with optional metrics and MQTT. |
-| 11. [Check a producer before commit and in CI](tutorials/producer-ci.md) | Validate archives in a separate repository and check missing samples. |
+| 11. [Check a producer before commit and in CI](tutorials/producer-ci.md) | Emit three readings from JavaScript, validate the archive and check a producer repository. |
 
 ## Choose an interface
 

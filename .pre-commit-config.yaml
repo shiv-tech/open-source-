@@ -25,8 +25,8 @@ repos:
         files: ^(src/sensorflow/.*\.py|pyproject\.toml|uv\.lock)$
         pass_filenames: false
       - id: sensorflow-openapi
-        name: OpenAPI snapshot
+        name: OpenAPI and producer schema snapshots
         language: system
         entry: uv run --no-sync python scripts/export_openapi.py --check
-        files: ^(src/sensorflow/|docs/reference/openapi\.json|scripts/export_openapi\.py|uv\.lock)
+        files: ^(src/sensorflow/|docs/reference/openapi\.json|examples/producer-js/.*\.schema\.json|scripts/export_openapi\.py|uv\.lock)
         pass_filenames: false

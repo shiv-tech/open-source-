@@ -4,6 +4,7 @@ The source repository at `b667d677d7dcb7a5d78ca072988955b881c19062` contained on
 
 ## Archive validation and project health
 
+- Added a [portable producer schema](examples/producer-js/sensor-event-v1.schema.json) and [Node.js example](examples/producer-js/README.md). Before this change, `sensorflow schema` exited 2. Python 3.12 and Node.js 24 now check the same 30 synthetic cases. The [producer check](docs/development/testing.md#check-archive-validation) passes three synthetic pump readings through the JavaScript validator and the strict CLI. The API still has 36 paths and its snapshot is unchanged.
 - Added [archive validation](docs/decisions/0013-archive-validation.md), a synthetic [three-event sample](examples/motor.jsonl) and a [consumer workflow](docs/tutorials/producer-ci.md). No change to replay, storage, HTTP contracts or runtime dependencies.
 - Added a [pre-commit manifest](.pre-commit-hooks.yaml) for producers and [a consumer test](tests/e2e/producer_hook.py) that installs it in a temporary Git repository. The CLI accepts multiple paths and reports totals only when every file passes.
 - The [focused tests](docs/development/testing.md#check-archive-validation) cover event parsing, ID policy, redacted failures and workspace boundaries. The hosted action job consumes a separate fixture path. The installed-wheel rehearsal validates a CSV export before replay.
