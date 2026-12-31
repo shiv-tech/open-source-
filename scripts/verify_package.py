@@ -109,6 +109,7 @@ def inspect_archives(folder: Path) -> Path:
             "benchmarks/managed_upgrade.py",
             "tests/integration/test_industrial_bench.py",
             "examples/industrial_bench.py",
+            "examples/motor.jsonl",
             "tests/integration/test_managed_migration.py",
             "tests/integration/test_notification_transports.py",
             "docs/reference/offline.md",

@@ -73,6 +73,7 @@ nav:
           - Backlog age: decisions/0010-backlog-age.md
           - Provider dispatch: decisions/0011-provider-dispatch.md
           - Managed upgrades: decisions/0012-managed-upgrades.md
+          - Archive validation: decisions/0013-archive-validation.md
   - Operations:
       - Backup and restore: deployment/backup.md
       - Distributed monitoring: deployment/distributed.md

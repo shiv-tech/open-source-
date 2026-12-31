@@ -2,6 +2,20 @@
 
 Use a clean environment. The local distribution is `sensorflow-industrial` and the import is `sensorflow`. A different PyPI distribution occupies the `sensorflow` name. Install this project from a reviewed checkout or local wheel. Run `uv sync --locked` once from the repository.
 
+## Check a producer fixture
+
+A producer can test its own files before starting a service. From the checkout, run this code with the core package installed.
+
+```python
+from pathlib import Path
+from sensorflow.protocols.replay import validate_archive
+
+report = validate_archive(Path("examples/motor.jsonl"), require_ids=True)
+assert report == {"events": 3, "missing": 1, "generated_ids": 0}
+```
+
+The synchronous function returns a typed dictionary after reading the entire archive. It raises `ValueError` on an empty, invalid or unreadable file. The default `require_ids=False` counts omitted IDs instead of rejecting them. Run it in a worker thread when called from a busy event loop. See [archive validation](cli.md#validate-an-archive) for supported formats and the limits of the check.
+
 ## Synchronous collection
 
 ```python

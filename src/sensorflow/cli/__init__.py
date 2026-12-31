@@ -318,6 +318,19 @@ def export_data(
 
 
 @cli.command()
+def validate(
+    file: Path,
+    require_ids: Annotated[
+        bool, typer.Option("--require-ids", help="Reject events without an explicit event_id.")
+    ] = False,
+) -> None:
+    """Check a local CSV, JSON or JSONL archive without opening a database."""
+    from sensorflow.protocols.replay import validate_archive
+
+    typer.echo(json.dumps(validate_archive(file, require_ids=require_ids)))
+
+
+@cli.command()
 def replay(
     file: Annotated[Path, typer.Argument(exists=True, dir_okay=False)], demo: DemoOption = False
 ) -> None:
