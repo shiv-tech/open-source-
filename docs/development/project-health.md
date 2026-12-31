@@ -12,7 +12,7 @@ Start with the people using SensorFlow. Can a producer team check its own data, 
 
 On GitHub, choose **Actions → OpenSSF Criticality Score → Run workflow** on the default branch. The workflow also tests itself on same-repository pull requests that change its definition. The measurement describes the hosted repository, including default-branch history and recent issues. A branch's unmerged code does not become a default-branch commit when the workflow runs.
 
-The job builds [OpenSSF Criticality Score v2.0.4](https://github.com/ossf/criticality_score/tree/v2.0.4), without checking out project code. Only the collection step receives the read-only job token. The run summary contains the UTC measurement time, score and ten input values. The log contains the upstream JSON. Keep the run URL and date with a result. If collection fails or returns no record, record the score as unavailable.
+The job builds [OpenSSF Criticality Score v2.0.4](https://github.com/ossf/criticality_score/tree/v2.0.4), without checking out project code. Only the collection step receives the read-only job token. The upstream [issue collector](https://github.com/ossf/criticality_score/blob/v2.0.4/internal/collector/github/legacy/issues.go) counts both issues and pull requests over 90 days, so the job requests read access to both. The run summary contains the UTC measurement time, score and ten input values. The log contains the upstream JSON. Keep the run URL and date with a result. If collection fails or returns no record, record the score as unavailable.
 
 For a local check, install Go, put the Go binary directory on your path and supply a read-only GitHub credential through the environment variable `GITHUB_AUTH_TOKEN`. Keep it out of shell history and reports.
 
@@ -37,7 +37,8 @@ gh api --paginate 'repos/shiv-tech/open-source-/pulls?state=closed&per_page=100'
     [.[][] | select(.merged_at != null and .merged_at >= $since)
       | select(.user.type == "User" and .user.login != "shiv-tech")]
     | group_by(.user.id)
-    | map({author: .[0].user.login, pull_requests: map(.html_url)})'
+    | map({author: .[0].user.login, pull_requests: map(.html_url)})
+    | {candidate_count: length, authors: .}'
 ```
 
 The list excludes the owner and accounts marked as bots. Check each author's relationship to the project and any automation accounts before reporting a count of external contributors. A deleted account may need manual review. An author's work in other repositories and any foundation role require separate evidence.

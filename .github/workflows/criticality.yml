@@ -16,7 +16,9 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+      # OpenSSF includes both issues and pull requests in its 90-day window.
       issues: read
+      pull-requests: read
     steps:
       # This measures the hosted repository. No checkout or project code is needed.
       - name: Build the upstream scorer without credentials

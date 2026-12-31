@@ -21,6 +21,7 @@ The first local development preview starts from the repository's naming placehol
 
 ### Maintenance
 
+- Update the dashboard lint toolchain's locked `minimatch` to 11.0.31 and `@isaacs/nonrecursive-glob-match` to 1.1.14 for [GHSA-p9q2-3w37-w9wr](https://github.com/advisories/GHSA-p9q2-3w37-w9wr) and [GHSA-69rp-mmxg-f33g](https://github.com/advisories/GHSA-69rp-mmxg-f33g). Use the Node 24 version of Dependency Review with the existing severity threshold.
 - Add revision `0004` for [timer fault isolation](docs/decisions/0009-timer-repair.md) with tenant-scoped audit events and `sensorflow alerts faults`. Preserve valid input during repair and pause all writers for the upgrade.
 - Drain accepted batches across cancelled stop calls, join database work before closing pools and release custom SDK iterators on every exit path.
 - Compute moving means without retaining variance snapshots, preserve late-state handling in the fixed processing stages and add a repeatable processing comparison.

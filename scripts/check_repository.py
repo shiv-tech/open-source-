@@ -11,6 +11,7 @@ from urllib.parse import unquote, urlsplit
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+CRITICALITY_PERMISSIONS = {"contents": "read", "issues": "read", "pull-requests": "read"}
 SKILLS = frozenset(
     [
         "architecture-review",
@@ -147,7 +148,7 @@ def check_workflows() -> None:
                     or (
                         path.name == "criticality.yml"
                         and name == "measure"
-                        and job["permissions"] == {"contents": "read", "issues": "read"}
+                        and job["permissions"] == CRITICALITY_PERMISSIONS
                     ),
                     f"Review job permissions {path} {name}",
                 )

@@ -130,6 +130,8 @@ make docker-images
 make compose-test
 ```
 
+The hosted `dependency-review` job compares the PR with its base using GitHub's dependency graph. If GitHub cannot return a comparison, ask a repository administrator to check **Settings → Security → Advanced Security → Dependency graph** and rerun the job once the graph is available. The separate `audit-locks` job scans the current locked packages. A passing audit cannot establish that the PR comparison ran.
+
 For a dependency review after `make install-all`, run `uv run --no-sync --with deptry==0.25.1 deptry src`. Review each warning against the code. This scan misses adapters loaded with `import_module`, the PostgreSQL driver selected by a SQLAlchemy URL and the science extra included by the ML extra. The script can report these as unused (DEP002). To isolate undeclared imports, rerun with `deptry --ignore DEP002 src`. Check the full report separately before removing anything. This optional tool runs outside the locked project dependencies.
 
 For shell changes, run `git ls-files -z '*.sh' | xargs -0 uvx --from shellcheck-py==0.11.0.1 shellcheck` to check all tracked scripts. This optional check installs ShellCheck 0.11.0 in an isolated tool environment.
