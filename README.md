@@ -20,7 +20,7 @@ uv run --locked --no-dev sensorflow validate examples/motor.jsonl --require-ids
 {"events": 3, "missing": 1, "generated_ids": 0}
 ```
 
-The second record explicitly reports a missing temperature. All three records carry IDs supplied by the producer. Remove an ID in a copy and strict validation fails before anything is stored. [Use this check in another project's CI](docs/tutorials/producer-ci.md) or [call it from Python](docs/reference/sdk.md#check-a-producer-fixture).
+The second record explicitly reports a missing temperature. All three records carry IDs supplied by the producer. Remove an ID in a copy and strict validation fails before anything is stored. Check [staged files with pre-commit](docs/tutorials/producer-ci.md#check-staged-files-with-pre-commit), [run the GitHub Action](docs/tutorials/producer-ci.md#use-the-action-in-a-producer-repository) or [call the validator from Python](docs/reference/sdk.md#check-a-producer-fixture).
 
 ## Watch a simulated fault
 
@@ -177,7 +177,9 @@ Two earlier SQLite runs on a four-CPU quota measured **3,475.67 and 3,864.69 eve
 
 ## Develop and contribute
 
-Start with the [contributor guide](CONTRIBUTING.md) and [small tasks with acceptance checks](docs/development/backlog.md). A core change needs Python and uv. Run the archive tests from a fresh checkout with the following command.
+Pick a first task in [calibration](https://github.com/shiv-tech/open-source-/issues/2), [simulation](https://github.com/shiv-tech/open-source-/issues/3) or [dashboard accessibility](https://github.com/shiv-tech/open-source-/issues/4). Check the issue for current work before starting. The [contributor guide](CONTRIBUTING.md) explains how to test a change and the [backlog](docs/development/backlog.md) lists more ideas.
+
+A core change needs Python and uv. Run the archive tests from a fresh checkout with the following command.
 
 ```sh
 uv run --locked pytest -q tests/unit/test_archive_validation.py tests/unit/test_archive_action.py

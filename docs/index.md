@@ -37,7 +37,7 @@ The [architecture review](architecture/review.md) follows a reading through dura
 | 8. [Create an alert](tutorials/alerts.md) | Review, acknowledge and resolve an episode. |
 | 9. [Package a custom plugin](tutorials/plugin.md) | Load a separately installed dew point sensor. |
 | 10. [Run the Docker lab](tutorials/docker.md) | Test an authenticated stack with optional metrics and MQTT. |
-| 11. [Check a producer in CI](tutorials/producer-ci.md) | Validate an archive in a separate repository and check missing samples. |
+| 11. [Check a producer before commit and in CI](tutorials/producer-ci.md) | Validate archives in a separate repository and check missing samples. |
 
 ## Choose an interface
 
@@ -45,7 +45,7 @@ Use the [Python SDK](reference/sdk.md) for a notebook or application, the [CLI](
 
 For shared workspaces read the [security design](architecture/security-design.md) and [deployment profiles](architecture/deployment.md) first. Review [recovery behavior](architecture/failure-handling.md), [backup procedures](deployment/backup.md) and [capacity assumptions](architecture/capacity-planning.md) before retaining important data.
 
-The [verification guide](development/testing.md) describes the test layers. Small, scoped contributions are listed in the [local backlog](development/backlog.md).
+The [verification guide](development/testing.md) describes the test layers. Small, scoped contributions are listed in the [contributor backlog](development/backlog.md).
 
 ## Attribution
 

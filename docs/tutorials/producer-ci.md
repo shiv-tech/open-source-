@@ -1,10 +1,10 @@
-# Check sensor data in GitHub Actions
+# Check sensor data before commit and in CI
 
 A device adapter can accidentally drop event IDs, convert numbers to strings or omit a time zone when its export code changes. Test a small synthetic archive from the producer before sending any data to SensorFlow.
 
 ## Try the check locally
 
-From a SensorFlow checkout, use the [sample file](https://github.com/shiv-tech/open-source-/blob/a1952bdd65c8f54a1e8b7b75d2b3d7b13ef46411/examples/motor.jsonl) with Python 3.12 and [uv](https://docs.astral.sh/uv/).
+From a SensorFlow checkout, use the [sample file](https://github.com/shiv-tech/open-source-/blob/b7e42047bf275e5cfb74728f389bf4f62a2c1d59/examples/motor.jsonl) with Python 3.12 and [uv](https://docs.astral.sh/uv/).
 
 ```sh
 uv run --locked --no-dev sensorflow validate examples/motor.jsonl --require-ids
@@ -18,9 +18,34 @@ The virtual motor reports 22.4 °C, one missing reading, then 22.8 °C. The resu
 
 Copy the file and remove the `event_id` property from the first object in the copy. Leave the JSON valid. Run the same command against the copy. Strict mode exits 1. Without `--require-ids` the count of generated IDs rises to one. Replaying a record with no ID can create a second measurement on retry.
 
+## Check staged files with pre-commit
+
+In a separate producer repository, place the [synthetic sample](https://github.com/shiv-tech/open-source-/blob/b7e42047bf275e5cfb74728f389bf4f62a2c1d59/examples/motor.jsonl) at `fixtures/sensorflow/motor.jsonl`. Use [pre-commit](https://pre-commit.com/) and Python 3.12. Review the [hook manifest](https://github.com/shiv-tech/open-source-/blob/b7e42047bf275e5cfb74728f389bf4f62a2c1d59/.pre-commit-hooks.yaml) and the pinned development revision before use. Add this entry to the `repos` list in the producer's `.pre-commit-config.yaml`.
+
+```yaml
+repos:
+  - repo: https://github.com/shiv-tech/open-source-.git
+    rev: b7e42047bf275e5cfb74728f389bf4f62a2c1d59
+    hooks:
+      - id: sensorflow-validate
+        language_version: python3.12
+```
+
+Stage the sample and run the hook once. Install it in this producer checkout only if you want it to run on future commits.
+
+```sh
+git add fixtures/sensorflow/motor.jsonl
+pre-commit run sensorflow-validate --verbose
+pre-commit install
+```
+
+The hook requires explicit event IDs. It selects regular `.jsonl`, `.json` and `.csv` files under `fixtures/sensorflow/`. To check another directory, set `files` on the hook to a narrow pattern such as `'^tests/telemetry/.*\.jsonl$'`. An unrelated JSON file elsewhere is ignored. A skipped hook means no staged files matched. Remove an ID in a copy, stage it and run the check again to see the failure. To isolate a problem, pass `--files` followed by one matching path.
+
+Pre-commit installs the project into a separate environment using its Python dependency ranges. First installation needs network access. The hook runs Python in isolated mode and leaves the files unchanged. Success reports totals per invocation. Pre-commit may split large sets of files into several invocations. For a locked environment, use the checkout command above or the action below.
+
 ## Use the action in a producer repository
 
-Save the original sample as `fixtures/motor.jsonl` in a test repository, or have the producer generate a synthetic fixture there. Keep plant data, private endpoints, credentials and production logs off hosted runners. Review the [action source](https://github.com/shiv-tech/open-source-/blob/a1952bdd65c8f54a1e8b7b75d2b3d7b13ef46411/action.yml) and its dependencies before use. The example pins a development commit.
+Save the original sample as `fixtures/sensorflow/motor.jsonl` in a test repository, or have the producer generate a synthetic fixture there. Keep plant data, private endpoints, credentials and production logs off hosted runners. Review the [action source](https://github.com/shiv-tech/open-source-/blob/b7e42047bf275e5cfb74728f389bf4f62a2c1d59/action.yml) and its dependencies before use. The example pins a development commit.
 
 Create `.github/workflows/check-events.yml` in the producer repository.
 
@@ -38,10 +63,10 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - uses: shiv-tech/open-source-@a1952bdd65c8f54a1e8b7b75d2b3d7b13ef46411
+      - uses: shiv-tech/open-source-@b7e42047bf275e5cfb74728f389bf4f62a2c1d59
         id: motor
         with:
-          archive: fixtures/motor.jsonl
+          archive: fixtures/sensorflow/motor.jsonl
           require-ids: "true"
       - name: Check this fixture's expected coverage
         env:

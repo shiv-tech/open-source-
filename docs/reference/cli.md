@@ -50,7 +50,7 @@ To check several files in one process, put the options first and use `--` before
 
 A successful check prints one JSON object with the combined counts to stdout and exits 0. Empty or invalid input, unreadable files and missing IDs in strict mode exit 1 with a diagnostic on stderr and no partial report. The count before a parse failure refers to complete records, which may span several lines. CLI usage errors exit 2.
 
-The check does not read operator settings or open a database. It cannot confirm ID uniqueness, sensor registration, unit compatibility with a destination or the number of rows that would be stored. [Replay](adapters.md#local-replay) validates its own snapshot again. See the [event contract](events.md) for timestamp, quality and metadata rules. The [GitHub Actions tutorial](../tutorials/producer-ci.md) shows how to run this check in another repository.
+The check does not read operator settings or open a database. It cannot confirm ID uniqueness, sensor registration, unit compatibility with a destination or the number of rows that would be stored. [Replay](adapters.md#local-replay) validates its own snapshot again. See the [event contract](events.md) for timestamp, quality and metadata rules. The [producer tutorial](../tutorials/producer-ci.md) shows how to run this check with pre-commit and GitHub Actions in another repository.
 
 ## A bounded test
 

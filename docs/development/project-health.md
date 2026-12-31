@@ -10,7 +10,7 @@ Start with the people using SensorFlow. Can a producer team check its own data, 
 
 ## Reproduce the OpenSSF measurement
 
-On GitHub, choose **Actions → OpenSSF Criticality Score → Run workflow** on the default branch. The workflow also tests itself on same-repository pull requests that change its definition. The measurement describes the hosted repository, including default-branch history and recent issues. A branch's unmerged code does not become a default-branch commit when the workflow runs.
+Once the workflow is on the default branch, choose **Actions → OpenSSF Criticality Score → Run workflow** on GitHub. The workflow also tests itself on same-repository pull requests that change its definition. The measurement describes the hosted repository, including default-branch history and recent issues. A branch's unmerged code does not become a default-branch commit when the workflow runs.
 
 The job builds [OpenSSF Criticality Score v2.0.4](https://github.com/ossf/criticality_score/tree/v2.0.4), without checking out project code. Only the collection step receives the read-only job token. The upstream [issue collector](https://github.com/ossf/criticality_score/blob/v2.0.4/internal/collector/github/legacy/issues.go) counts both issues and pull requests over 90 days, so the job requests read access to both. The run summary contains the UTC measurement time, score and ten input values. The log contains the upstream JSON. Keep the run URL and date with a result. If collection fails or returns no record, record the score as unavailable.
 
@@ -24,6 +24,20 @@ criticality_score -depsdev-disable -format=json https://github.com/shiv-tech/ope
 Read `default_score`. The [upstream weights](https://github.com/ossf/criticality_score/blob/v2.0.4/internal/scorer/default_config.yml) cover project age and recency, contributor and organization counts, weekly commit frequency, releases, issue activity, comments and repository mentions in commit messages. Disabling the optional deps.dev collection leaves these default inputs in place. The mention count is a noisy proxy. It cannot establish how many repositories import SensorFlow.
 
 OpenSSF [publishes historical data](https://github.com/ossf/criticality_score#public-data) separately. Absence from an older snapshot says nothing about the current value. The security practices measured by [OpenSSF Scorecard](https://github.com/ossf/scorecard) are a separate assessment. A workflow run, badge or local score cannot establish an outside program's eligibility decision.
+
+## Interpret a change
+
+Compare two dated runs with the same scorer version. The default formula uses bounded logarithmic inputs. An increase of one in a count has a smaller effect at higher values. Reviewing the raw inputs can explain why a score moved even when no code changed.
+
+| Signal in the JSON | What to check |
+| --- | --- |
+| `created_since`, `updated_since` | Age and time since the [default branch tip was authored](https://github.com/ossf/criticality_score/blob/v2.0.4/internal/collector/github/repo.go) use whole 30-day periods. A recent update earns more credit. |
+| `contributor_count`, `org_count` | The [contributor collector](https://github.com/ossf/criticality_score/blob/v2.0.4/internal/collector/github/legacy/contributors.go) includes unlinked authors in its count. For organizations it looks at public company fields among the top 15 contributors and skips bot logins. Neither number establishes how many independent people contributed. |
+| `commit_frequency`, `recent_release_count` | The [GitHub collector](https://github.com/ossf/criticality_score/blob/v2.0.4/internal/collector/github/source.go) divides a year of default-branch commits by 52, even for a new project. It counts releases over 365 days and estimates from tags if no recent release is found. Verify actual distributions separately. |
+| `updated_issues_count`, `closed_issues_count`, `issue_comment_frequency` | The [90-day window](https://github.com/ossf/criticality_score/blob/v2.0.4/internal/collector/github/legacy/constants.go) covers updated issues and PRs, the closed subset and comments per updated item. Items can age out. A closed item can be declined or duplicated. |
+| `github_mention_count` | The [search](https://github.com/ossf/criticality_score/blob/v2.0.4/internal/collector/githubmentions/source.go) looks for the repository path in commit messages. It can count repeated references and miss private users or dependencies whose commits never mention the path. |
+
+For each real integration, keep a link to a public dependency declaration or a consented report, the version used, the workflow it supports and a date when it was last verified. If the only evidence is a check inside this repository, record it as a compatibility test. Keep private information out of public issues.
 
 ## Review merged contributions
 

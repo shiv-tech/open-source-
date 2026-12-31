@@ -25,7 +25,7 @@ nav:
   - Start here: index.md
   - Tutorials:
       - First virtual sensor: tutorials/first-sensor.md
-      - Producer CI: tutorials/producer-ci.md
+      - Producer checks: tutorials/producer-ci.md
       - Custom sensor: tutorials/custom-sensor.md
       - MQTT simulator: tutorials/mqtt.md
       - Modbus fixture: tutorials/modbus.md

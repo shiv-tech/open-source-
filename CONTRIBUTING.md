@@ -4,7 +4,7 @@ Start with a short, reproducible monitoring problem. The [beginner backlog](docs
 
 ## First contribution
 
-1. Choose one [small task](docs/development/backlog.md#small-first-changes). Search [issues](https://github.com/shiv-tech/open-source-/issues) and [pull requests](https://github.com/shiv-tech/open-source-/pulls) for work in progress. A small fix can start with a PR. Discuss a new public interface or storage change first.
+1. Check the [open first issues](https://github.com/shiv-tech/open-source-/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or choose a [small task](docs/development/backlog.md#small-first-changes). Search [issues](https://github.com/shiv-tech/open-source-/issues) and [pull requests](https://github.com/shiv-tech/open-source-/pulls) for work in progress. A small fix can start with a PR. Discuss a new public interface or storage change first.
 2. [Fork SensorFlow](https://github.com/shiv-tech/open-source-/fork), clone your fork and create a topic branch. In the example below, replace `YOUR-LOGIN` with your GitHub login.
 3. Run the focused tests before editing. Pick the suite closest to your change. This example exercises the archive validator with synthetic data on Python 3.12.
 
