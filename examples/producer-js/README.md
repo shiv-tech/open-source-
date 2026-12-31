@@ -28,3 +28,20 @@ Assign a UUID once per observation and retain it on retry. Pass a timestamp with
 Other languages can use the [standalone JSON Schema](sensor-event-v1.schema.json) with a Draft 2020-12 validator. Enable format checks for UUIDs and dates with time zones. The file describes one raw event with a required ID. It cannot check cross-event uniqueness, registered devices, units at the destination or storage policy.
 
 The [shared cases](cases.json) are tested by both Ajv and SensorFlow. The [example](example.mjs) writes only after all three events pass. If you also have the SensorFlow CLI, save the output in a new `.jsonl` file and run `sensorflow validate --require-ids pump.jsonl` to check the entire archive.
+
+## Replay the pump data in Python
+
+The optional [consumer](consume.py) needs Python 3.12 and this project's `sensorflow-industrial` wheel or source installation. The `sensorflow` package on PyPI is unrelated. In a working directory where `pump.jsonl` does not already exist, run the following commands with the environment active.
+
+```sh
+node example.mjs > pump.jsonl
+python -I consume.py pump.jsonl
+```
+
+The consumer registers the virtual bench in a temporary SQLite database. It replays the same three events again after reopening the database, then checks the raw history, including the missing sample and the measured zero.
+
+```json
+{"first_inserted": 3, "retry_inserted": 0, "stored": 3}
+```
+
+The example accepts only the small pump fixture (up to 16 KiB) and deletes its database on exit. Repeating the command starts a new experiment. In a real installation, duplicate detection depends on retaining event receipts.

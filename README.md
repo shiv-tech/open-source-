@@ -32,7 +32,7 @@ npm --prefix examples/producer-js test
 node examples/producer-js/example.mjs
 ```
 
-The pump reports 12.5 L/min, an explicit missing measurement and then 0 L/min. Each observation retains its own ID across retries. The [producer tutorial](docs/tutorials/producer-ci.md#produce-events-with-javascript) shows how to check this output with the Python CLI.
+The pump reports 12.5 L/min, an explicit missing measurement and then 0 L/min. Each observation retains its own ID across retries. The [producer tutorial](docs/tutorials/producer-ci.md#produce-events-with-javascript) shows how to check this output with the CLI and [replay it twice](examples/producer-js/README.md#replay-the-pump-data-in-python) in a temporary database. The second pass adds zero rows.
 
 ## Watch a simulated fault
 

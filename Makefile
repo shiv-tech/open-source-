@@ -99,7 +99,8 @@ producer-test:
 	$(PRODUCER) test
 	@archive=$$(mktemp --suffix=.jsonl) && trap 'rm -f "$$archive"' EXIT && \
 	  node examples/producer-js/example.mjs > "$$archive" && \
-	  $(RUN) sensorflow validate --require-ids "$$archive"
+	  $(RUN) sensorflow validate --require-ids "$$archive" && \
+	  $(RUN) python examples/producer-js/consume.py "$$archive"
 
 .PHONY: diagrams docs manual-test maintenance-evidence review-evidence review-upgrade architecture-report review-test review-pdf contract audit docker-images compose-test chart terraform
 diagrams:

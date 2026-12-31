@@ -36,6 +36,16 @@ uv run --locked --no-dev sensorflow validate --require-ids pump.jsonl
 
 Expect `{"events": 3, "missing": 1, "generated_ids": 0}`. In a temporary copy, change the missing value to zero and leave its quality unchanged. The validator should reject that record. A genuine zero needs a numeric reading with a compatible quality.
 
+To exercise the other end of the connection, run the Python consumer on the unchanged pump fixture.
+
+```sh
+uv run --locked --no-dev python -I examples/producer-js/consume.py pump.jsonl
+```
+
+The consumer registers the simulated device and its flow sensor in a temporary SQLite database. It uses the [stream SDK](../reference/sdk.md#integrate-a-stream) to import the sample, reopens the database and imports the same events again. Expect `{"first_inserted": 3, "retry_inserted": 0, "stored": 3}`. It checks that the original readings survived the retry and then discards the database. For this exercise use only the three synthetic samples, up to 16 KiB. A running installation needs to [retain receipts](../architecture/database-design.md#migrations-and-retention) for the duration of the retry window.
+
+In another copy, give the last event the first event's ID. The structural check still passes because both IDs are valid. The consumer rejects the result because fewer than three distinct observations were saved.
+
 For a separate Node.js project, copy the `examples/producer-js` directory, run `npm ci --ignore-scripts` there and import `isSensorEvent` from `./validate.mjs`. Check each parsed event before serialization. For another language, copy the [standalone schema](../reference/events.md#standalone-producer-schema) and enable format validation. Pin a reviewed SensorFlow revision and rerun the shared test cases when upgrading.
 
 ## Check staged files with pre-commit

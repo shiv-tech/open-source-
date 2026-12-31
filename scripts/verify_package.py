@@ -123,6 +123,7 @@ def inspect_archives(folder: Path) -> Path:
             "examples/producer-js/validate.mjs",
             "examples/producer-js/validate.test.mjs",
             "examples/producer-js/cases.json",
+            "examples/producer-js/consume.py",
             "examples/producer-js/example.mjs",
             "tests/integration/test_managed_migration.py",
             "tests/integration/test_notification_transports.py",

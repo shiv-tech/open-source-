@@ -6,6 +6,7 @@ The first local development preview starts from the repository's naming placehol
 
 ### Producer integration
 
+- Run the [pump consumer](examples/producer-js/consume.py) against the JavaScript example to check retries across a SQLite restart. It uses disposable storage and verifies the difference between a missing reading and a measured zero.
 - Export a [standalone event schema](docs/reference/events.md#standalone-producer-schema) with `sensorflow schema`. The [Node.js example](examples/producer-js/README.md) checks events before serialization and runs against the same synthetic cases as strict Python replay. Existing HTTP and replay defaults remain unchanged.
 - Check a CSV, JSON or JSONL archive with [`sensorflow validate`](docs/reference/cli.md#validate-an-archive) or [`validate_archive`](docs/reference/sdk.md#check-a-producer-fixture) without opening storage. Require producer-supplied IDs with `--require-ids`. Replay behavior is unchanged.
 - Check several archives in one command with combined counts. The [pre-commit hook](.pre-commit-hooks.yaml) checks staged sensor fixtures for explicit IDs in a separate Python environment.

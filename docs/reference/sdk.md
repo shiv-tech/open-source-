@@ -58,6 +58,8 @@ Inside a notebook's existing event loop use `await collect()`. Cancel the task f
 
 ## Integrate a stream
 
+The [pump exercise](../tutorials/producer-ci.md#produce-events-with-javascript) connects a Node.js producer to `run_stream` through `Replay`. It illustrates how declaring a sensor catches unexpected units and how retained receipts prevent a retry from adding rows after reopening the database.
+
 [Custom sensors](../tutorials/custom-sensor.md) expose `definition` and an asynchronous `read()`. [Adapters](adapters.md) expose an asynchronous event stream. Use the higher-level runtime for a durable queue and transactional advisory processing. The following example illustrates a small, cancellable composition with an explicit destination.
 
 ```python
