@@ -1,0 +1,57 @@
+name: OpenSSF Criticality Score
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/criticality.yml
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      # This measures the hosted repository. No checkout or project code is needed.
+      - name: Build the upstream scorer without credentials
+        run: |
+          go version
+          GOBIN="$RUNNER_TEMP" go install github.com/ossf/criticality_score/v2/cmd/criticality_score@v2.0.4
+
+      - name: Collect the default GitHub signals
+        env:
+          GITHUB_AUTH_TOKEN: ${{ github.token }}
+        run: |
+          "$RUNNER_TEMP/criticality_score" -depsdev-disable -format=json \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" > "$RUNNER_TEMP/score.json"
+
+      - name: Check the result and record the measurement
+        run: |
+          report="$RUNNER_TEMP/score.json"
+          # The collector can exit successfully without producing a record.
+          jq -es --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" '
+            length == 1 and (.[0] |
+              .repo.url == $url and
+              (.default_score | tonumber | . >= 0 and . <= 1) and
+              (.legacy | [
+                .created_since, .updated_since, .contributor_count, .org_count,
+                .commit_frequency, .recent_release_count, .updated_issues_count,
+                .closed_issues_count, .issue_comment_frequency, .github_mention_count
+              ] | all(type == "number" and . >= 0))
+            )
+          ' "$report" > /dev/null
+          jq . "$report"
+          {
+            echo "## OpenSSF Criticality Score for $GITHUB_REPOSITORY"
+            echo
+            echo "Measured $(date -u +'%Y-%m-%d %H:%M UTC') with v2.0.4 and default weights."
+            echo
+            jq -r '"**Score** " + .default_score, "", "Signal | Value", "--- | ---",
+              (.legacy | to_entries[] | .key + " | " + (.value | tostring))' "$report"
+          } >> "$GITHUB_STEP_SUMMARY"

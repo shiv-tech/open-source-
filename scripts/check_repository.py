@@ -123,8 +123,15 @@ def check_workflows() -> None:
         for name, job in spec["jobs"].items():
             if "permissions" in job:
                 require(
-                    path.stem == "codeql"
-                    and job["permissions"] == {"contents": "read", "security-events": "write"},
+                    (
+                        path.stem == "codeql"
+                        and job["permissions"] == {"contents": "read", "security-events": "write"}
+                    )
+                    or (
+                        path.name == "criticality.yml"
+                        and name == "measure"
+                        and job["permissions"] == {"contents": "read", "issues": "read"}
+                    ),
                     f"Review job permissions {path} {name}",
                 )
             for step in job["steps"]:
