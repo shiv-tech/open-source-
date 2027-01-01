@@ -84,3 +84,45 @@ test("mobile drawer handles keyboard focus, dismissal and resize", async ({
   await expect(nav).toBeHidden();
   await expect(menu).toHaveAttribute("aria-expanded", "false");
 });
+
+test("keyboard recovery after an empty replay archive on mobile", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await visit(page, "reports");
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/api/v1/replay")
+      requests.push(request.url());
+  });
+
+  const archive = page.getByLabel("CSV, JSON or JSONL");
+  await archive.setInputFiles({
+    name: "empty.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.alloc(0),
+  });
+  await archive.focus();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("button", { name: "Replay events" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  const error = page.getByRole("alert").filter({
+    hasText: "Select a nonempty archive up to 4 MiB",
+  });
+  await expect(error).toBeVisible();
+
+  // Each segment of the two date-time inputs can be a separate tab stop.
+  const format = page.getByLabel("Format");
+  for (
+    let i = 0;
+    i < 24 && !(await format.and(page.locator(":focus")).count());
+    i++
+  )
+    await page.keyboard.press("Shift+Tab");
+  await expect(format).toBeFocused();
+  await expect(format).toHaveCSS("outline-style", "solid");
+  await expect(format).toHaveCSS("outline-width", "2px");
+  expect(requests).toEqual([]);
+});
