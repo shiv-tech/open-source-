@@ -18,6 +18,29 @@ Reject non-finite inputs, reversed or empty input spans and values beyond the ca
 
 Unit conversion maps through a canonical dimension. If canonical = a × x + b, the result in another unit is (canonical − b₂)/a₂. Thus 32 °F maps to 0 °C and 273.15 K. Reject incompatible dimensions. The supported table is in `calibration/units.py`.
 
+### Correct a thermometer with two reference baths
+
+In this synthetic example, the thermometer reads 1 °C high in an ice bath and 1 °C low in a warm bath. A constant offset would fix one endpoint and make the other worse.
+
+| Bath | Indicated temperature (input) | Reference temperature (output) |
+| --- | ---: | ---: |
+| Ice | 1 °C | 0 °C |
+| Warm | 49 °C | 50 °C |
+
+The indicated span is 49 − 1 = 48 °C. The reference span is 50 − 0 = 50 °C. For a reading of *x* in degrees Celsius, subtract the lower indication and scale by the ratio of spans. The corrected temperature in degrees Celsius is **0 + (x − 1) × 50 / 48**. At 25 °C the reading is halfway between the indications, so the correction leaves it unchanged.
+
+```python
+from sensorflow.calibration import linear
+
+for reading in (1, 25, 49):
+    print(linear(reading, raw_low=1, raw_high=49, low=0, high=50))
+# 0.0
+# 25.0
+# 50.0
+```
+
+An indication of 0.9 °C is within the reference range but below the lowest measured input. By default, `linear(0.9, 1, 49, 0, 50)` raises `ValueError` instead of extrapolating.
+
 ## Filtering and statistics
 
 - The moving average of the last w samples is their sum divided by their count. Startup windows are partial. The streaming implementation updates Welford's mean and second central moment as items enter and leave a bounded deque. A request for a window larger than the entire supplied signal is rejected. For `[0, 1, 2, 3]` with w = 3, the means are `[0, 0.5, 1, 2]` in the input unit. This causal filter has a group delay of (w − 1)/2 samples once full. `moving_average` returns aligned means without allocating a list of variance snapshots. Use `rolling` when you need counts and variances as well.

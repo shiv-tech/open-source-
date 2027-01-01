@@ -23,6 +23,14 @@ def test_instrumentation():
     assert c.convert(8, "custom", "custom") == 8
 
 
+def test_two_point_thermometer_correction():
+    for indicated, reference in ((1, 0), (25, 25), (49, 50)):
+        assert c.linear(indicated, raw_low=1, raw_high=49, low=0, high=50) == reference
+
+    with pytest.raises(ValueError, match="outside configured input span"):
+        c.linear(0.9, 1, 49, 0, 50)
+
+
 @pytest.mark.parametrize(
     ("fn", "args"),
     [
